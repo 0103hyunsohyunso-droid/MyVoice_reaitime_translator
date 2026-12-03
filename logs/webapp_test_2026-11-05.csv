@@ -1,0 +1,3 @@
+text,translation,emotion,out_emotion,speaker_similarity,emotion_transfer,pitch_delta_st,energy_delta_db,rate_ratio,translator,stt_ms,prosody_ms,translate_ms,tts_ms,first_audio_ms,total_ms
+안녕하세요.,Hello...,sad,,,True,-9.912,4.824,0.919,gemini-flash-lite-latest,66,13,716,272,1065,1066
+저는 이현서입니다.,I am Hyunseo.,neutral,,,True,-9.901,0.723,0.905,gemini-flash-lite-latest,65,26,561,886,914,1537

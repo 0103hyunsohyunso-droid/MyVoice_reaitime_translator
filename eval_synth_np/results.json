@@ -1,0 +1,170 @@
+{
+ "model": "models/ft_all_np.pth",
+ "reps": 3,
+ "nearest": [
+  "Barbora MacLean",
+  "Uta Obando",
+  "Narelle Moon"
+ ],
+ "refsets": {
+  "mix45": [
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/A1_005.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/C4_010.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/B6_004.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/C3_001.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/B1_007.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/C2_006.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/A1_003.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/C3_012.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/B2_010.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/C1_005.wav"
+  ],
+  "fluent45": [
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/B6_004.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/C3_001.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/A1_003.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/C3_014.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/B2_010.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/C2_008.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/B6_001.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/C1_001.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/A1_000.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/C2_014.wav",
+   "/workspace/myvoice/data/corpus/hyunseo/wavs/B6_007.wav"
+  ]
+ },
+ "conditions": {
+  "B": {
+   "desc": "앱 실시간 설정 (온도 0.75·반복억제 10)",
+   "ref": "mix45",
+   "gen": {
+    "temperature": 0.75,
+    "top_p": 0.85,
+    "top_k": 50,
+    "repetition_penalty": 10.0
+   }
+  },
+  "G": {
+   "desc": "B + 끊김 없는 참조",
+   "ref": "fluent45",
+   "gen": {
+    "temperature": 0.75,
+    "top_p": 0.85,
+    "top_k": 50,
+    "repetition_penalty": 10.0
+   }
+  }
+ },
+ "raw": {
+  "real": {
+   "wavlm_all": 0.9599488139152527,
+   "wavlm_all_se": 0.004669819383265805,
+   "wavlm_ko": 0.9649653553962707,
+   "wavlm_ko_se": 0.0034385686026733257,
+   "wavlm_en": 0.9549322724342346,
+   "wavlm_en_se": 0.00838879970960413,
+   "ecapa_all": 0.737563481926918,
+   "ecapa_all_se": 0.014400718693331668,
+   "ecapa_ko": 0.7400151669979096,
+   "ecapa_ko_se": 0.012399397738618628,
+   "ecapa_en": 0.7351117968559265,
+   "ecapa_en_se": 0.02597259284938574,
+   "rate_ko": 5.300079968040654,
+   "pauses_ko": 0.4,
+   "pause_ratio_ko": 0.044719827586206906,
+   "rate_en": 3.65756712319687,
+   "pauses_en": 0.3,
+   "pause_ratio_en": 0.015076142504699247
+  },
+  "nearest": {
+   "wavlm_all": 0.921064638098081,
+   "wavlm_all_se": 0.004780023901483562,
+   "wavlm_ko": 0.9326168616612752,
+   "wavlm_ko_se": 0.0034357908438573006,
+   "wavlm_en": 0.9095124145348867,
+   "wavlm_en_se": 0.006334054656473808,
+   "ecapa_all": 0.43154540210962294,
+   "ecapa_all_se": 0.010199648396311925,
+   "ecapa_ko": 0.46272583901882175,
+   "ecapa_ko_se": 0.011065378439574114,
+   "ecapa_en": 0.4003649652004242,
+   "ecapa_en_se": 0.009288089291441736,
+   "rate_ko": 3.71107551634045,
+   "pauses_ko": 1.1,
+   "pause_ratio_ko": 0.10166662036812067,
+   "rate_en": 2.9513587275472397,
+   "pauses_en": 1.3333333333333333,
+   "pause_ratio_en": 0.10171119810803735
+  },
+  "B": {
+   "wavlm_all": 0.9593050936857861,
+   "wavlm_all_se": 0.002177493622571929,
+   "wavlm_ko": 0.9563115100065869,
+   "wavlm_ko_se": 0.0027773967658397515,
+   "wavlm_en": 0.9622986773649853,
+   "wavlm_en_se": 0.0030756580534245,
+   "ecapa_all": 0.7008518368005753,
+   "ecapa_all_se": 0.007512554585708774,
+   "ecapa_ko": 0.7233367602030436,
+   "ecapa_ko_se": 0.0060548289223659926,
+   "ecapa_en": 0.6783669133981068,
+   "ecapa_en_se": 0.009379690626610359,
+   "rate_ko": 4.333617267023399,
+   "pauses_ko": 0.7,
+   "pause_ratio_ko": 0.044620576566498385,
+   "rate_en": 3.1319381469961423,
+   "pauses_en": 0.8333333333333333,
+   "pause_ratio_en": 0.04812915624639996
+  },
+  "G": {
+   "wavlm_all": 0.9596201101938885,
+   "wavlm_all_se": 0.0020401416113847975,
+   "wavlm_ko": 0.9553847372531891,
+   "wavlm_ko_se": 0.002313715950965451,
+   "wavlm_en": 0.9638554831345875,
+   "wavlm_en_se": 0.0027762840068879095,
+   "ecapa_all": 0.7287766794363658,
+   "ecapa_all_se": 0.007190320224031336,
+   "ecapa_ko": 0.7430303970972697,
+   "ecapa_ko_se": 0.005407466965239434,
+   "ecapa_en": 0.7145229617754618,
+   "ecapa_en_se": 0.011701642076433013,
+   "rate_ko": 4.781747386083054,
+   "pauses_ko": 0.3333333333333333,
+   "pause_ratio_ko": 0.02369130943280418,
+   "rate_en": 3.1849856849638427,
+   "pauses_en": 0.6333333333333333,
+   "pause_ratio_en": 0.03659118383772794
+  }
+ },
+ "table": {
+  "B": {
+   "desc": "앱 실시간 설정 (온도 0.75·반복억제 10)",
+   "ecapa_all": 88.0,
+   "ecapa_all_se": 2.5,
+   "ecapa_ko": 94.0,
+   "ecapa_en": 83.0,
+   "wavlm_all": 98.3,
+   "rate_en": 3.132,
+   "rate_ko": 4.334,
+   "pauses_en": 0.833,
+   "pauses_ko": 0.7,
+   "pause_ratio_en": 0.048,
+   "pause_ratio_ko": 0.045
+  },
+  "G": {
+   "desc": "B + 끊김 없는 참조",
+   "ecapa_all": 97.1,
+   "ecapa_all_se": 2.3,
+   "ecapa_ko": 101.1,
+   "ecapa_en": 93.8,
+   "wavlm_all": 99.2,
+   "rate_en": 3.185,
+   "rate_ko": 4.782,
+   "pauses_en": 0.633,
+   "pauses_ko": 0.333,
+   "pause_ratio_en": 0.037,
+   "pause_ratio_ko": 0.024
+  }
+ }
+}

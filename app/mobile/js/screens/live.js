@@ -1,0 +1,424 @@
+// 메인 번역기: 마이크 → 서버(VAD·STT·감정·번역·XTTS) → 내 목소리 영어 재생. 대화 말풍선으로 보여 준다.
+// 설정에 다녀와도 대화와 연결이 유지되도록 화면 요소(root)를 한 번만 만들어 다시 붙인다.
+import { state, update, subscribe } from "../store.js";
+import { api } from "../api.js";
+import { startMic, toInt16, concatF32, encodeWav, levelOf, Player } from "../audio.js";
+import { EMO, EMOS, emoName } from "../emo.js";
+import { sfx } from "../sfx.js";
+import { icon } from "../icons.js";
+import { avColor, esc, h, sheet, sign, toast } from "../ui.js";
+import { voiceSheet } from "./voices.js";
+
+const SKIP_MS = 300; // 시작 효과음이 마이크로 들어가지 않게 처음 0.3초는 보내지 않는다
+
+const player = new Player();
+const S = { conn: null, sampleConn: null, stopMic: null, live: false, starting: false, cur: null, turns: new Map(), status: "idle" };
+let root = null, ctxRef = null, lvl = 0, raf = 0, lastCfg = "";
+
+const STATUS = {
+  idle: "눌러서 시작", connecting: "연결하는 중…", listening: "듣고 있어요", speaking: "말하는 중…",
+  working: "번역하는 중…", playing: "영어로 말하는 중",
+};
+
+export const isLive = () => S.live;
+
+export function render(view, ctx) {
+  ctxRef = ctx;
+  if (!root) root = build();
+  view.appendChild(root);
+  sync();
+  document.body.classList.add("has-dock");
+  requestAnimationFrame(() => scrollEnd(false));
+}
+
+export function leave() {
+  document.body.classList.remove("has-dock");
+}
+
+function build() {
+  const el = h(`<div class="live">
+    <header class="appbar">
+      <span class="avatar"></span>
+      <button class="appbar-who" data-act="voice" aria-label="목소리 바꾸기"><b class="who-name"></b><small><span class="who-voice"></span>${icon("chevDown")}</small></button>
+      <span class="spacer"></span>
+      <span class="demo-pill demo-only">데모</span>
+      <button class="icon-btn" data-act="settings" aria-label="설정">${icon("gear")}</button>
+    </header>
+    <div class="banner-slot"></div>
+    <div class="live-empty">
+      <div class="hello" aria-hidden="true">
+        <span class="hb ko">안녕하세요!</span>
+        <span class="hb en">${icon("speaker")}Hello!</span>
+      </div>
+      <h2>한국어로 말해 보세요</h2>
+      <p>말을 마치고 잠깐 멈추면 <b>내 목소리</b>로 영어가 나와요.</p>
+      <ul class="tips">
+        <li>${icon("headphones")}<span>이어폰을 쓰면 번역된 소리가 마이크로 다시 들어가지 않아요</span></li>
+        <li>${icon("timer")}<span>말을 마치고 <b>0.6초</b> 멈추면 번역이 시작돼요</span></li>
+      </ul>
+      <button class="btn ghost demo-only" data-act="sample">샘플 문장으로 해 보기</button>
+    </div>
+    <div class="turns" aria-live="polite"></div>
+    <div class="dock">
+      <div class="dock-status" data-k="idle"><span class="dot"></span><span class="st">${STATUS.idle}</span></div>
+      <button class="chip-btn" data-act="emo"><small>감정</small><b class="emo-val">자동</b></button>
+      <button class="mic" data-act="mic" aria-label="통역 시작">${icon("mic")}</button>
+      <button class="chip-btn" data-act="transfer"><small>감정 반영</small><b class="tr-val">켬</b></button>
+    </div>
+  </div>`);
+  el.addEventListener("click", onClick);
+  subscribe(() => { sync(); sendConfig(); });
+  return el;
+}
+
+function onClick(e) {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === "mic") toggle();
+  else if (act === "settings") ctxRef.go("settings");
+  else if (act === "voice") { if (!S.live) voiceSheet(ctxRef); else toast("통역을 멈춘 뒤에 목소리를 바꿀 수 있어요"); }
+  else if (act === "sample") sample();
+  else if (act === "emo") emoSheet();
+  else if (act === "transfer") {
+    update({ transfer: !state.transfer });
+    toast(state.transfer ? "감정·운율 반영을 켰어요" : "감정 반영 끔: 평온한 목소리로만 말해요 (비교용)");
+  } else if (act === "replay") replay(+b.closest(".turn").dataset.id);
+  else if (act === "more") {
+    const m = b.nextElementSibling;
+    m.hidden = !m.hidden;
+    b.classList.toggle("open", !m.hidden);
+  }
+}
+
+function sync() {
+  if (!root) return;
+  const has = !!state.profile;
+  const av = root.querySelector(".avatar");
+  av.textContent = [...(state.name || "?")][0];
+  av.style.setProperty("--av", avColor(state.name));
+  root.querySelector(".who-name").textContent = state.name;
+  root.querySelector(".who-voice").textContent = `목소리 ${state.profile || "없음"} · 한국어 → 영어`;
+  root.querySelector(".live-empty").hidden = S.turns.size > 0;
+  root.querySelector(".emo-val").textContent = state.emotion ? emoName(state.emotion) : "자동";
+  root.querySelector(".tr-val").textContent = state.transfer ? "켬" : "끔";
+  root.querySelector('[data-act="transfer"]').classList.toggle("off", !state.transfer);
+  root.querySelector('[data-act="emo"]').classList.toggle("set", !!state.emotion);
+  const mic = root.querySelector(".mic");
+  mic.classList.toggle("on", S.live);
+  mic.innerHTML = icon(S.live ? "stop" : "mic");
+  mic.setAttribute("aria-label", S.live ? "통역 정지" : "통역 시작");
+  mic.disabled = !has;
+  document.body.classList.toggle("is-live", S.live);
+}
+
+function setStatus(k) {
+  S.status = k;
+  if (!root) return;
+  const d = root.querySelector(".dock-status");
+  d.dataset.k = k;
+  d.querySelector(".st").textContent = STATUS[k];
+}
+
+const cfg = () => ({
+  profile: state.profile || null, transfer: state.transfer, evaluate: state.evaluate,
+  stream: state.stream, emotion: state.emotion || null,
+});
+
+function sendConfig(force = false) {
+  const c = cfg(), s = JSON.stringify(c);
+  if (!force && s === lastCfg) return;
+  lastCfg = s;
+  S.conn?.config(c);
+  S.sampleConn?.config(c);
+}
+
+// ---------- 시작 / 정지 ----------
+async function toggle() {
+  if (S.live) return stop();
+  if (S.starting) return; // 연결·마이크 켜는 중에는 다시 누르지 않게
+  if (!state.profile) return toast("먼저 목소리를 등록해 주세요", "error");
+  S.starting = true;
+  try { await start(); } finally { S.starting = false; }
+}
+
+async function start() {
+  player.ensure(); // 버튼을 누른 순간에 소리 재생을 허용받는다
+  const tClick = performance.now();
+  sfx("recStart");
+  setStatus("connecting");
+  let conn;
+  try {
+    conn = api().connectLive({
+      onMessage, onAudio,
+      onClose: () => {
+        if (S.conn === conn && S.live) { stop(); toast("서버 연결이 끊겼어요", "error"); }
+      },
+    });
+    await conn.ready;
+  } catch (e) {
+    setStatus("idle");
+    sfx("wrong");
+    return toast(e.message || "서버에 연결할 수 없어요", "error");
+  }
+  S.conn = conn;
+  sendConfig(true);
+  let acc = [], n = 0;
+  try {
+    S.stopMic = await startMic((f) => {
+      if (performance.now() - tClick < SKIP_MS) return;
+      lvl = Math.max(lvl, levelOf(f));
+      if (player.isPlaying()) return; // 재생 중에는 보내지 않음 (내 영어 음성이 다시 들어가는 것 방지)
+      acc.push(f);
+      n += f.length;
+      if (n >= 1600) { // 100 ms 단위 전송
+        conn.send(toInt16(concatF32(acc)).buffer);
+        acc = []; n = 0;
+      }
+    });
+  } catch (e) {
+    conn.close();
+    S.conn = null;
+    setStatus("idle");
+    if (state.demo) { toast("데모: 마이크 없이 샘플 문장으로 보여 줄게요"); return sample(); }
+    sfx("wrong");
+    return toast(e.message, "error");
+  }
+  S.live = true;
+  setStatus("listening");
+  sync();
+  loop();
+}
+
+function stop() {
+  S.stopMic?.();
+  S.stopMic = null;
+  S.live = false;
+  sfx("recStop"); // 마이크를 끈 뒤에 소리를 낸다
+  const c = S.conn;
+  S.conn = null;
+  if (c) { c.flush(); setTimeout(() => c.close(), 15000); } // 말하던 마지막 문장은 마저 처리
+  if (root) root.style.setProperty("--lvl", 0);
+  setStatus(S.status === "working" ? "working" : "idle");
+  sync();
+}
+export const stopLive = () => S.live && stop();
+
+function loop() {
+  cancelAnimationFrame(raf);
+  const tick = () => {
+    if (!S.live) return;
+    root.style.setProperty("--lvl", lvl.toFixed(3));
+    lvl *= 0.85;
+    const playing = player.isPlaying();
+    if (playing && S.status !== "playing") setStatus("playing");
+    else if (!playing && S.status === "playing") setStatus("listening");
+    raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+// ---------- 데모 샘플 ----------
+function sample() {
+  if (!state.demo) return;
+  if (!S.sampleConn) {
+    S.sampleConn = api().connectLive({ onMessage, onAudio });
+    S.sampleConn.config(cfg());
+  }
+  S.sampleConn.sample();
+}
+export function demoSamples(n) {
+  for (let i = 0; i < n; i++) setTimeout(sample, i * 300);
+}
+
+function emoSheet() {
+  const opts = [["", "자동 인식"], ...EMOS.map((e) => [e, emoName(e)])];
+  const s = sheet(`
+    <h3 class="sheet-title">감정을 직접 고를까요?</h3>
+    <p class="sheet-sub">인식이 틀릴 때 시연용으로 고정해요. 보통은 자동이 좋아요.</p>
+    <div class="choices">${opts.map(([v, label]) => `
+      <button class="choice ${state.emotion === v ? "on" : ""}" data-v="${v}">
+        ${v ? `<span class="emo-dot c-${EMO[v].color}">${icon("face_" + v)}</span>` : `<span class="emo-dot c-gray">${icon("refresh")}</span>`}
+        <span class="choice-main"><b>${label}</b></span>
+        ${state.emotion === v ? `<span class="choice-check">${icon("check")}</span>` : ""}
+      </button>`).join("")}</div>`);
+  s.el.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-v]");
+    if (!b) return;
+    update({ emotion: b.dataset.v });
+    s.close();
+  });
+}
+
+// ---------- 서버 메시지 ----------
+function onMessage(m) {
+  switch (m.type) {
+    case "vad":
+      if (S.live && S.status !== "working") setStatus(m.speech ? "speaking" : "listening");
+      break;
+    case "processing": processing(m); break;
+    case "meta": S.cur = { id: m.id, stream: true, chunks: [] }; fill(m); break;
+    case "result": S.cur = { id: m.id, stream: false }; fill(m); setStatus(S.live ? "listening" : "idle"); break;
+    case "done": done(m); break;
+    case "error": error(m); break;
+    case "empty": remove(m.id); setStatus(S.live ? "listening" : "idle"); break;
+    case "demo-speak": demoSpeak(m); break;
+  }
+}
+
+function onAudio(buf) {
+  const c = S.cur;
+  if (!c) return;
+  if (!c.stream) {
+    const url = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    setUrl(c.id, url);
+    player.playUrl(url);
+    return;
+  }
+  player.enqueue(buf, c.chunks);
+}
+
+function turn(id) {
+  let t = S.turns.get(id);
+  if (!t) {
+    const el = h(`<article class="turn" data-id="${id}">
+      <div class="me"><div class="bubble"><span class="ko muted">…</span></div></div>
+      <div class="bot"><span class="emo-dot bot-avatar c-gray">${icon("face_neutral")}</span>
+        <div class="bubble"><div class="typing"><i></i><i></i><i></i></div></div></div>
+    </article>`);
+    root.querySelector(".turns").appendChild(el);
+    t = { id, el, meta: null, url: null, text: "" };
+    S.turns.set(id, t);
+    sync();
+  }
+  return t;
+}
+
+function processing(m) {
+  const t = turn(m.id);
+  t.el.querySelector(".me .bubble").innerHTML = `<span class="ko muted">${icon("mic")} ${m.seconds}초 말함 · 받아 적는 중</span>`;
+  setStatus("working");
+  scrollEnd();
+}
+
+const pct = (v) => Math.round((v || 0) * 100);
+const sec = (ms) => (ms == null ? "…" : (ms / 1000).toFixed(1) + "초");
+
+function fill(m) {
+  const t = turn(m.id);
+  t.meta = m;
+  const emo = EMO[m.emotion] ? m.emotion : "neutral";
+  const color = EMO[emo].color;
+  t.el.querySelector(".me .bubble").innerHTML = `<span class="ko">${esc(m.text)}</span>`;
+  t.el.querySelector(".bot-avatar").outerHTML = `<span class="emo-dot bot-avatar c-${color}">${icon("face_" + emo)}</span>`;
+  t.el.querySelector(".bot .bubble").outerHTML = `
+    <div class="bubble c-${color}">
+      <div class="en-row">
+        <button class="say-btn" data-act="replay" aria-label="다시 듣기" ${t.url ? "" : "disabled"}>${icon("speaker")}</button>
+        <p class="en">${esc(m.translation)}</p>
+      </div>
+      <div class="chips">
+        <span class="emo-chip c-${color}">${icon("face_" + emo)}${emoName(emo)} ${pct(m.confidence)}%</span>
+        ${m.emotion_transfer === false ? `<span class="chip">감정 반영 끔</span>` : ""}
+        <span class="chip t-first">${icon("timer")}${sec(m.timings?.first_audio_ms)}</span>
+      </div>
+      <button class="more-btn" data-act="more">자세히 보기 ${icon("chevDown")}</button>
+      <div class="more" hidden>${details(m)}</div>
+    </div>`;
+  scrollEnd();
+}
+
+function details(m) {
+  const d = m.delta || {}, t = m.timings || {}, sc = m.scores || {};
+  const bars = EMOS.map((e) => `
+    <div class="bar-row"><span>${emoName(e)}</span><div class="bar"><i class="c-${EMO[e].color}" style="width:${pct(sc[e])}%"></i></div><b>${pct(sc[e])}%</b></div>`).join("");
+  const tr = m.translator ? ` (${esc(String(m.translator).replace("gemini-", ""))})` : "";
+  const steps = [
+    ["받아 적기", t.stt_ms], ["감정 분석", t.prosody_ms], ["번역" + tr, t.translate_ms], ["음성 합성", t.tts_ms], ["보정", t.post_ms],
+  ].filter(([, v]) => v != null).map(([k, v]) => `<span>${k} <b>${v}ms</b></span>`).join("");
+  return `
+    <h4>감정 확률</h4>${bars}
+    <h4>평소 내 목소리와 비교</h4>
+    <div class="deltas">
+      <div><small>높이</small><b>${sign(d.pitch_st)}<em>반음</em></b></div>
+      <div><small>억양 폭</small><b>×${Number(d.pitch_var ?? 1).toFixed(2)}</b></div>
+      <div><small>크기</small><b>${sign(d.energy_db)}<em>dB</em></b></div>
+      <div><small>속도</small><b>×${Number(d.rate ?? 1).toFixed(2)}</b></div>
+    </div>
+    <h4>걸린 시간 · 첫 소리까지 ${sec(t.first_audio_ms)}</h4>
+    <div class="timings">${steps}</div>
+    ${m.speaker_similarity != null ? `<h4>평가</h4><div class="timings"><span>목소리 닮은 정도 <b>${m.speaker_similarity}</b></span><span>들리는 감정 <b>${emoName(m.out_emotion)}</b></span></div>` : ""}`;
+}
+
+function done(m) {
+  const t = S.turns.get(m.id);
+  if (t?.meta) {
+    t.meta.timings = { ...(t.meta.timings || {}), ...m.timings };
+    const chip = t.el.querySelector(".t-first");
+    if (chip) chip.innerHTML = `${icon("timer")}${sec(t.meta.timings.first_audio_ms)}`;
+    const more = t.el.querySelector(".more");
+    if (more) more.innerHTML = details(t.meta);
+  }
+  const c = S.cur;
+  if (c && c.id === m.id && c.stream) {
+    player.after(() => {
+      if (c.chunks.length) setUrl(c.id, URL.createObjectURL(encodeWav(concatF32(c.chunks), player.rate())));
+    });
+  }
+  setStatus(S.live ? "listening" : "idle");
+}
+
+function error(m) {
+  const t = turn(m.id);
+  t.el.querySelector(".bot .bubble").outerHTML = `<div class="bubble c-red err"><b>앗, 문제가 생겼어요</b><p>${esc(m.message)}</p></div>`;
+  t.el.querySelector(".bot-avatar").outerHTML = `<span class="emo-dot bot-avatar c-red">${icon("face_sad")}</span>`;
+  setStatus(S.live ? "listening" : "idle");
+  scrollEnd();
+}
+
+function remove(id) {
+  S.turns.get(id)?.el.remove();
+  S.turns.delete(id);
+  sync();
+}
+
+function setUrl(id, url) {
+  const t = S.turns.get(id);
+  if (!t) return;
+  t.url = url;
+  const b = t.el.querySelector(".say-btn");
+  if (b) b.disabled = false;
+}
+
+function replay(id) {
+  const t = S.turns.get(id);
+  if (t?.url) player.playUrl(t.url);
+  else if (t?.text) speak(t.text);
+}
+
+// 데모: 브라우저 기본 영어 음성으로 읽기 (실제 앱에서는 서버가 내 목소리 WAV를 보냄)
+function demoSpeak(m) {
+  const t = S.turns.get(m.id);
+  if (t) {
+    t.text = m.text;
+    const b = t.el.querySelector(".say-btn");
+    if (b) b.disabled = false;
+  }
+  speak(m.text);
+}
+
+function speak(text) {
+  const ss = window.speechSynthesis;
+  if (!ss) return;
+  ss.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US";
+  player.htmlPlaying = true;
+  u.onend = u.onerror = () => (player.htmlPlaying = false);
+  ss.speak(u);
+}
+
+function scrollEnd(smooth = true) {
+  if (!root?.isConnected) return;
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+}

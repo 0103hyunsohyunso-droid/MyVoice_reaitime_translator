@@ -1,0 +1,22 @@
+# 대용량·개인 데이터 (목소리는 생체 정보라 git에 넣지 않음 — 백업은 Drive)
+models/
+*.pth
+*.zip
+voice_corpus/
+test_wavs/
+profiles/*/
+accounts.json
+data/corpus/
+eval_*/*
+!eval_*/results.json
+logs/*.log
+*.npy
+*.wav
+*.m4a
+
+# 파이썬 / OS
+__pycache__/
+.pytest_cache/
+.DS_Store
+.venv/
+.env

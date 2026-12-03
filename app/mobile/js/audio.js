@@ -1,0 +1,144 @@
+// 마이크 입력(16 kHz mono)과 음성 재생. 기존 웹 앱(app/static/app.js)과 같은 방식.
+const WORKLET =
+  "class Cap extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('cap',Cap)";
+const AC = () => window.AudioContext || window.webkitAudioContext;
+
+function micError(e) {
+  const n = e?.name;
+  if (n === "NotAllowedError" || n === "SecurityError") return new Error("마이크 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요");
+  if (n === "NotFoundError") return new Error("마이크를 찾을 수 없어요");
+  return e instanceof Error ? e : new Error(String(e));
+}
+
+// raw=true: 등록 녹음용. 브라우저의 에코·잡음 제거가 목소리 자체를 바꾸므로 끈다.
+// 실시간 통역은 스피커 소리가 다시 들어가지 않게 켜 둔다.
+export async function startMic(onPcm16k, { raw = false } = {}) {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error(window.isSecureContext ? "이 브라우저는 마이크를 지원하지 않아요" : "마이크는 https 주소에서만 쓸 수 있어요");
+  }
+  const ctx = new (AC())(); // 버튼을 누른 순간 만들어야 iOS에서 막히지 않는다
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: !raw, noiseSuppression: !raw, autoGainControl: false },
+    });
+    if (ctx.state === "suspended") await ctx.resume();
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })));
+  } catch (e) {
+    stream?.getTracks().forEach((t) => t.stop());
+    ctx.close();
+    throw micError(e);
+  }
+  const src = ctx.createMediaStreamSource(stream);
+  const node = new AudioWorkletNode(ctx, "cap");
+  const mute = ctx.createGain();
+  mute.gain.value = 0; // Safari는 출력에 연결된 노드만 처리하므로 소리 없이 연결
+  const ratio = ctx.sampleRate / 16000;
+  let pos = 0;
+  node.port.onmessage = (e) => {
+    // 선형 보간으로 16 kHz 다운샘플 (청크 경계의 위상 유지)
+    const x = e.data, out = [];
+    while (pos < x.length) {
+      const i = Math.floor(pos), f = pos - i;
+      const a = x[i], b = i + 1 < x.length ? x[i + 1] : x[i];
+      out.push(a + (b - a) * f);
+      pos += ratio;
+    }
+    pos -= x.length;
+    onPcm16k(Float32Array.from(out));
+  };
+  src.connect(node);
+  node.connect(mute).connect(ctx.destination);
+  return () => {
+    node.port.onmessage = null;
+    src.disconnect();
+    stream.getTracks().forEach((t) => t.stop());
+    ctx.close();
+  };
+}
+
+export function toInt16(f32) {
+  const o = new Int16Array(f32.length);
+  for (let i = 0; i < f32.length; i++) o[i] = Math.max(-1, Math.min(1, f32[i])) * 0x7fff;
+  return o;
+}
+
+export function concatF32(chunks) {
+  const all = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
+  let o = 0;
+  for (const c of chunks) { all.set(c, o); o += c.length; }
+  return all;
+}
+
+export function encodeWav(f32, sr = 16000) {
+  const pcm = toInt16(f32), buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); w(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, "data"); v.setUint32(40, pcm.length * 2, true);
+  new Int16Array(buf, 44).set(pcm);
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+// 0(조용함) ~ 1(큼) 사이 음량 — 화면 표시용
+export function levelOf(f32) {
+  let s = 0;
+  for (let i = 0; i < f32.length; i++) s += f32[i] * f32[i];
+  const db = 10 * Math.log10(s / Math.max(1, f32.length) + 1e-12);
+  return Math.max(0, Math.min(1, (db + 60) / 45));
+}
+
+// 서버에서 오는 WAV 청크를 끊김 없이 이어서 재생
+export class Player {
+  constructor() {
+    this.ctx = null;
+    this.next = 0;
+    this.chain = Promise.resolve();
+    this.htmlPlaying = false;
+    this.el = null;
+  }
+  ensure() {
+    if (!this.ctx) this.ctx = new (AC())();
+    if (this.ctx.state === "suspended") this.ctx.resume();
+    return this.ctx;
+  }
+  rate() {
+    return this.ctx ? this.ctx.sampleRate : 24000;
+  }
+  isPlaying() {
+    return this.htmlPlaying || (!!this.ctx && this.ctx.currentTime < this.next + 0.25);
+  }
+  enqueue(buf, sink) {
+    this.chain = this.chain
+      .then(async () => {
+        const ctx = this.ensure();
+        const ab = await ctx.decodeAudioData(buf.slice(0));
+        sink?.push(ab.getChannelData(0).slice());
+        const src = ctx.createBufferSource();
+        src.buffer = ab;
+        src.connect(ctx.destination);
+        const at = Math.max(this.next, ctx.currentTime + 0.03);
+        src.start(at);
+        this.next = at + ab.duration;
+      })
+      .catch((e) => console.warn("[audio]", e));
+  }
+  after(fn) {
+    this.chain = this.chain.then(fn).catch((e) => console.warn("[audio]", e));
+  }
+  playUrl(url) {
+    this.stopHtml();
+    const a = new Audio(url);
+    this.el = a;
+    this.htmlPlaying = true;
+    const off = () => { if (this.el === a) this.htmlPlaying = false; };
+    a.onended = a.onpause = a.onerror = off;
+    a.play().catch(off);
+    return a;
+  }
+  stopHtml() {
+    if (this.el) { this.el.pause(); this.el = null; }
+    this.htmlPlaying = false;
+  }
+}

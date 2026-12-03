@@ -1,0 +1,220 @@
+{
+ "refs": [
+  "/workspace/myvoice/data/corpus/hyunseo/wavs/A1_005.wav",
+  "/workspace/myvoice/data/corpus/hyunseo/wavs/C4_010.wav",
+  "/workspace/myvoice/data/corpus/hyunseo/wavs/B6_004.wav",
+  "/workspace/myvoice/data/corpus/hyunseo/wavs/C3_001.wav",
+  "/workspace/myvoice/data/corpus/hyunseo/wavs/B1_007.wav",
+  "/workspace/myvoice/data/corpus/hyunseo/wavs/C2_006.wav",
+  "/workspace/myvoice/data/corpus/hyunseo/wavs/A1_003.wav",
+  "/workspace/myvoice/data/corpus/hyunseo/wavs/C3_012.wav",
+  "/workspace/myvoice/data/corpus/hyunseo/wavs/B2_010.wav",
+  "/workspace/myvoice/data/corpus/hyunseo/wavs/C1_005.wav"
+ ],
+ "nearest": [
+  "Rosemary Okafor",
+  "Zofija Kendrick",
+  "Barbora MacLean"
+ ],
+ "n_test": 20,
+ "raw": {
+  "real": {
+   "wavlm": {
+    "all": 0.9599488139152527,
+    "ko": 0.9649653553962707,
+    "en": 0.9549322724342346
+   },
+   "ecapa": {
+    "all": 0.737563481926918,
+    "ko": 0.7400151669979096,
+    "en": 0.7351117968559265
+   }
+  },
+  "nearest_Rosemary_Okafor": {
+   "wavlm": {
+    "all": 0.8771022975444793,
+    "ko": 0.934346717596054,
+    "en": 0.8198578774929046
+   },
+   "ecapa": {
+    "all": 0.3375776454806328,
+    "ko": 0.369711571931839,
+    "en": 0.3054437190294266
+   }
+  },
+  "nearest_Zofija_Kendrick": {
+   "wavlm": {
+    "all": 0.8837068557739258,
+    "ko": 0.9064526319503784,
+    "en": 0.8609610795974731
+   },
+   "ecapa": {
+    "all": 0.34605000764131544,
+    "ko": 0.3705867171287537,
+    "en": 0.32151329815387725
+   }
+  },
+  "nearest_Barbora_MacLean": {
+   "wavlm": {
+    "all": 0.8614271938800812,
+    "ko": 0.9236913561820984,
+    "en": 0.799163031578064
+   },
+   "ecapa": {
+    "all": 0.38076134473085405,
+    "ko": 0.4015379101037979,
+    "en": 0.3599847793579102
+   }
+  },
+  "nearest": {
+   "wavlm": {
+    "all": 0.8740787823994954,
+    "ko": 0.9214969019095102,
+    "en": 0.8266606628894806
+   },
+   "ecapa": {
+    "all": 0.35479633261760074,
+    "ko": 0.3806120663881302,
+    "en": 0.32898059884707137
+   }
+  },
+  "zs_A": {
+   "wavlm": {
+    "all": 0.9432116895914078,
+    "ko": 0.9480581820011139,
+    "en": 0.9383651971817016
+   },
+   "ecapa": {
+    "all": 0.6308993190526963,
+    "ko": 0.6811180591583252,
+    "en": 0.5806805789470673
+   }
+  },
+  "ft_1m": {
+   "wavlm": {
+    "all": 0.9547443926334381,
+    "ko": 0.9493193387985229,
+    "en": 0.9601694464683532
+   },
+   "ecapa": {
+    "all": 0.6945545822381973,
+    "ko": 0.7278313219547272,
+    "en": 0.6612778425216674
+   }
+  },
+  "ft_3m": {
+   "wavlm": {
+    "all": 0.9554114878177643,
+    "ko": 0.9525521993637085,
+    "en": 0.9582707762718201
+   },
+   "ecapa": {
+    "all": 0.6879758328199387,
+    "ko": 0.7018726825714111,
+    "en": 0.6740789830684661
+   }
+  },
+  "ft_5m": {
+   "wavlm": {
+    "all": 0.9535320311784744,
+    "ko": 0.9477582514286041,
+    "en": 0.9593058109283448
+   },
+   "ecapa": {
+    "all": 0.6876408725976944,
+    "ko": 0.7126723408699036,
+    "en": 0.6626094043254852
+   }
+  },
+  "ft_10m": {
+   "wavlm": {
+    "all": 0.9543759912252426,
+    "ko": 0.9537426710128785,
+    "en": 0.9550093114376068
+   },
+   "ecapa": {
+    "all": 0.7050078123807907,
+    "ko": 0.7241792201995849,
+    "en": 0.6858364045619965
+   }
+  },
+  "ft_all": {
+   "wavlm": {
+    "all": 0.957752013206482,
+    "ko": 0.9541380167007446,
+    "en": 0.9613660097122192
+   },
+   "ecapa": {
+    "all": 0.7077428519725799,
+    "ko": 0.7263220131397248,
+    "en": 0.6891636908054352
+   }
+  }
+ },
+ "normalized": {
+  "real": {
+   "wavlm_all": 100.0,
+   "wavlm_ko": 100.0,
+   "wavlm_en": 100.0,
+   "ecapa_all": 100.0,
+   "ecapa_ko": 100.0,
+   "ecapa_en": 100.0
+  },
+  "nearest": {
+   "wavlm_all": 0.0,
+   "wavlm_ko": 0.0,
+   "wavlm_en": 0.0,
+   "ecapa_all": 0.0,
+   "ecapa_ko": 0.0,
+   "ecapa_en": 0.0
+  },
+  "zs_A": {
+   "wavlm_all": 80.5,
+   "wavlm_ko": 61.1,
+   "wavlm_en": 87.1,
+   "ecapa_all": 72.1,
+   "ecapa_ko": 83.6,
+   "ecapa_en": 62.0
+  },
+  "ft_1m": {
+   "wavlm_all": 93.9,
+   "wavlm_ko": 64.0,
+   "wavlm_en": 104.1,
+   "ecapa_all": 88.8,
+   "ecapa_ko": 96.6,
+   "ecapa_en": 81.8
+  },
+  "ft_3m": {
+   "wavlm_all": 94.7,
+   "wavlm_ko": 71.4,
+   "wavlm_en": 102.6,
+   "ecapa_all": 87.0,
+   "ecapa_ko": 89.4,
+   "ecapa_en": 85.0
+  },
+  "ft_5m": {
+   "wavlm_all": 92.5,
+   "wavlm_ko": 60.4,
+   "wavlm_en": 103.4,
+   "ecapa_all": 87.0,
+   "ecapa_ko": 92.4,
+   "ecapa_en": 82.1
+  },
+  "ft_10m": {
+   "wavlm_all": 93.5,
+   "wavlm_ko": 74.2,
+   "wavlm_en": 100.1,
+   "ecapa_all": 91.5,
+   "ecapa_ko": 95.6,
+   "ecapa_en": 87.9
+  },
+  "ft_all": {
+   "wavlm_all": 97.4,
+   "wavlm_ko": 75.1,
+   "wavlm_en": 105.0,
+   "ecapa_all": 92.2,
+   "ecapa_ko": 96.2,
+   "ecapa_en": 88.7
+  }
+ }
+}

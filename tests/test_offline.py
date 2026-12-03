@@ -1,0 +1,164 @@
+"""GPU·모델 없이 돌아가는 테스트 (운율/감정/VAD/운율보정/서버 WebSocket).
+실행: python -m pytest   (프로젝트 루트에서. 설정은 pyproject.toml)"""
+import io
+import json
+import os
+
+import numpy as np
+import soundfile as sf
+
+os.environ["MYVOICE_WARMUP"] = "0"
+
+from pipeline import config, emotion, tts  # noqa: E402
+from pipeline import prosody as P  # noqa: E402
+from pipeline.vad import Segmenter  # noqa: E402
+
+SR = 16000
+
+
+def voice(f0=120.0, dur=3.0, vib=0.03, amp=0.1, sr=SR, syl_rate=5.0):
+    """모음처럼 들리는 합성 신호: 하모닉 + 억양 변화 + 음절 단위 진폭 변조."""
+    t = np.arange(int(sr * dur)) / sr
+    f = f0 * (1 + vib * np.sin(2 * np.pi * 0.7 * t))
+    ph = 2 * np.pi * np.cumsum(f) / sr
+    y = sum((1 / k) * np.sin(k * ph) for k in range(1, 8))
+    env = 0.55 + 0.45 * np.sin(2 * np.pi * syl_rate * t) ** 2
+    return (amp * y * env / 2).astype(np.float32)
+
+
+def test_prosody_pitch():
+    p = P.extract(voice(150), text="가" * 15)
+    assert abs(p.f0_mean_hz - 150) < 8, p
+    assert p.speech_rate and 4 < p.speech_rate < 6
+
+
+def test_emotion_rules():
+    base = P.extract(voice(120, vib=0.03, amp=0.1), text="가" * 15).to_dict()
+    happy = P.extract(voice(160, vib=0.08, amp=0.2, dur=2.4), text="가" * 15)
+    sad = P.extract(voice(100, vib=0.01, amp=0.05, dur=4.0), text="가" * 15)
+    neu = P.extract(voice(121, vib=0.03, amp=0.1), text="가" * 15)
+    assert emotion.top(emotion.from_prosody(P.delta(happy, base)))[0] == "happy"
+    assert emotion.top(emotion.from_prosody(P.delta(sad, base)))[0] == "sad"
+    assert emotion.top(emotion.from_prosody(P.delta(neu, base)))[0] == "neutral"
+
+
+def test_fuse_and_mix():
+    s = emotion.fuse({"neutral": .5, "happy": .4, "sad": .05, "angry": .05}, "happy")
+    assert emotion.top(s)[0] == "happy"
+    lat = {"neutral": np.zeros((1, 32, 1024)), "happy": np.ones((1, 32, 1024))}
+    m = tts.mix_latents(lat, {"neutral": 0.0, "happy": 1.0, "sad": 0.0, "angry": 0.0})
+    assert np.allclose(m, 1.0)
+    m2 = tts.mix_latents(lat, {"neutral": 0.5, "happy": 0.5, "sad": 0, "angry": 0})
+    assert np.allclose(m2, 0.5)
+
+
+def test_vad_segments():
+    seg = Segmenter(use_silero=False)
+    noise = lambda s: (np.random.randn(int(SR * s)) * 0.001).astype(np.float32)
+    sig = np.concatenate([noise(1.0), voice(130, 1.5), noise(1.0), voice(130, 1.0), noise(1.0)])
+    out = []
+    for i in range(0, len(sig), 1600):
+        out += seg.push(sig[i:i + 1600])
+    assert len(out) == 2, [len(o) / SR for o in out]
+    assert 1.4 < len(out[0]) / SR < 2.6  # 발화 1.5s + 앞 0.3s + 끝 무음 0.6s
+
+
+def test_apply_prosody_closed_loop():
+    sr = config.TTS_SAMPLE_RATE
+    wav = voice(120, 2.0, sr=sr)
+    en_base = P.extract(voice(120, 2.0)).to_dict()
+    out, info = tts.apply_prosody(wav, target_pitch_delta_st=2.0, en_base=en_base, energy_delta_db=4.0)
+    import librosa
+    got = P.extract(librosa.resample(out, orig_sr=sr, target_sr=SR)).f0_mean_st - en_base["f0_mean_st"]
+    assert 1.0 < got < 2.0, (got, info)  # PITCH_TRANSFER=0.7 → 약 +1.4 반음
+    assert info["gain_db"] == 2.0
+
+
+def test_server_ws_with_fake_engine(tmp_path):
+    config.PROFILE_DIR = tmp_path
+    from fastapi.testclient import TestClient
+    import app.server as S
+
+    class Fake:
+        def process(self, y, name, **kw):
+            return {"text": "안녕하세요", "translation": "Hello!", "emotion": "happy", "confidence": .8,
+                    "scores": {"neutral": .1, "happy": .8, "sad": .05, "angry": .05}, "acoustic_scores": {},
+                    "text_emotion": "happy", "prosody": {}, "delta": {"pitch_st": 1, "pitch_var": 1.2, "energy_db": 3, "rate": 1.1},
+                    "adjust": {"speed": 1.05, "pitch_shift_st": 0.5, "gain_db": 1.5}, "emotion_transfer": True,
+                    "timings": {"stt_ms": 1, "prosody_ms": 1, "translate_ms": 1, "tts_ms": 1, "post_ms": 1, "total_ms": 5},
+                    "wav": np.zeros(2400, np.float32)}
+
+        def process_stream(self, y, name, **kw):
+            r = self.process(y, name)
+            r.pop("wav"); r.pop("timings")  # 실제 엔진처럼 meta에 timings가 없을 수도 있음
+            yield "meta", r
+            for _ in range(3):
+                yield "audio", np.zeros(1200, np.float32)
+            yield "done", {"timings": {"tts_ms": 9, "first_audio_ms": 7, "total_ms": 20}}
+
+        def warmup(self):
+            pass
+
+    S._engine = Fake()
+    c = TestClient(S.app)
+    assert c.get("/").status_code == 200
+    assert "neutral" in c.get("/api/script").json()
+    # 등록 음성 업로드
+    b = io.BytesIO(); sf.write(b, voice(120, 4.0), SR, format="WAV")
+    r = c.post("/api/enroll/clip", data={"name": "테스트", "emotion": "neutral"},
+               files={"file": ("a.wav", b.getvalue(), "audio/wav")})
+    assert r.status_code == 200 and r.json()["seconds"] == 4.0, r.text
+    # 스트리밍 모드: processing → meta → WAV 청크 3개 → done
+    with c.websocket_connect("/ws") as ws:
+        ws.send_text(json.dumps({"type": "config", "profile": "테스트", "stream": True}))
+        sig = np.concatenate([np.zeros(SR), voice(130, 1.5), np.random.randn(SR) * 0.001])
+        pcm = (sig * 32767).astype(np.int16)
+        for i in range(0, len(pcm), 1600):
+            ws.send_bytes(pcm[i:i + 1600].tobytes())
+        got, chunks = [], 0
+        while "done" not in got:
+            m = ws.receive()
+            if m.get("bytes"):
+                assert m["bytes"][:4] == b"RIFF"; chunks += 1
+            else:
+                d = json.loads(m["text"]); got.append(d["type"])
+                if d["type"] in ("meta", "done"):
+                    assert d["id"] == 1
+        assert chunks == 3 and got.index("meta") < got.index("done")
+    # 품질 우선 모드: 무음-발화-무음 PCM 전송 → 결과 JSON + WAV
+    with c.websocket_connect("/ws") as ws:
+        ws.send_text(json.dumps({"type": "config", "profile": "테스트", "stream": False}))
+        sig = np.concatenate([np.zeros(SR), voice(130, 1.5), np.random.randn(SR) * 0.001])
+        pcm = (sig * 32767).astype(np.int16)
+        for i in range(0, len(pcm), 1600):
+            ws.send_bytes(pcm[i:i + 1600].tobytes())
+        types = []
+        while "result" not in types:
+            m = json.loads(ws.receive_text()); types.append(m["type"])
+        wav = ws.receive_bytes()
+        assert wav[:4] == b"RIFF"
+    assert "processing" in types
+    assert c.get("/api/metrics").json()["summary"]["n"] == 2
+    assert "Hello!" in c.get("/api/metrics.csv").text
+
+
+def test_profile_dir_finds_nfd_folder(tmp_path):
+    """macOS·Drive에서 온 한글 폴더(NFD)도 NFC 이름으로 찾아야 함."""
+    import unicodedata
+    from pipeline import profile
+    config.PROFILE_DIR = tmp_path
+    (tmp_path / unicodedata.normalize("NFD", "이현서")).mkdir()
+    assert profile.profile_dir("이현서").exists()
+    assert profile.profile_dir("없는사람").name == "없는사람"
+
+
+def test_text_prep_and_rate():
+    assert tts.prepare_text("Hello... I'm Lee Hyun-seo.") == "Hello, I'm Lee Hyunseo."
+    assert tts.prepare_text("It's well-known…") == "It's well-known"
+    # 평소 속도로 말하면 영어 자연 속도, 빠르면 더 빠르게 (단, 한국어 속도를 그대로 복사하지 않음)
+    assert tts.target_en_rate(1.0) == config.EN_NATURAL_RATE
+    assert tts.target_en_rate(1.3) > config.EN_NATURAL_RATE
+    assert tts.target_en_rate(0.83, transfer=False) == config.EN_NATURAL_RATE
+    # XTTS가 이 화자 목소리로 느리게(3.6음절/초) 말하면 speed를 올려 보정
+    assert tts.speed_for(4.6, {"speech_rate": 3.6}) > 1.2
+    assert P.count_syllables("I will make time", "en") == 4

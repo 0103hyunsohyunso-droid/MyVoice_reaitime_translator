@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "myvoice"
+version = "0.1.0"
+description = "나의 목소리로 말하는 실시간 번역 AI (POSTECH 종합설계)"
+requires-python = ">=3.10"
+# 의존 패키지는 requirements.txt 로 설치 (PyTorch는 GPU 서버에 이미 깔린 것을 사용).
+# pip install -e . 은 pipeline/·app/ 을 어디서든 import 할 수 있게 등록만 한다 (runpod/setup.sh 가 실행).
+
+[tool.setuptools]
+packages = ["pipeline", "app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q -p no:warnings"

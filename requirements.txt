@@ -1,0 +1,20 @@
+# PyTorch·torchaudio는 GPU 환경(RunPod PyTorch 템플릿)에 이미 설치된 것을 사용
+coqui-tts>=0.27          # XTTS-v2 (목소리 복제 TTS, transformers 도 함께 설치됨)
+faster-whisper>=1.1      # 음성 → 텍스트
+nvidia-cublas-cu12; sys_platform == "linux"        # faster-whisper GPU용 CUDA 12 라이브러리
+nvidia-cudnn-cu12==9.*; sys_platform == "linux"
+silero-vad>=5.1          # 발화 구간 검출
+librosa>=0.10
+soundfile
+numpy
+google-genai>=1.0        # 번역 (Gemini)
+sentencepiece            # 로컬 번역 모델(opus-mt-ko-en) 토크나이저
+openai>=1.0              # 번역 (선택: OpenAI)
+fastapi
+uvicorn[standard]
+python-multipart
+funasr                   # 사전학습 음성 감정 인식 emotion2vec (MYVOICE_EMOTION=emotion2vec|hybrid)
+speechbrain              # 목소리 유사도 평가 ECAPA (scripts/eval_similarity.py)
+scikit-learn             # 화자 맞춤 감정 분류기 실험 (scripts/eval_personal.py)
+pytest                   # 오프라인 테스트
+httpx                    # 테스트용 FastAPI 클라이언트

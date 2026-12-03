@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyVoice Translator</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">◉</div>
+    <div>
+      <h1>나의 목소리로 말하는 실시간 번역 AI</h1>
+      <p>Voice-Preserving Real-Time Translation · 한국어 → English</p>
+    </div>
+  </div>
+  <div class="profile-pick">
+    <label for="profileSel">화자 프로필</label>
+    <select id="profileSel"></select>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button data-tab="enroll" class="active">① 사전 등록</button>
+  <button data-tab="live">② 실시간 번역</button>
+  <button data-tab="eval">③ 평가 지표</button>
+</nav>
+
+<main>
+  <!-- ① 등록 -->
+  <section id="tab-enroll" class="tab active">
+    <div class="card">
+      <h2>화자 이름</h2>
+      <input id="enrollName" placeholder="예: 박주홍 교수님" maxlength="40">
+      <p class="hint">감정마다 대본을 한 번씩 읽어 주세요. <b>평온하게</b>는 필수이고(감정 판단의 기준선), 나머지는 선택이지만 등록할수록 감정 표현이 좋아져요. 마이크와의 거리는 실시간 번역 때와 같게 유지하세요.</p>
+    </div>
+    <div id="scriptCards"></div>
+    <div class="card row">
+      <button id="buildBtn" class="primary">프로필 생성 (.npy 벡터 추출)</button>
+      <span id="buildStatus" class="muted"></span>
+    </div>
+  </section>
+
+  <!-- ② 실시간 -->
+  <section id="tab-live" class="tab">
+    <div class="card controls">
+      <button id="micBtn" class="mic">● 시작</button>
+      <div class="meter"><div id="meterBar"></div></div>
+      <span id="vadState" class="pill">대기</span>
+      <label class="toggle"><input type="checkbox" id="transferChk" checked> 감정·운율 반영</label>
+      <label class="toggle"><input type="checkbox" id="streamChk" checked> 스트리밍 재생</label>
+      <label class="toggle"><input type="checkbox" id="evalChk"> 평가 지표 계산</label>
+      <label>감정
+        <select id="emoSel">
+          <option value="">자동 인식</option>
+          <option value="neutral">평온</option><option value="happy">기쁨</option>
+          <option value="sad">슬픔</option><option value="angry">화남</option>
+        </select>
+      </label>
+    </div>
+    <p class="hint">말을 마치고 잠깐(0.6초) 멈추면 번역된 목소리가 나와요. 소리가 다시 마이크로 들어가지 않도록 이어폰을 쓰세요.</p>
+    <div id="log"></div>
+  </section>
+
+  <!-- ③ 평가 -->
+  <section id="tab-eval" class="tab">
+    <div class="card">
+      <div class="row"><h2>세션 요약</h2><button id="refreshEval">새로고침</button><a href="/api/metrics.csv" download>CSV 다운로드</a></div>
+      <div id="summary" class="stats"></div>
+      <p class="hint">'평가 지표 계산'을 켜고 말하면(이때는 품질 우선 모드로 전체 합성 후 재생) 화자 유사도와 감정 전달 정확도가 기록돼요. '감정·운율 반영'을 껐을 때와 켰을 때를 비교하면 이 연구의 효과를 보여줄 수 있어요.</p>
+    </div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
