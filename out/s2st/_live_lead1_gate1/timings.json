@@ -1,0 +1,412 @@
+{
+ "T1_000": {
+  "id": "T1_000",
+  "connect_ms": 716,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    2,
+    0.271
+   ],
+   "0.1": [
+    1,
+    0.271
+   ],
+   "0.15": [
+    1,
+    0.271
+   ],
+   "0.2": [
+    1,
+    0.271
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 10,
+  "text_in": "퇴근 길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "I stopped at the grocery store on my way home from work and bought some milk.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.772
+  ],
+  "lag_start_ms": 4575,
+  "lag_end_ms": 1858,
+  "first_frame_s": 5.438,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc 실시간 (서버)"
+ },
+ "T1_001": {
+  "id": "T1_001",
+  "connect_ms": 980,
+  "gaps": 0,
+  "cuts": {
+   "0.05": [
+    0,
+    0.0
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 21,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.616
+  ],
+  "lag_start_ms": 1921,
+  "lag_end_ms": -639,
+  "first_frame_s": 2.83,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc 실시간 (서버)"
+ },
+ "T1_002": {
+  "id": "T1_002",
+  "connect_ms": 1026,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    2,
+    0.196
+   ],
+   "0.1": [
+    1,
+    0.104
+   ],
+   "0.15": [
+    1,
+    0.196
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 18,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   5.664
+  ],
+  "lag_start_ms": 4276,
+  "lag_end_ms": -332,
+  "first_frame_s": 5.163,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc 실시간 (서버)"
+ },
+ "T1_003": {
+  "id": "T1_003",
+  "connect_ms": 673,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    2,
+    0.171
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    1,
+    0.236
+   ],
+   "0.2": [
+    1,
+    0.236
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 20,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up outside the window.",
+  "errors": [],
+  "speech_in_s": [
+   1.024,
+   6.144
+  ],
+  "lag_start_ms": 4427,
+  "lag_end_ms": -693,
+  "first_frame_s": 5.305,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc 실시간 (서버)"
+ },
+ "T1_004": {
+  "id": "T1_004",
+  "connect_ms": 686,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    1,
+    0.27
+   ],
+   "0.1": [
+    1,
+    0.27
+   ],
+   "0.15": [
+    1,
+    0.27
+   ],
+   "0.2": [
+    1,
+    0.27
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 23,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.904
+  ],
+  "lag_start_ms": 1894,
+  "lag_end_ms": -954,
+  "first_frame_s": 2.78,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc 실시간 (서버)"
+ },
+ "T1_005": {
+  "id": "T1_005",
+  "connect_ms": 981,
+  "gaps": 0,
+  "cuts": {
+   "0.05": [
+    0,
+    0.0
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 21,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "Our neighborhood has an old bookstore.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.584
+  ],
+  "lag_start_ms": 1914,
+  "lag_end_ms": -614,
+  "first_frame_s": 2.8,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc 실시간 (서버)"
+ },
+ "T1_006": {
+  "id": "T1_006",
+  "connect_ms": 693,
+  "gaps": 0,
+  "cuts": {
+   "0.05": [
+    0,
+    0.0
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 22,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "The presentation ended, and I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.648
+  ],
+  "lag_start_ms": 1860,
+  "lag_end_ms": -732,
+  "first_frame_s": 2.77,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc 실시간 (서버)"
+ },
+ "T1_007": {
+  "id": "T1_007",
+  "connect_ms": 818,
+  "gaps": 0,
+  "cuts": {
+   "0.05": [
+    0,
+    0.0
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 22,
+  "text_in": "따뜻한 차 한 잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.776
+  ],
+  "lag_start_ms": 1904,
+  "lag_end_ms": -816,
+  "first_frame_s": 2.791,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc 실시간 (서버)"
+ },
+ "T1_008": {
+  "id": "T1_008",
+  "connect_ms": 756,
+  "gaps": 0,
+  "cuts": {
+   "0.05": [
+    0,
+    0.0
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 23,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.936
+  ],
+  "lag_start_ms": 2054,
+  "lag_end_ms": -826,
+  "first_frame_s": 2.94,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc 실시간 (서버)"
+ },
+ "T1_009": {
+  "id": "T1_009",
+  "connect_ms": 781,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    2,
+    0.11
+   ],
+   "0.1": [
+    1,
+    0.102
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 18,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "You really worked hard today, you did great.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   4.544
+  ],
+  "lag_start_ms": 3239,
+  "lag_end_ms": -249,
+  "first_frame_s": 4.149,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc 실시간 (서버)"
+ }
+}

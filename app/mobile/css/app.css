@@ -345,6 +345,15 @@ body.has-dock #app { padding-bottom: calc(var(--safe-b) + 170px); }
 .chip-btn.set b { color: var(--purple-t); }
 .dock .chip-btn[data-act="emo"] { grid-area: l; justify-self: end; }
 .dock .chip-btn[data-act="transfer"] { grid-area: r; justify-self: start; }
+/* 통역 방식 (동시통역 / 문장 단위). 동시통역에서는 감정 칩이 쓰이지 않아 숨긴다 */
+.mode-pill {
+  display: flex; align-items: center; gap: 4px; border: 0; cursor: pointer;
+  font: 800 12px var(--font-d); color: var(--blue-t); background: var(--blue-l);
+  padding: 6px 10px; border-radius: 99px; margin-right: 6px;
+}
+.mode-pill .ico { width: 14px; height: 14px; }
+.mode-pill.turn { color: var(--text-2); background: var(--surface-2); }
+.live.sim .dock .chip-btn { visibility: hidden; }
 .dock .mic { grid-area: mic; }
 .mic {
   position: relative; width: 84px; height: 84px; border: 0; border-radius: 50%;
@@ -384,6 +393,8 @@ body.has-dock #app { padding-bottom: calc(var(--safe-b) + 170px); }
 .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; }
 .toggle-row b { font: 800 16px var(--font-d); }
 .toggle-row p { margin: 2px 0 0; font-size: 13px; color: var(--text-2); }
+.learn-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.learn-card .hint { margin: 0; }
 .switch { position: relative; flex: none; width: 54px; height: 32px; }
 .switch input { position: absolute; inset: 0; z-index: 1; margin: 0; opacity: 0; cursor: pointer; }
 .switch span { position: absolute; inset: 0; border-radius: 99px; background: var(--line); transition: background .15s; }

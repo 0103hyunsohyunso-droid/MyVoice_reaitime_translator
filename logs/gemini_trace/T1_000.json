@@ -1,0 +1,164 @@
+{
+ "speech_in_s": [
+  0.06,
+  2.77
+ ],
+ "events": [
+  {
+   "t": 1.39,
+   "input_transcription": "퇴근길에"
+  },
+  {
+   "t": 1.569,
+   "output_transcription": "On my"
+  },
+  {
+   "t": 1.592,
+   "audio_s": 0.25
+  },
+  {
+   "t": 1.611,
+   "audio_s": 0.25
+  },
+  {
+   "t": 1.764,
+   "audio_s": 0.25
+  },
+  {
+   "t": 2.013,
+   "audio_s": 0.25
+  },
+  {
+   "t": 2.273,
+   "audio_s": 0.25
+  },
+  {
+   "t": 2.455,
+   "input_transcription": " 마트에 들러서"
+  },
+  {
+   "t": 2.595,
+   "output_transcription": " way home from work,"
+  },
+  {
+   "t": 2.596,
+   "audio_s": 0.25
+  },
+  {
+   "t": 2.765,
+   "audio_s": 0.25
+  },
+  {
+   "t": 3.113,
+   "audio_s": 0.25
+  },
+  {
+   "t": 3.291,
+   "audio_s": 0.25
+  },
+  {
+   "t": 3.467,
+   "input_transcription": " 우유를 샀어요."
+  },
+  {
+   "t": 3.647,
+   "audio_s": 0.25
+  },
+  {
+   "t": 3.8,
+   "output_transcription": " I stopped by"
+  },
+  {
+   "t": 3.8,
+   "audio_s": 0.25
+  },
+  {
+   "t": 4.015,
+   "audio_s": 0.25
+  },
+  {
+   "t": 4.332,
+   "audio_s": 0.25
+  },
+  {
+   "t": 4.513,
+   "output_transcription": " the grocery store"
+  },
+  {
+   "t": 4.522,
+   "audio_s": 0.25
+  },
+  {
+   "t": 4.804,
+   "audio_s": 0.25
+  },
+  {
+   "t": 5.119,
+   "audio_s": 0.25
+  },
+  {
+   "t": 5.297,
+   "audio_s": 0.25
+  },
+  {
+   "t": 5.514,
+   "audio_s": 0.25
+  },
+  {
+   "t": 5.838,
+   "output_transcription": " and bought some milk."
+  },
+  {
+   "t": 5.839,
+   "audio_s": 0.25
+  },
+  {
+   "t": 6.069,
+   "audio_s": 0.25
+  },
+  {
+   "t": 6.288,
+   "audio_s": 0.25
+  },
+  {
+   "t": 6.516,
+   "audio_s": 0.25
+  },
+  {
+   "t": 6.768,
+   "audio_s": 0.25
+  },
+  {
+   "t": 7.014,
+   "audio_s": 0.25
+  },
+  {
+   "t": 7.264,
+   "audio_s": 0.25
+  },
+  {
+   "t": 7.514,
+   "audio_s": 0.25
+  },
+  {
+   "t": 7.764,
+   "audio_s": 0.25
+  },
+  {
+   "t": 8.014,
+   "audio_s": 0.25
+  },
+  {
+   "t": 8.264,
+   "audio_s": 0.25
+  },
+  {
+   "t": 8.514,
+   "audio_s": 0.25
+  },
+  {
+   "t": 8.765,
+   "audio_s": 0.25
+  }
+ ]
+}

@@ -63,6 +63,20 @@ export const demo = {
     return { ok: true, name, emotions };
   },
 
+  async learnStatus() {
+    await sleep(120);
+    return { seconds: 42, clips: 9, status: "idle", next_s: 60, trained_s: 0, last: null, max_s: 600 };
+  },
+  async learnDelete() { await sleep(120); return { ok: true }; },
+
+  // 동시통역은 진짜 서버(Gemini + 내 목소리 변환)가 있어야 해서 데모에서는 안내만 한다
+  connectSim() {
+    return {
+      ready: Promise.reject(new Error("데모 모드에서는 동시통역을 쓸 수 없어요. 위쪽 '동시통역'을 눌러 문장 단위로 바꿔 보세요")),
+      send() {}, config() {}, stop() {}, close() {},
+    };
+  },
+
   connectLive(h) {
     let opts = {}, id = 0, k = 0, speaking = false, speechMs = 0, silenceMs = 0, closed = false;
     const emit = (m) => !closed && h.onMessage(m);

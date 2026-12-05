@@ -1,0 +1,160 @@
+{
+ "n_speakers": 10,
+ "speakers": [
+  "zeroth_104",
+  "zeroth_105",
+  "zeroth_112",
+  "zeroth_118",
+  "zeroth_121",
+  "zeroth_126",
+  "zeroth_132",
+  "zeroth_137",
+  "zeroth_147",
+  "zeroth_149"
+ ],
+ "methods": {
+  "base": {
+   "n": 10,
+   "ecapa_mean": 38.7,
+   "ecapa_min": 32.3,
+   "ecapa_max": 46.3,
+   "wavlm_mean": 83.2,
+   "wavlm_min": 75.4,
+   "wavlm_max": 89.2,
+   "d_ecapa_mean": 0.0,
+   "d_ecapa_wins": 0,
+   "d_wavlm_mean": 0.0,
+   "d_wavlm_wins": 0,
+   "wer_mean": 2.9,
+   "prep_s_mean": 0.0,
+   "store_mb": 1.1
+  },
+  "tune": {
+   "n": 10,
+   "ecapa_mean": 65.3,
+   "ecapa_min": 60.3,
+   "ecapa_max": 71.5,
+   "wavlm_mean": 91.2,
+   "wavlm_min": 85.6,
+   "wavlm_max": 94.6,
+   "d_ecapa_mean": 26.6,
+   "d_ecapa_wins": 10,
+   "d_wavlm_mean": 8.0,
+   "d_wavlm_wins": 10,
+   "wer_mean": 3.7,
+   "prep_s_mean": 43.3,
+   "store_mb": 1.45
+  },
+  "dsp": {
+   "n": 10,
+   "ecapa_mean": 39.7,
+   "ecapa_min": 32.3,
+   "ecapa_max": 48.5,
+   "wavlm_mean": 82.6,
+   "wavlm_min": 75.3,
+   "wavlm_max": 90.5,
+   "d_ecapa_mean": 1.0,
+   "d_ecapa_wins": 5,
+   "d_wavlm_mean": -0.6,
+   "d_wavlm_wins": 2,
+   "wer_mean": 3.4,
+   "prep_s_mean": 17.6,
+   "store_mb": 1.1
+  },
+  "ft": {
+   "n": 10,
+   "ecapa_mean": 45.8,
+   "ecapa_min": 36.7,
+   "ecapa_max": 54.0,
+   "wavlm_mean": 86.6,
+   "wavlm_min": 82.4,
+   "wavlm_max": 91.3,
+   "d_ecapa_mean": 7.1,
+   "d_ecapa_wins": 10,
+   "d_wavlm_mean": 3.5,
+   "d_wavlm_wins": 9,
+   "wer_mean": 2.3,
+   "prep_s_mean": 69.2,
+   "store_mb": 114.8
+  },
+  "fttune": {
+   "n": 10,
+   "ecapa_mean": 65.7,
+   "ecapa_min": 62.4,
+   "ecapa_max": 69.4,
+   "wavlm_mean": 91.5,
+   "wavlm_min": 88.3,
+   "wavlm_max": 94.9,
+   "d_ecapa_mean": 26.9,
+   "d_ecapa_wins": 10,
+   "d_wavlm_mean": 8.4,
+   "d_wavlm_wins": 10,
+   "wer_mean": 3.7,
+   "prep_s_mean": 112.6,
+   "store_mb": 115.14
+  },
+  "near": {
+   "n": 10,
+   "ecapa_mean": 22.9,
+   "ecapa_min": 15.0,
+   "ecapa_max": 37.9,
+   "wavlm_mean": 81.0,
+   "wavlm_min": 69.3,
+   "wavlm_max": 88.9,
+   "d_ecapa_mean": -15.8,
+   "d_ecapa_wins": 0,
+   "d_wavlm_mean": -2.2,
+   "d_wavlm_wins": 2,
+   "wer_mean": 3.3,
+   "prep_s_mean": 0.0,
+   "store_mb": 0.0
+  },
+  "near_dsp": {
+   "n": 10,
+   "ecapa_mean": 24.8,
+   "ecapa_min": 15.5,
+   "ecapa_max": 39.9,
+   "wavlm_mean": 80.5,
+   "wavlm_min": 69.3,
+   "wavlm_max": 91.2,
+   "d_ecapa_mean": -13.9,
+   "d_ecapa_wins": 0,
+   "d_wavlm_mean": -2.7,
+   "d_wavlm_wins": 4,
+   "wer_mean": 3.3,
+   "prep_s_mean": 17.5,
+   "store_mb": 0.0
+  },
+  "near_tune": {
+   "n": 10,
+   "ecapa_mean": 63.6,
+   "ecapa_min": 57.7,
+   "ecapa_max": 72.4,
+   "wavlm_mean": 91.4,
+   "wavlm_min": 88.4,
+   "wavlm_max": 95.9,
+   "d_ecapa_mean": 24.9,
+   "d_ecapa_wins": 10,
+   "d_wavlm_mean": 8.2,
+   "d_wavlm_wins": 10,
+   "wer_mean": 9.1,
+   "prep_s_mean": 43.4,
+   "store_mb": 0.34
+  }
+ },
+ "anchors": {
+  "self_real": {
+   "ecapa": 88.4,
+   "wavlm": 98.5
+  },
+  "stranger_converted": {
+   "ecapa": 11.6,
+   "wavlm": 61.0
+  },
+  "source_unconverted": {
+   "ecapa": 4.6,
+   "wavlm": 57.4
+  }
+ },
+ "table_md": "| 방법 | ECAPA 평균 (범위) | WavLM 평균 (범위) | base 대비 ECAPA | base 대비 WavLM | 단어 오류율 | 사람당 GPU 시간 | 사람당 저장 |\n|---|---|---|---|---|---|---|---|\n| 1. 학습 없음 (1분 참조) | 38.7 (32.3~46.3) | 83.2 (75.4~89.2) | +0.0 (0/10명 ↑) | +0.0 (0/10명 ↑) | 2.9% | 0.0초 | 1.1 MB |\n| 3. 참조 조절 (경사) | 65.3 (60.3~71.5) | 91.2 (85.6~94.6) | +26.6 (10/10명 ↑) | +8.0 (10/10명 ↑) | 3.7% | 43.3초 | 1.45 MB |\n| 4. 음높이·포먼트 손잡이 | 39.7 (32.3~48.5) | 82.6 (75.3~90.5) | +1.0 (5/10명 ↑) | -0.6 (2/10명 ↑) | 3.4% | 17.6초 | 1.1 MB |\n| 2. 학습 500단계 (지금 방식) | 45.8 (36.7~54.0) | 86.6 (82.4~91.3) | +7.1 (10/10명 ↑) | +3.5 (9/10명 ↑) | 2.3% | 69.2초 | 114.8 MB |\n| 2+3. 학습 + 참조 조절 | 65.7 (62.4~69.4) | 91.5 (88.3~94.9) | +26.9 (10/10명 ↑) | +8.4 (10/10명 ↑) | 3.7% | 112.6초 | 115.14 MB |\n| 5. 가장 가까운 은행 목소리 | 22.9 (15.0~37.9) | 81.0 (69.3~88.9) | -15.8 (0/10명 ↑) | -2.2 (2/10명 ↑) | 3.3% | 0.0초 | 0.0 MB |\n| 5+4. 가까운 목소리 + 손잡이 | 24.8 (15.5~39.9) | 80.5 (69.3~91.2) | -13.9 (0/10명 ↑) | -2.7 (4/10명 ↑) | 3.3% | 17.5초 | 0.0 MB |\n| 5+3. 가까운 목소리 + 참조 조절 | 63.6 (57.7~72.4) | 91.4 (88.4~95.9) | +24.9 (10/10명 ↑) | +8.2 (10/10명 ↑) | 9.1% | 43.4초 | 0.34 MB |\n| 기준: 본인 실제 녹음끼리 | 88.4 | 98.5 | | | | | |\n| 기준: 남에게 맞춘 변환 | 11.6 | 61.0 | | | | | |\n| 기준: 변환 전 영어 | 4.6 | 57.4 | | | | | |\n| 기준: 변환 전 영어의 단어 오류율 | | | | | 2.9% | | |"
+}

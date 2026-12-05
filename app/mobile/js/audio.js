@@ -89,6 +89,42 @@ export function levelOf(f32) {
   return Math.max(0, Math.min(1, (db + 60) / 45));
 }
 
+// 동시통역: 서버가 보내는 내 목소리 PCM 조각(0.24초씩)을 빈틈없이 이어서 재생.
+// 처음이거나 조각이 늦게 와서 끊겼을 때만 JITTER 만큼 여유를 두고 다시 시작한다 (계산 시간 흔들림 흡수).
+// 100 ms = 2026-12-04 실측(scripts/live_bench.py, n=20)에서 고름: 50 ms 는 소리 도중 멈춤 7/20회, 100 ms 는 3/20회.
+// 150 ms 부터는 첫 소리가 늦어져 "말 끝나기 전에 시작" 성공률이 93% → 86% 로 떨어짐 (n=100 기준 계산).
+const JITTER = 0.1;
+export class PcmPlayer {
+  constructor() {
+    this.ctx = null;
+    this.next = 0;
+    this.sr = 22050;
+  }
+  ensure() {
+    if (!this.ctx) this.ctx = new (AC())();
+    if (this.ctx.state === "suspended") this.ctx.resume();
+    return this.ctx;
+  }
+  push(buf, sink) {
+    const ctx = this.ensure();
+    const i16 = new Int16Array(buf);
+    if (!i16.length) return;
+    const ab = ctx.createBuffer(1, i16.length, this.sr);
+    const f = ab.getChannelData(0);
+    for (let i = 0; i < i16.length; i++) f[i] = i16[i] / 32768;
+    sink?.push(f.slice());
+    const src = ctx.createBufferSource();
+    src.buffer = ab;
+    src.connect(ctx.destination);
+    if (this.next < ctx.currentTime) this.next = ctx.currentTime + JITTER;
+    src.start(this.next);
+    this.next += ab.duration;
+  }
+  isPlaying() {
+    return !!this.ctx && this.ctx.currentTime < this.next;
+  }
+}
+
 // 서버에서 오는 WAV 청크를 끊김 없이 이어서 재생
 export class Player {
   constructor() {

@@ -9,6 +9,7 @@ import { EMO, EMOS, emoName } from "../emo.js";
 import { sfx } from "../sfx.js";
 import { icon } from "../icons.js";
 import { confetti, esc, toast } from "../ui.js";
+import { voiceSheet } from "./voices.js";
 
 const TARGET_S = 15;  // 진행 막대 한 칸이 거의 차는 길이 (권장 10~20초)
 const MIN_S = 3;      // 서버가 받는 최소 길이
@@ -347,12 +348,14 @@ function renderBuild(view, ctx, key, pv) {
     badge.className = "big-badge c-red pop";
     badge.innerHTML = icon("close");
     title.textContent = "목소리를 만들지 못했어요";
-    sub.textContent = msg;
+    // 동시통역 전용 서버(RunPod live_server.sh)에는 목소리 만들기(XTTS)가 없다
+    sub.textContent = /TTS/.test(msg) ? "이 서버는 동시통역 전용이라 새 목소리를 만들 수 없어요. 이미 있는 목소리로 시작해 보세요." : msg;
     sub.classList.add("err");
     q(".progress.indet").hidden = true;
     foot.hidden = false;
     foot.innerHTML = `
       <button class="btn red block" data-act="again">다시 시도</button>
+      <button class="btn blue block" data-act="pick">이미 있는 목소리로 시작</button>
       <button class="btn ghost block" data-act="rerecord">처음부터 다시 녹음</button>`;
     sfx("wrong");
   }
@@ -380,6 +383,7 @@ function renderBuild(view, ctx, key, pv) {
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "go") ctx.go("live");
     else if (act === "again") run();
+    else if (act === "pick") voiceSheet(ctx);
     else if (act === "rerecord") {
       const rec = { ...state.recorded };
       delete rec[key];

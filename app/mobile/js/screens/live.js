@@ -1,8 +1,10 @@
-// 메인 번역기: 마이크 → 서버(VAD·STT·감정·번역·XTTS) → 내 목소리 영어 재생. 대화 말풍선으로 보여 준다.
+// 메인 번역기. 대화 말풍선으로 보여 준다. 통역 방식 두 가지:
+//   동시통역(state.mode "sim"): 마이크 → 서버 /ws/live (Gemini Live 통역 → 내 목소리 변환) → 말하는 도중에 영어 재생
+//   문장 단위(state.mode "turn"): 마이크 → 서버 /ws (VAD·STT·감정·번역·XTTS) → 말이 끝나면 영어 재생
 // 설정에 다녀와도 대화와 연결이 유지되도록 화면 요소(root)를 한 번만 만들어 다시 붙인다.
 import { state, update, subscribe } from "../store.js";
 import { api } from "../api.js";
-import { startMic, toInt16, concatF32, encodeWav, levelOf, Player } from "../audio.js";
+import { startMic, toInt16, concatF32, encodeWav, levelOf, Player, PcmPlayer } from "../audio.js";
 import { EMO, EMOS, emoName } from "../emo.js";
 import { sfx } from "../sfx.js";
 import { icon } from "../icons.js";
@@ -11,8 +13,17 @@ import { voiceSheet } from "./voices.js";
 
 const SKIP_MS = 300; // 시작 효과음이 마이크로 들어가지 않게 처음 0.3초는 보내지 않는다
 
+const SIM_GAP_MS = 1200; // 동시통역: 영어가 나온 뒤 이만큼 조용하다가 새 한국어가 들리면 새 말풍선
+const SIM_TAIL_MS = 8000; // 정지 버튼을 눌러도 마지막 문장 통역이 끝날 때까지 연결 유지
+const SIM_SILENT = 100;   // Int16 최댓값이 이보다 작으면 무음 조각 (약 0.3%)
+const SIM_HOLD_MS = 1000; // 영어가 끝난 뒤 이만큼까지만 무음을 이어 재생
+
 const player = new Player();
-const S = { conn: null, sampleConn: null, stopMic: null, live: false, starting: false, cur: null, turns: new Map(), status: "idle" };
+const simPlayer = new PcmPlayer();
+const S = { conn: null, sampleConn: null, stopMic: null, live: false, starting: false, cur: null, turns: new Map(), status: "idle",
+  sim: false, simTurn: null, simId: 100000, simLoudAt: 0 };
+const isSim = () => state.mode !== "turn";
+const playing = () => (S.sim ? simPlayer.isPlaying() : player.isPlaying());
 let root = null, ctxRef = null, lvl = 0, raf = 0, lastCfg = "";
 
 const STATUS = {
@@ -41,6 +52,7 @@ function build() {
       <span class="avatar"></span>
       <button class="appbar-who" data-act="voice" aria-label="목소리 바꾸기"><b class="who-name"></b><small><span class="who-voice"></span>${icon("chevDown")}</small></button>
       <span class="spacer"></span>
+      <button class="mode-pill" data-act="mode" aria-label="통역 방식 바꾸기"></button>
       <span class="demo-pill demo-only">데모</span>
       <button class="icon-btn" data-act="settings" aria-label="설정">${icon("gear")}</button>
     </header>
@@ -51,10 +63,10 @@ function build() {
         <span class="hb en">${icon("speaker")}Hello!</span>
       </div>
       <h2>한국어로 말해 보세요</h2>
-      <p>말을 마치고 잠깐 멈추면 <b>내 목소리</b>로 영어가 나와요.</p>
+      <p class="how"></p>
       <ul class="tips">
-        <li>${icon("headphones")}<span>이어폰을 쓰면 번역된 소리가 마이크로 다시 들어가지 않아요</span></li>
-        <li>${icon("timer")}<span>말을 마치고 <b>0.6초</b> 멈추면 번역이 시작돼요</span></li>
+        <li>${icon("headphones")}<span class="tip-ear"></span></li>
+        <li>${icon("timer")}<span class="tip-time"></span></li>
       </ul>
       <button class="btn ghost demo-only" data-act="sample">샘플 문장으로 해 보기</button>
     </div>
@@ -76,7 +88,11 @@ function onClick(e) {
   if (!b) return;
   const act = b.dataset.act;
   if (act === "mic") toggle();
-  else if (act === "settings") ctxRef.go("settings");
+  else if (act === "mode") {
+    if (S.live || S.starting) return toast("통역을 멈춘 뒤에 방식을 바꿀 수 있어요");
+    update({ mode: isSim() ? "turn" : "sim" });
+    toast(isSim() ? "동시통역: 말하는 도중에 내 목소리 영어가 함께 나와요" : "문장 단위: 말을 마치면 감정까지 담아 영어로 말해요");
+  } else if (act === "settings") ctxRef.go("settings");
   else if (act === "voice") { if (!S.live) voiceSheet(ctxRef); else toast("통역을 멈춘 뒤에 목소리를 바꿀 수 있어요"); }
   else if (act === "sample") sample();
   else if (act === "emo") emoSheet();
@@ -100,6 +116,20 @@ function sync() {
   root.querySelector(".who-name").textContent = state.name;
   root.querySelector(".who-voice").textContent = `목소리 ${state.profile || "없음"} · 한국어 → 영어`;
   root.querySelector(".live-empty").hidden = S.turns.size > 0;
+  const sim = isSim();
+  root.classList.toggle("sim", sim);
+  const pill = root.querySelector(".mode-pill");
+  pill.classList.toggle("turn", !sim);
+  pill.innerHTML = sim ? `${icon("wave")}동시통역` : `${icon("timer")}문장 단위`;
+  root.querySelector(".how").innerHTML = sim
+    ? "말하는 <b>도중에</b> <b>내 목소리</b> 영어가 함께 나와요."
+    : "말을 마치고 잠깐 멈추면 <b>내 목소리</b>로 영어가 나와요.";
+  root.querySelector(".tip-ear").innerHTML = sim
+    ? "<b>이어폰을 꼭</b> 쓰세요. 영어 소리가 마이크로 들어가면 그것까지 다시 통역해요"
+    : "이어폰을 쓰면 번역된 소리가 마이크로 다시 들어가지 않아요";
+  root.querySelector(".tip-time").innerHTML = sim
+    ? "멈추지 않아도 돼요. <b>구절 단위</b>로 바로바로 통역해요"
+    : "말을 마치고 <b>0.6초</b> 멈추면 번역이 시작돼요";
   root.querySelector(".emo-val").textContent = state.emotion ? emoName(state.emotion) : "자동";
   root.querySelector(".tr-val").textContent = state.transfer ? "켬" : "끔";
   root.querySelector('[data-act="transfer"]').classList.toggle("off", !state.transfer);
@@ -139,7 +169,63 @@ async function toggle() {
   if (S.starting) return; // 연결·마이크 켜는 중에는 다시 누르지 않게
   if (!state.profile) return toast("먼저 목소리를 등록해 주세요", "error");
   S.starting = true;
-  try { await start(); } finally { S.starting = false; }
+  try { await (isSim() ? startSim() : start()); } finally { S.starting = false; }
+}
+
+// 동시통역: 연결(서버가 Gemini·목소리 변환 준비) → 마이크를 40 ms 단위로 계속 보냄.
+// 문장 단위와 달리 영어가 나오는 동안에도 마이크를 보낸다 (동시에 말하고 듣는 것이 목적 → 이어폰 필요).
+async function startSim() {
+  simPlayer.ensure(); // 버튼을 누른 순간에 소리 재생을 허용받는다
+  sfx("recStart");
+  setStatus("connecting");
+  // 마이크도 버튼을 누른 순간에 켠다 (아이폰은 누른 순간이 지나서 만든 오디오를 막을 수 있음).
+  // 서버가 준비될 때까지 들어온 소리는 버린다 (시작 효과음이 마이크로 들어가는 것도 함께 막힘).
+  let conn, open = false, acc = [], n = 0;
+  const micP = startMic((f) => {
+    lvl = Math.max(lvl, levelOf(f));
+    if (!open) return;
+    acc.push(f);
+    n += f.length;
+    if (n >= 640) { // 40 ms 단위 전송 (짧을수록 통역이 빨리 시작)
+      conn.send(toInt16(concatF32(acc)).buffer);
+      acc = []; n = 0;
+    }
+  });
+  micP.catch(() => {}); // 마이크 실패는 아래에서 처리 (그 전에 '처리 안 된 오류' 경고가 뜨지 않게)
+  const fail = (msg) => {
+    conn?.close();
+    micP.then((stopMic) => stopMic()).catch(() => {});
+    S.conn = null;
+    S.sim = false;
+    setStatus("idle");
+    sfx("wrong");
+    toast(msg, "error");
+  };
+  try {
+    conn = api().connectSim({
+      onMessage: onSimMessage, onPcm,
+      onClose: () => {
+        if (S.conn === conn && S.live) { stop(); toast("서버 연결이 끊겼어요", "error"); }
+      },
+    });
+    const r = await conn.ready;
+    simPlayer.sr = r.sr || 22050;
+  } catch (e) {
+    return fail(e.message || "동시통역 서버에 연결할 수 없어요");
+  }
+  try {
+    S.stopMic = await micP;
+  } catch (e) {
+    return fail(e.message);
+  }
+  S.conn = conn;
+  S.sim = true;
+  S.simTurn = null;
+  open = true;
+  S.live = true;
+  setStatus("listening");
+  sync();
+  loop();
 }
 
 async function start() {
@@ -197,7 +283,9 @@ function stop() {
   sfx("recStop"); // 마이크를 끈 뒤에 소리를 낸다
   const c = S.conn;
   S.conn = null;
-  if (c) { c.flush(); setTimeout(() => c.close(), 15000); } // 말하던 마지막 문장은 마저 처리
+  if (c && S.sim) { c.stop(); setTimeout(() => c.close(), SIM_TAIL_MS); } // 마지막 문장 통역은 마저 받기
+  else if (c) { c.flush(); setTimeout(() => c.close(), 15000); } // 말하던 마지막 문장은 마저 처리
+  S.sim = false;
   if (root) root.style.setProperty("--lvl", 0);
   setStatus(S.status === "working" ? "working" : "idle");
   sync();
@@ -210,9 +298,9 @@ function loop() {
     if (!S.live) return;
     root.style.setProperty("--lvl", lvl.toFixed(3));
     lvl *= 0.85;
-    const playing = player.isPlaying();
-    if (playing && S.status !== "playing") setStatus("playing");
-    else if (!playing && S.status === "playing") setStatus("listening");
+    const on = playing();
+    if (on && S.status !== "playing") setStatus("playing");
+    else if (!on && S.status === "playing") setStatus("listening");
     raf = requestAnimationFrame(tick);
   };
   tick();
@@ -276,6 +364,68 @@ function onAudio(buf) {
     return;
   }
   player.enqueue(buf, c.chunks);
+}
+
+// ---------- 동시통역 메시지 ----------
+// Gemini 는 한국어 인식(ko)·영어 번역(en) 자막을 조금씩 보내고, 소리는 따로 조각으로 온다.
+// 영어가 나온 뒤 SIM_GAP_MS 넘게 조용하다가 새 한국어가 들리면 새 말풍선을 시작한다.
+function simTurn(newSpeech = false) {
+  const now = performance.now();
+  let t = S.simTurn;
+  if (!t || (newSpeech && t.en && now - t.lastAt > SIM_GAP_MS)) {
+    const id = ++S.simId;
+    const el = h(`<article class="turn sim-turn" data-id="${id}">
+      <div class="me"><div class="bubble"><span class="ko muted">${icon("mic")} 듣는 중…</span></div></div>
+      <div class="bot"><span class="emo-dot bot-avatar c-blue">${icon("wave")}</span>
+        <div class="bubble c-blue">
+          <div class="en-row">
+            <button class="say-btn" data-act="replay" aria-label="다시 듣기" disabled>${icon("speaker")}</button>
+            <p class="en"><span class="typing"><i></i><i></i><i></i></span></p>
+          </div>
+          <div class="chips"><span class="chip">${icon("wave")}동시통역 · 내 목소리</span></div>
+        </div></div>
+    </article>`);
+    root.querySelector(".turns").appendChild(el);
+    t = { id, el, ko: "", en: "", chunks: [], url: null, urlTimer: 0, lastAt: now };
+    S.turns.set(id, t);
+    S.simTurn = t;
+    sync();
+  }
+  t.lastAt = now;
+  return t;
+}
+
+function onSimMessage(m) {
+  if (m.type === "ko" || m.type === "en") {
+    const t = simTurn(m.type === "ko");
+    t[m.type] += m.text;
+    const sel = m.type === "ko" ? ".me .ko" : ".bot .en";
+    const node = t.el.querySelector(sel);
+    node.classList.remove("muted");
+    node.textContent = t[m.type].trim();
+    scrollEnd();
+  } else if (m.type === "error") {
+    toast(m.message, "error");
+  }
+}
+
+// Gemini 는 마이크 소리를 받는 동안 영어가 없을 때도 무음 조각을 계속 보낸다.
+// 영어가 끝나고 SIM_HOLD_MS 넘게 이어지는 무음은 버린다 (말 사이 짧은 쉼은 살림).
+// 안 버리면: 상태가 계속 '말하는 중' · 다시 듣기 버튼이 안 켜짐 · 새 말풍선이 안 생김
+function onPcm(buf) {
+  const i16 = new Int16Array(buf);
+  let peak = 0;
+  for (let i = 0; i < i16.length; i++) { const v = Math.abs(i16[i]); if (v > peak) peak = v; }
+  const now = performance.now();
+  if (peak > SIM_SILENT) S.simLoudAt = now;
+  else if (now - S.simLoudAt > SIM_HOLD_MS) return;
+  const t = simTurn();
+  simPlayer.push(buf, t.chunks);
+  // 소리가 잠시 안 오면 이 말풍선의 '다시 듣기'용 파일을 만든다
+  clearTimeout(t.urlTimer);
+  t.urlTimer = setTimeout(() => {
+    if (t.chunks.length) setUrl(t.id, URL.createObjectURL(encodeWav(concatF32(t.chunks), simPlayer.sr)));
+  }, 1500);
 }
 
 function turn(id) {

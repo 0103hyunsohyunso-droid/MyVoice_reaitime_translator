@@ -15,6 +15,8 @@ const DEFAULTS = {
   stream: true,        // 스트리밍 재생
   evaluate: false,     // 평가 지표 계산
   emotion: "",         // 감정 직접 지정 ("" = 자동)
+  mode: "sim",         // 통역 방식: "sim" 동시통역(말하는 도중에, /ws/live) · "turn" 문장 단위(말이 끝나면, /ws)
+  learn: false,        // 쓸수록 닮아 가기: 동시통역 중 깨끗한 내 목소리를 서버에 모아 자동 학습 (사용자가 켜야만)
   demoProfiles: [],    // 데모 모드에서 만든 프로필
 };
 

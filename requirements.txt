@@ -1,5 +1,7 @@
 # PyTorch·torchaudio는 GPU 환경(RunPod PyTorch 템플릿)에 이미 설치된 것을 사용
-coqui-tts>=0.27          # XTTS-v2 (목소리 복제 TTS, transformers 도 함께 설치됨)
+coqui-tts[codec]>=0.27   # XTTS-v2 (목소리 복제 TTS). [codec] = torchcodec — PyTorch 2.9부터 오디오 입출력에 필수
+torchcodec==0.8.*        # torch 2.9 짝. 최신 1.0 은 CUDA 13 용이라 CUDA 12.8 Pod 에서 libnvrtc.so.13 오류
+transformers==4.57.3     # coqui-tts 0.28 은 상한이 없지만 transformers 5 에서 XTTS 생성이 깨짐 (past_key_values None). Qwen3-TTS 도 4.57.3 고정
 faster-whisper>=1.1      # 음성 → 텍스트
 nvidia-cublas-cu12; sys_platform == "linux"        # faster-whisper GPU용 CUDA 12 라이브러리
 nvidia-cudnn-cu12==9.*; sys_platform == "linux"

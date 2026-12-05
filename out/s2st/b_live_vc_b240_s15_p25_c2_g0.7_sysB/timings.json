@@ -1,0 +1,172 @@
+{
+ "T1_000": {
+  "lag_start_ms": 2047,
+  "lag_end_ms": -661,
+  "vc_added_ms": 401,
+  "vc_gaps": 0,
+  "vc_proc_ms_mean": 65.4,
+  "vc_proc_ms_max": 68.6,
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc xlsr-tiny ft · 실시간 조각 0.24s · 반복 15",
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought some milk."
+ },
+ "T1_001": {
+  "lag_start_ms": 1980,
+  "lag_end_ms": -580,
+  "vc_added_ms": 403,
+  "vc_gaps": 0,
+  "vc_proc_ms_mean": 65.4,
+  "vc_proc_ms_max": 69.2,
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc xlsr-tiny ft · 실시간 조각 0.24s · 반복 15",
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought."
+ },
+ "T1_002": {
+  "lag_start_ms": 4676,
+  "lag_end_ms": 36,
+  "vc_added_ms": 453,
+  "vc_gaps": 0,
+  "vc_proc_ms_mean": 65.9,
+  "vc_proc_ms_max": 69.2,
+  "speech_in_s": [
+   0.032,
+   4.672
+  ],
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc xlsr-tiny ft · 실시간 조각 0.24s · 반복 15",
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment."
+ },
+ "T1_003": {
+  "lag_start_ms": 4717,
+  "lag_end_ms": -403,
+  "vc_added_ms": 385,
+  "vc_gaps": 0,
+  "vc_proc_ms_mean": 65.7,
+  "vc_proc_ms_max": 66.8,
+  "speech_in_s": [
+   0.032,
+   5.152
+  ],
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc xlsr-tiny ft · 실시간 조각 0.24s · 반복 15",
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up outside the window."
+ },
+ "T1_004": {
+  "lag_start_ms": 2138,
+  "lag_end_ms": -678,
+  "vc_added_ms": 405,
+  "vc_gaps": 0,
+  "vc_proc_ms_mean": 65.7,
+  "vc_proc_ms_max": 68.4,
+  "speech_in_s": [
+   0.064,
+   2.88
+  ],
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc xlsr-tiny ft · 실시간 조각 0.24s · 반복 15",
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can you lend it to me?"
+ },
+ "T1_005": {
+  "lag_start_ms": 1968,
+  "lag_end_ms": -560,
+  "vc_added_ms": 403,
+  "vc_gaps": 0,
+  "vc_proc_ms_mean": 64.9,
+  "vc_proc_ms_max": 68.7,
+  "speech_in_s": [
+   0.064,
+   2.592
+  ],
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc xlsr-tiny ft · 실시간 조각 0.24s · 반복 15",
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In our neighborhood, there's an old bookstore."
+ },
+ "T1_006": {
+  "lag_start_ms": 3634,
+  "lag_end_ms": 1074,
+  "vc_added_ms": 436,
+  "vc_gaps": 0,
+  "vc_proc_ms_mean": 64.6,
+  "vc_proc_ms_max": 66.1,
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc xlsr-tiny ft · 실시간 조각 0.24s · 반복 15",
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "After the presentation, I received three questions."
+ },
+ "T1_007": {
+  "lag_start_ms": 1963,
+  "lag_end_ms": -757,
+  "vc_added_ms": 402,
+  "vc_gaps": 0,
+  "vc_proc_ms_mean": 64.3,
+  "vc_proc_ms_max": 66.7,
+  "speech_in_s": [
+   0.032,
+   2.752
+  ],
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc xlsr-tiny ft · 실시간 조각 0.24s · 반복 15",
+  "text_in": "따뜻한 차 한 잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing."
+ },
+ "T1_008": {
+  "lag_start_ms": 2024,
+  "lag_end_ms": -824,
+  "vc_added_ms": 428,
+  "vc_gaps": 0,
+  "vc_proc_ms_mean": 64.3,
+  "vc_proc_ms_max": 66.3,
+  "speech_in_s": [
+   0.064,
+   2.912
+  ],
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc xlsr-tiny ft · 실시간 조각 0.24s · 반복 15",
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good."
+ },
+ "T1_009": {
+  "lag_start_ms": 2047,
+  "lag_end_ms": -1441,
+  "vc_added_ms": 425,
+  "vc_gaps": 0,
+  "vc_proc_ms_mean": 65.3,
+  "vc_proc_ms_max": 69.4,
+  "speech_in_s": [
+   0.032,
+   3.52
+  ],
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "vc": "seed-vc xlsr-tiny ft · 실시간 조각 0.24s · 반복 15",
+  "text_in": "오늘 하루도 정말 고생 많아 많아 많으셨습니다.",
+  "text_out": "Today was really hard work, everyone."
+ }
+}

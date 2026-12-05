@@ -1,0 +1,182 @@
+{
+ "T1_000": {
+  "lag_start_ms": 1556,
+  "lag_end_ms": -1152,
+  "first_chunk_s": 1.62,
+  "lead_silence_s": 0.0,
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "out_dur_s": 8.75,
+  "n_chunks": 35,
+  "connect_ms": 285,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": null,
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought some milk."
+ },
+ "T1_001": {
+  "lag_start_ms": 1525,
+  "lag_end_ms": -1035,
+  "first_chunk_s": 1.589,
+  "lead_silence_s": 0.0,
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "out_dur_s": 8.5,
+  "n_chunks": 34,
+  "connect_ms": 279,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": null,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought."
+ },
+ "T1_002": {
+  "lag_start_ms": 4251,
+  "lag_end_ms": -389,
+  "first_chunk_s": 1.595,
+  "lead_silence_s": 2.688,
+  "speech_in_s": [
+   0.032,
+   4.672
+  ],
+  "out_dur_s": 10.5,
+  "n_chunks": 42,
+  "connect_ms": 444,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": null,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment."
+ },
+ "T1_003": {
+  "lag_start_ms": 4314,
+  "lag_end_ms": -806,
+  "first_chunk_s": 1.658,
+  "lead_silence_s": 2.688,
+  "speech_in_s": [
+   0.032,
+   5.152
+  ],
+  "out_dur_s": 11.0,
+  "n_chunks": 44,
+  "connect_ms": 514,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": null,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up softly outside the window."
+ },
+ "T1_004": {
+  "lag_start_ms": 1637,
+  "lag_end_ms": -1179,
+  "first_chunk_s": 1.701,
+  "lead_silence_s": 0.0,
+  "speech_in_s": [
+   0.064,
+   2.88
+  ],
+  "out_dur_s": 8.75,
+  "n_chunks": 35,
+  "connect_ms": 258,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": null,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?"
+ },
+ "T1_005": {
+  "lag_start_ms": 1550,
+  "lag_end_ms": -978,
+  "first_chunk_s": 1.614,
+  "lead_silence_s": 0.0,
+  "speech_in_s": [
+   0.064,
+   2.592
+  ],
+  "out_dur_s": 8.5,
+  "n_chunks": 34,
+  "connect_ms": 329,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": null,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In my neighborhood, there's an old bookstore."
+ },
+ "T1_006": {
+  "lag_start_ms": 3234,
+  "lag_end_ms": 674,
+  "first_chunk_s": 1.613,
+  "lead_silence_s": 1.685,
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "out_dur_s": 8.5,
+  "n_chunks": 34,
+  "connect_ms": 367,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": null,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "After the presentation, I received three questions."
+ },
+ "T1_007": {
+  "lag_start_ms": 1621,
+  "lag_end_ms": -1099,
+  "first_chunk_s": 1.653,
+  "lead_silence_s": 0.0,
+  "speech_in_s": [
+   0.032,
+   2.752
+  ],
+  "out_dur_s": 8.5,
+  "n_chunks": 34,
+  "connect_ms": 263,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": null,
+  "text_in": "따뜻한 차 한잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing."
+ },
+ "T1_008": {
+  "lag_start_ms": 1533,
+  "lag_end_ms": -1315,
+  "first_chunk_s": 1.597,
+  "lead_silence_s": 0.0,
+  "speech_in_s": [
+   0.064,
+   2.912
+  ],
+  "out_dur_s": 8.75,
+  "n_chunks": 35,
+  "connect_ms": 335,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": null,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good."
+ },
+ "T1_009": {
+  "lag_start_ms": 1638,
+  "lag_end_ms": -1850,
+  "first_chunk_s": 1.67,
+  "lead_silence_s": 0.0,
+  "speech_in_s": [
+   0.032,
+   3.52
+  ],
+  "out_dur_s": 9.25,
+  "n_chunks": 37,
+  "connect_ms": 490,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": null,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "Today you really worked hard, you did great."
+ }
+}

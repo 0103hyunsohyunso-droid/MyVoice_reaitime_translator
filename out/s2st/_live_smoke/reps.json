@@ -1,0 +1,19 @@
+[
+ {
+  "id": "T1_000",
+  "rep": 1,
+  "connect_ms": 1623,
+  "gaps": 0,
+  "n_frames": 34,
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "lag_start_ms": 2115,
+  "lag_end_ms": -594,
+  "first_frame_s": 2.059
+ }
+]

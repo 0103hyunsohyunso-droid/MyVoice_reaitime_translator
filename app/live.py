@@ -1,0 +1,334 @@
+"""실시간 번역기 (B 경로) WebSocket:  마이크 → Gemini Live Translate → 내 목소리 변환(Seed-VC) → 이어폰.
+
+기존 번역기(/ws: 말이 끝나면 번역 → 합성)는 그대로 두고, 새 통로 /ws/live 를 더한다.
+
+주고받는 형식
+  클라이언트 → 서버:  16 kHz mono Int16 PCM (바이너리, 아무 길이나) / {"type": "stop"} (텍스트)
+  서버 → 클라이언트:  {"type": "ready", "sr": 22050, "block_s": 0.24}   ← 준비 끝, 이제 말해도 됨
+                     내 목소리 영어 = sr 의 mono Int16 PCM (바이너리, 0.24초 조각들, 순서대로 이어서 재생)
+                     {"type": "ko"|"en", "text": "..."}                  ← 한국어 인식 · 영어 번역 자막 (조금씩)
+                     {"type": "error", "message": "..."}
+
+환경변수
+  GEMINI_API_KEY          Gemini 키 (서버를 켤 때 ssh 로 넘김. 파일에 쓰지 않음)
+  누구의 목소리로?  연결 주소 ?profile=<목소리 이름> (앱이 고른 목소리. 없으면 MYVOICE_LIVE_PROFILE, 기본 이현서_ft)
+    · 그 목소리 전용으로 학습한 Seed-VC 가 있으면 그것 (지금은 이현서_ft → MYVOICE_VC_RUN)
+    · '쓸수록 닮아 가기'로 학습해서 더 나았던 설정이 있으면 그것 (profiles/<이름>/voice.json, pipeline.vc_train)
+    · 없으면 기본 Seed-VC(학습 없이 흉내, zero-shot) + 그 사람의 평온 등록 녹음(profiles/<이름>/clips)으로 만든 참조
+      (12-04 측정: 이현서 앱 녹음으로 흉내 31.1% vs 전용 학습 78.0% — 새 사용자 품질은 아직 낮음)
+      → 앱에서 녹음하고 '목소리 만들기'를 한 사람은 누구나 바로 자기 목소리로 동시통역
+  MYVOICE_VC_RUN          이현서_ft 전용 파인튜닝 폴더 (기본 /workspace/seed-vc/runs/myvoice_1000)
+  MYVOICE_VC_REF          이현서_ft 참조 녹음 (기본 data/corpus/hyunseo/wavs/C3_001.wav — 오프라인 B 와 같음)
+  MYVOICE_VC_BLOCK/STEPS  조각 길이(초) / 변환 반복 횟수 (기본 0.24 / 15)
+  MYVOICE_VC_PROMPT/CTX/GAIN  참조 음성 최대 길이(초) / 변환 앞쪽 문맥(초) / 출력 크기 배율
+  MYVOICE_LIVE_PRELOAD=1  서버 시작할 때 변환 모델을 미리 GPU 에 올림 (첫 연결이 빨라짐)
+  MYVOICE_LIVE_GATE       1(기본) = 말이 처음 들리기 전 무음은 Gemini 에 안 보냄, 0 = 다 보냄 (연결 주소 ?gate=0/1 이 우선)
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import threading
+from collections import OrderedDict
+import time
+from pathlib import Path
+
+import numpy as np
+from fastapi import APIRouter, WebSocket
+
+from pipeline import config
+
+router = APIRouter()
+IDLE_S = 0.3                  # Gemini 소리가 이만큼 안 오면 말이 끝난 것으로 보고 꼬리까지 내보냄
+STOP_TAIL_S = 6.0             # 정지 뒤 마지막 문장 통역을 기다리는 시간 (앱은 8초 뒤 연결을 닫음)
+SILENT_HOLD_S = 1.0           # Gemini 는 영어가 없을 때도 무음을 계속 보냄 → 영어가 끝나고 이만큼 넘은 무음 조각은 안 보냄
+SILENT_PEAK = 3e-3            # 조각의 최댓값이 이보다 작으면 무음
+GATE_RMS = 0.015              # 말 들리기 전 거르기: 마이크 조각 RMS 가 이보다 크면 말 시작으로 봄
+GATE_PREROLL_S = 0.3          # 말 시작 직전 이만큼은 같이 보냄 (첫 소리가 잘리지 않게)
+_models: "OrderedDict[str, tuple]" = OrderedDict()   # 변환 모델 묶음 {가중치 파일: 묶음} (최근 쓴 순서)
+MAX_MODELS = int(os.getenv("MYVOICE_VC_MAX_MODELS", "8"))  # 사람마다 다른 부분(약 114 MB)만 따로, 이 수를 넘으면 오래된 것부터 내림
+FT_PROFILES = ("이현서_ft",)   # 전용 파인튜닝 Seed-VC 가 있는 목소리
+REF_MAX_S = 25.0              # 등록 녹음으로 만드는 참조 길이 상한 (VCParams.max_prompt_length 와 같게)
+_load_lock = threading.Lock()
+_gpu_lock = threading.Lock()  # GPU 계산은 한 번에 한 조각씩
+
+
+def _seedvc_base() -> tuple[str, str]:
+    """학습 없이 아무 목소리나 흉내 내는 기본 Seed-VC (xlsr-tiny) 가중치·설정."""
+    sv = Path(os.getenv("SEEDVC_DIR", "/workspace/seed-vc"))
+    ck = next((sv / "checkpoints" / "models--Plachta--Seed-VC" / "snapshots").glob("*/DiT_uvit_tat_xlsr_ema.pth"))
+    return str(ck), str(sv / "configs" / "presets" / "config_dit_mel_seed_uvit_xlsr_tiny.yml")
+
+
+def _profile_ref(name: str) -> str:
+    """등록 녹음(평온이 있으면 평온만)의 앞뒤 무음을 잘라 이어 붙인 참조 음성 (최대 REF_MAX_S 초).
+    profiles/<이름>/vc_ref.wav 로 저장해 두고, 녹음이 바뀌면 다시 만든다."""
+    import librosa
+    import soundfile as sf
+    from pipeline import profile as prof
+    d = prof.profile_dir(name)
+    clips = sorted((d / "clips").glob("*.wav"),
+                   key=lambda p: (config.EMOTIONS.index(p.stem.rsplit("_", 1)[0])
+                                  if p.stem.rsplit("_", 1)[0] in config.EMOTIONS else 9, p.name))
+    if not clips:
+        raise FileNotFoundError(f"'{name}' 목소리의 등록 녹음이 없어요. 앱에서 먼저 녹음해 주세요.")
+    # 평온 녹음만 쓴다: 12-04 측정(학습 없는 기본 모델, 10문장) 평온만 31.1% > 감정 4개 이어 붙임 24.9%
+    neutral = [c for c in clips if c.stem.startswith("neutral_")]
+    clips = neutral or clips
+    out = d / "vc_ref.wav"
+    if out.exists() and out.stat().st_mtime >= max(c.stat().st_mtime for c in clips):
+        return str(out)
+    sr, ys, total = 22050, [], 0.0
+    for c in clips:
+        y, _ = librosa.load(c, sr=sr)
+        y, _ = librosa.effects.trim(y, top_db=35)
+        ys += [y, np.zeros(int(0.15 * sr), np.float32)]
+        total += len(y) / sr
+        if total >= REF_MAX_S:
+            break
+    sf.write(out, np.concatenate(ys)[: int(REF_MAX_S * sr)], sr)
+    print(f"[live] '{name}' 참조 음성 만듦: 녹음 {len(ys) // 2}개 → {min(total, REF_MAX_S):.1f}초", flush=True)
+    return str(out)
+
+
+def _voice(profile: str) -> tuple[str, str, str, str]:
+    """목소리 이름 → (가중치, 설정, 참조 음성, 방식)."""
+    if profile in FT_PROFILES:
+        sv = Path(os.getenv("SEEDVC_DIR", "/workspace/seed-vc"))
+        run = Path(os.getenv("MYVOICE_VC_RUN", str(sv / "runs" / "myvoice_1000")))
+        ref = os.getenv("MYVOICE_VC_REF", str(config.ROOT / "data" / "corpus" / "hyunseo" / "wavs" / "C3_001.wav"))
+        return str(run / "ft_model.pth"), str(next(run.glob("*.yml"))), ref, "전용 학습"
+    ck, cfg = _seedvc_base()
+    from pipeline import profile as prof
+    vj = prof.profile_dir(profile) / "voice.json"
+    if vj.exists():                       # 모은 목소리로 학습·비교해서 고른 설정
+        try:
+            v = json.loads(vj.read_text(encoding="utf-8"))
+            if Path(v["ref"]).exists() and (not v.get("ckpt") or Path(v["ckpt"]).exists()):
+                return v.get("ckpt") or ck, v.get("cfg") or cfg, v["ref"], v.get("kind", "내 목소리로 학습")
+        except Exception as e:
+            print(f"[live] '{profile}' voice.json 무시: {e!r}", flush=True)
+    return ck, cfg, _profile_ref(profile), "학습 없이 흉내"
+
+
+def forget(profile: str) -> None:
+    """그 사람의 학습 모델을 메모리에서 내림 (모은 목소리 지우기 후)."""
+    from pipeline import profile as prof
+    d = str(prof.profile_dir(profile))
+    with _load_lock:
+        for k in [k for k in _models if k.startswith(d + "/")]:
+            _models.pop(k)
+
+
+def _get_models(ck: str, cfg: str):
+    """가중치별 모델 묶음. 처음 보는 가중치면 사람마다 다른 부분(DiT)만 불러오고 나머지는 같이 쓴다."""
+    if ck in _models:
+        _models.move_to_end(ck)
+        return _models[ck]
+    if not _models:
+        return None                       # 첫 모델: StreamVC 가 전부 불러온다
+    import torch
+    from pipeline.vc_stream import load_dit
+    any_m = next(reversed(_models.values()))
+    m = (load_dit(ck, cfg, torch.device("cuda" if torch.cuda.is_available() else "cpu")), *any_m[1:])
+    _models[ck] = m
+    pinned = {_seedvc_base()[0]}
+    while len(_models) > MAX_MODELS:      # 오래 안 쓴 것부터 (기본 모델은 남김. 쓰고 있는 연결은 계속 씀)
+        old = next((k for k in _models if k not in pinned), None)
+        if old is None:
+            break
+        _models.pop(old)
+    return m
+
+
+def new_vc(profile: str | None = None):
+    """연결마다 변환 상태 하나 (모델은 같은 가중치끼리 공유). → (StreamVC, 방식)"""
+    from pipeline.vc_stream import StreamVC, VCParams
+    profile = profile or os.getenv("MYVOICE_LIVE_PROFILE", "이현서_ft")
+    # 기본값 = 2026-12-04 실험(scripts/vc_stream_bench.py, 같은 무작위값으로 짝지어 비교)에서 고른 설정:
+    #   0.24초 조각 · 반복 15 · 앞쪽 문맥 2초 → 목소리 유사도 78.0% (0.18초·반복10·문맥0.5초는 67.8%)
+    #   참조 음성 전부 사용(실시간 GUI 기본 3초 → 25초 한도) · 보코더 클리핑 해제 후 0.7배
+    p = VCParams(block_time=float(os.getenv("MYVOICE_VC_BLOCK", "0.24")),
+                 diffusion_steps=int(os.getenv("MYVOICE_VC_STEPS", "15")),
+                 max_prompt_length=float(os.getenv("MYVOICE_VC_PROMPT", str(REF_MAX_S))),
+                 extra_time=float(os.getenv("MYVOICE_VC_CTX", "2.0")),
+                 out_gain=float(os.getenv("MYVOICE_VC_GAIN", "0.7")))
+    ck, cfg, ref, kind = _voice(profile)
+    with _load_lock, _gpu_lock:
+        vc = StreamVC(ck, cfg, ref, params=p, models=_get_models(ck, cfg))
+        _models[ck] = (vc.model, vc.semantic_fn, vc.vocoder, vc.campplus, vc.to_mel, vc.mel_args)
+        _models.move_to_end(ck)
+    return vc, kind
+
+
+def preload() -> None:
+    """모델을 GPU 에 올리고 한 번 돌려 데우기 (첫 계산은 느리므로)."""
+    t = time.monotonic()
+    vc, _ = new_vc()                       # 이현서_ft (전용 학습 가중치)
+    try:                                   # 기본 가중치도 미리 (새 사용자 첫 연결이 빨라지게)
+        ck, cfg = _seedvc_base()
+        from pipeline.vc_stream import StreamVC
+        with _load_lock, _gpu_lock:
+            b = StreamVC(ck, cfg, _voice("이현서_ft")[2], params=vc.p)
+            _models[ck] = (b.model, b.semantic_fn, b.vocoder, b.campplus, b.to_mel, b.mel_args)
+    except Exception as e:
+        print(f"[live] 기본 Seed-VC 준비 실패: {e!r}", flush=True)
+    with _gpu_lock:
+        vc.push(np.random.default_rng(0).normal(0, 0.05, 24000).astype(np.float32), 24000)
+        vc.flush()
+    print(f"[live] 목소리 변환 준비 완료 ({time.monotonic() - t:.1f}초)", flush=True)
+
+
+def _locked(fn, *args):
+    with _gpu_lock:
+        return fn(*args)
+
+
+def _pcm16(y: np.ndarray) -> bytes:
+    return (np.clip(y, -1, 1) * 32767).astype("<i2").tobytes()
+
+
+@router.get("/api/live/status")
+def live_status():
+    return {"vc_loaded": bool(_models), "vc_models": len(_models), "gemini_key": bool(os.environ.get("GEMINI_API_KEY"))}
+
+
+@router.websocket("/ws/live")
+async def ws_live(sock: WebSocket):
+    await sock.accept()
+    from pipeline.live_translate import OUT_SR, LiveTranslator
+
+    async def say(**m):
+        await sock.send_text(json.dumps(m, ensure_ascii=False))
+
+    profile = sock.query_params.get("profile") or None
+    try:
+        vc, kind = await asyncio.to_thread(new_vc, profile)
+    except FileNotFoundError as e:
+        await say(type="error", message=str(e))
+        await sock.close()
+        return
+    except Exception as e:
+        await say(type="error", message=f"목소리 변환 준비 실패: {e!r}")
+        await sock.close()
+        return
+
+    audio_q: asyncio.Queue = asyncio.Queue()
+    # 말이 처음 들리기 전의 무음은 Gemini 에 안 보냄 (앞 무음이 있으면 통역 시작이 늦고 들쭉날쭉해짐, 12-04 실측)
+    #   12-04 실측 (앞 무음 1초, 10문장×3회): 거르기 끔 성공 16/30 · 중앙 −78 ms → 켬 27/30 · 중앙 −653 ms
+    gate = sock.query_params.get("gate", os.getenv("MYVOICE_LIVE_GATE", "1")) == "1"
+    # 쓸수록 닮아 가기: 앱 설정에서 동의한 사람만 (?learn=1). 전용 학습 모델이 있는 목소리는 모으지 않음
+    learn_name = profile if (sock.query_params.get("learn") == "1" and profile and profile not in FT_PROFILES) else None
+    col = None
+    if learn_name:
+        from pipeline import voice_learn
+        col = voice_learn.Collector(learn_name)
+    t = {"mic0": None, "gem0": None, "out0": None}
+
+    try:
+        async with LiveTranslator() as lt:
+            await say(type="ready", sr=vc.sr, block_s=round(vc.block / vc.sr, 3),
+                      voice=profile or os.getenv("MYVOICE_LIVE_PROFILE", "이현서_ft"), vc=kind)
+
+            async def mic():                      # 휴대폰 마이크 → Gemini
+                opened, pre = not gate, b""
+                while True:
+                    msg = await sock.receive()
+                    if msg["type"] == "websocket.disconnect":
+                        return
+                    if msg.get("bytes") is not None:
+                        if t["mic0"] is None:
+                            t["mic0"] = time.monotonic()
+                        b = msg["bytes"]
+                        if col is not None:            # 깨끗한 내 목소리 덩어리가 끝날 때마다 저장 (스레드)
+                            for y in col.feed(b, time.monotonic()):
+                                asyncio.get_running_loop().run_in_executor(None, voice_learn.accept, learn_name, y)
+                        if not opened:
+                            x = np.frombuffer(b, "<i2").astype(np.float32) / 32768
+                            if not len(x) or np.sqrt(np.mean(x ** 2)) < GATE_RMS:
+                                pre = (pre + b)[-int(GATE_PREROLL_S * 16000) * 2:]
+                                continue
+                            opened, b, pre = True, pre + b, b""
+                            print(f"[live] 말 시작 감지 {(time.monotonic() - t['mic0']) * 1000:.0f} ms → Gemini 로 보내기 시작", flush=True)
+                        await lt.send(b)
+                    elif msg.get("text") and json.loads(msg["text"]).get("type") == "stop":
+                        # 정지 버튼: 마이크는 끝났지만 Gemini 가 마지막 문장을 마저 통역하도록 무음을 잠깐 더 보낸다
+                        # (Gemini 는 끝 신호 대신 이어지는 무음을 듣고 문장이 끝난 걸 안다)
+                        silence = bytes(2 * 1600)            # 100 ms (16 kHz Int16)
+                        for _ in range(int(STOP_TAIL_S * 10)):
+                            await lt.send(silence)
+                            await asyncio.sleep(0.1)
+                        return
+
+            async def gemini():                   # Gemini → (영어 소리는 변환 대기줄로, 자막은 바로 휴대폰으로)
+                async for kind, val in lt.events():
+                    if kind == "audio":
+                        if t["gem0"] is None:
+                            t["gem0"] = time.monotonic()
+                        audio_q.put_nowait(val)
+                    elif kind in ("ko", "en"):
+                        await say(type=kind, text=val)
+                    elif kind == "error":
+                        await say(type="error", message="Gemini 연결이 끊겼어요: " + str(val)[:200])
+                        return
+
+            async def voice():                    # 영어 소리 → 내 목소리 → 휴대폰
+                dirty = False                     # 꼬리를 아직 안 내보낸 소리가 있는지
+                loud_at = None                    # 마지막으로 소리가 있던 조각을 보낸 시각
+                while True:
+                    try:
+                        b = await asyncio.wait_for(audio_q.get(), timeout=IDLE_S)
+                    except asyncio.TimeoutError:
+                        if not dirty:
+                            continue
+                        y = await asyncio.to_thread(_locked, vc.flush)
+                        dirty = False
+                    else:
+                        while not audio_q.empty():          # 밀린 조각은 한꺼번에
+                            b += audio_q.get_nowait()
+                        x = np.frombuffer(b, "<i2").astype(np.float32) / 32768
+                        y = await asyncio.to_thread(_locked, vc.push, x, OUT_SR)
+                        dirty = True
+                    if len(y):
+                        now = time.monotonic()
+                        if np.abs(y).max() > SILENT_PEAK:
+                            loud_at = now
+                        elif loud_at is None or now - loud_at > SILENT_HOLD_S:
+                            continue                  # 영어가 끝난 뒤 이어지는 무음은 휴대폰에 안 보냄 (데이터 절약)
+                        if t["out0"] is None and np.abs(y).max() > 1e-3:
+                            t["out0"] = time.monotonic()
+                            m0 = t["mic0"] or t["out0"]
+                            print(f"[live] 마이크 시작 → Gemini 첫 소리 {((t['gem0'] or m0) - m0) * 1000:.0f} ms"
+                                  f" → 내 목소리 첫 소리 {(t['out0'] - m0) * 1000:.0f} ms", flush=True)
+                        if col is not None:                # 에코 판단용: 보낸 영어 소리 (휴대폰 재생 시각 추정)
+                            col.add_output(y, vc.sr, now)
+                        await sock.send_bytes(_pcm16(y))
+
+            tasks = [asyncio.create_task(c()) for c in (mic, gemini, voice)]
+            done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for p in pending:
+                p.cancel()
+            for d in done:
+                if d.exception():
+                    raise d.exception()
+    except Exception as e:
+        try:
+            await say(type="error", message=f"실시간 번역 오류: {e!r}"[:300])
+        except Exception:
+            pass
+    finally:
+        if col is not None:                       # 들고 있던 말 덩어리 정리 + 에코 판단 기록
+            try:
+                for y in col.finish():
+                    asyncio.get_running_loop().run_in_executor(None, voice_learn.accept, learn_name, y)
+                print(f"[learn] '{learn_name}' 연결 끝 · 스피커 소리 섞임 판단 {col.echo_info()}", flush=True)
+            except Exception as e:
+                print(f"[learn] 연결 끝 정리 실패: {e!r}", flush=True)
+        ms = [m for m in vc.proc_ms if m > 5]
+        if ms:
+            print(f"[live] 연결 끝 · 변환 조각 {len(ms)}개 평균 {np.mean(ms):.0f} ms · 최대 {np.max(ms):.0f} ms", flush=True)
+        try:
+            await sock.close()
+        except Exception:
+            pass

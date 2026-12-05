@@ -1,0 +1,1050 @@
+{
+ "gemini_live": {
+  "summary": {
+   "n": 10,
+   "lag_end_ms_median": -974.0,
+   "lag_start_ms_median": 1592.0,
+   "chrf_mean": 50.3,
+   "wavlm_norm_mean": -53.8,
+   "ecapa_norm_mean": -9.0
+  },
+  "rows": [
+   {
+    "id": "T1_000",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.7665,
+    "wavlm_norm": -42.9,
+    "ecapa_cos": 0.3478,
+    "ecapa_norm": 7.3,
+    "lag_end_ms": -1117,
+    "lag_start_ms": 1592,
+    "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+    "chrf": 59.13979780631967
+   },
+   {
+    "id": "T1_001",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.7159,
+    "wavlm_norm": -81.2,
+    "ecapa_cos": 0.2557,
+    "ecapa_norm": -14.7,
+    "lag_end_ms": -968,
+    "lag_start_ms": 1592,
+    "text_out": "This problem was easier to solve than I thought.",
+    "chrf": 60.036043426072716
+   },
+   {
+    "id": "T1_002",
+    "dur_s": 10.5,
+    "wavlm_cos": 0.7607,
+    "wavlm_norm": -47.2,
+    "ecapa_cos": 0.2497,
+    "ecapa_norm": -16.1,
+    "lag_end_ms": -327,
+    "lag_start_ms": 4313,
+    "text_out": "Next Tuesday afternoon, I have an appointment."
+   },
+   {
+    "id": "T1_003",
+    "dur_s": 11.0,
+    "wavlm_cos": 0.6822,
+    "wavlm_norm": -106.8,
+    "ecapa_cos": 0.4161,
+    "ecapa_norm": 23.7,
+    "lag_end_ms": -259,
+    "lag_start_ms": 4861,
+    "text_out": "Snow is piling up outside the window.",
+    "chrf": 13.581381926843457
+   },
+   {
+    "id": "T1_004",
+    "dur_s": 8.75,
+    "wavlm_cos": 0.7473,
+    "wavlm_norm": -57.4,
+    "ecapa_cos": -0.0156,
+    "ecapa_norm": -79.6,
+    "lag_end_ms": -1262,
+    "lag_start_ms": 1554,
+    "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+    "chrf": 60.82826568528499
+   },
+   {
+    "id": "T1_005",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.8179,
+    "wavlm_norm": -3.9,
+    "ecapa_cos": 0.2995,
+    "ecapa_norm": -4.2,
+    "lag_end_ms": -967,
+    "lag_start_ms": 1561,
+    "text_out": "In my neighborhood, there's an old bookstore.",
+    "chrf": 64.3918658333237
+   },
+   {
+    "id": "T1_006",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.7853,
+    "wavlm_norm": -28.6,
+    "ecapa_cos": 0.335,
+    "ecapa_norm": 4.3,
+    "lag_end_ms": -980,
+    "lag_start_ms": 1580,
+    "text_out": "The presentation ended, and I received three questions.",
+    "chrf": 37.11072625686419
+   },
+   {
+    "id": "T1_007",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.8627,
+    "wavlm_norm": 30.1,
+    "ecapa_cos": 0.3262,
+    "ecapa_norm": 2.2,
+    "lag_end_ms": -894,
+    "lag_start_ms": 1826,
+    "text_out": "A warm cup of tea and I'm relaxing.",
+    "chrf": 45.379306174528544
+   },
+   {
+    "id": "T1_008",
+    "dur_s": 8.75,
+    "wavlm_cos": 0.706,
+    "wavlm_norm": -88.8,
+    "ecapa_cos": 0.3182,
+    "ecapa_norm": 0.3,
+    "lag_end_ms": -1299,
+    "lag_start_ms": 1549,
+    "text_out": "Last time the book you recommended was really good.",
+    "chrf": 82.32848472243045
+   },
+   {
+    "id": "T1_009",
+    "dur_s": 9.5,
+    "wavlm_cos": 0.6768,
+    "wavlm_norm": -110.9,
+    "ecapa_cos": 0.2621,
+    "ecapa_norm": -13.1,
+    "lag_end_ms": -1894,
+    "lag_start_ms": 1594,
+    "text_out": "Today you really worked hard, you did great.",
+    "chrf": 30.096788590630613
+   }
+  ]
+ },
+ "gemini_live_rep2": {
+  "summary": {
+   "n": 10,
+   "lag_end_ms_median": -1147.5,
+   "lag_start_ms_median": 1547.0,
+   "chrf_mean": 53.0,
+   "wavlm_norm_mean": -64.0,
+   "ecapa_norm_mean": -17.8
+  },
+  "rows": [
+   {
+    "id": "T1_000",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.7645,
+    "wavlm_norm": -44.4,
+    "ecapa_cos": 0.0644,
+    "ecapa_norm": -60.4,
+    "lag_end_ms": -1142,
+    "lag_start_ms": 1567,
+    "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+    "chrf": 59.13979780631967
+   },
+   {
+    "id": "T1_001",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.7263,
+    "wavlm_norm": -73.4,
+    "ecapa_cos": 0.1962,
+    "ecapa_norm": -28.9,
+    "lag_end_ms": -1019,
+    "lag_start_ms": 1541,
+    "text_out": "This problem was easier to solve than I thought.",
+    "chrf": 60.036043426072716
+   },
+   {
+    "id": "T1_002",
+    "dur_s": 10.5,
+    "wavlm_cos": 0.6711,
+    "wavlm_norm": -115.2,
+    "ecapa_cos": 0.2227,
+    "ecapa_norm": -22.6,
+    "lag_end_ms": -240,
+    "lag_start_ms": 4400,
+    "text_out": "Next Tuesday afternoon, I have an appointment."
+   },
+   {
+    "id": "T1_003",
+    "dur_s": 11.0,
+    "wavlm_cos": 0.7133,
+    "wavlm_norm": -83.3,
+    "ecapa_cos": 0.1285,
+    "ecapa_norm": -45.1,
+    "lag_end_ms": -1879,
+    "lag_start_ms": 3241,
+    "text_out": "Outside the window, snow is piling up softly.",
+    "chrf": 17.06629929910239
+   },
+   {
+    "id": "T1_004",
+    "dur_s": 8.75,
+    "wavlm_cos": 0.6509,
+    "wavlm_norm": -130.5,
+    "ecapa_cos": 0.3587,
+    "ecapa_norm": 10.0,
+    "lag_end_ms": -1276,
+    "lag_start_ms": 1540,
+    "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+    "chrf": 60.82826568528499
+   },
+   {
+    "id": "T1_005",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.8581,
+    "wavlm_norm": 26.6,
+    "ecapa_cos": 0.2798,
+    "ecapa_norm": -8.9,
+    "lag_end_ms": -1026,
+    "lag_start_ms": 1502,
+    "text_out": "In my neighborhood, there's an old bookstore.",
+    "chrf": 64.3918658333237
+   },
+   {
+    "id": "T1_006",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.6925,
+    "wavlm_norm": -99.0,
+    "ecapa_cos": 0.3211,
+    "ecapa_norm": 1.0,
+    "lag_end_ms": -1030,
+    "lag_start_ms": 1530,
+    "text_out": "The presentation ended, and I received three questions.",
+    "chrf": 37.11072625686419
+   },
+   {
+    "id": "T1_007",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.7986,
+    "wavlm_norm": -18.5,
+    "ecapa_cos": 0.3574,
+    "ecapa_norm": 9.7,
+    "lag_end_ms": -1153,
+    "lag_start_ms": 1567,
+    "text_out": "A warm cup of tea and I'm relaxing.",
+    "chrf": 45.379306174528544
+   },
+   {
+    "id": "T1_008",
+    "dur_s": 9.0,
+    "wavlm_cos": 0.7455,
+    "wavlm_norm": -58.8,
+    "ecapa_cos": 0.1644,
+    "ecapa_norm": -36.5,
+    "lag_end_ms": -1407,
+    "lag_start_ms": 1441,
+    "text_out": "Last time the book you recommended was really good.",
+    "chrf": 82.32848472243045
+   },
+   {
+    "id": "T1_009",
+    "dur_s": 9.5,
+    "wavlm_cos": 0.7664,
+    "wavlm_norm": -43.0,
+    "ecapa_cos": 0.3313,
+    "ecapa_norm": 3.4,
+    "lag_end_ms": -1935,
+    "lag_start_ms": 1553,
+    "text_out": "Today you worked really hard. Thank you for your hard work.",
+    "chrf": 51.05256241368612
+   }
+  ]
+ },
+ "gemini_live_kore": {
+  "summary": {
+   "n": 10,
+   "lag_end_ms_median": -1076.5,
+   "lag_start_ms_median": 1711.5,
+   "chrf_mean": 49.6,
+   "wavlm_norm_mean": -68.5,
+   "ecapa_norm_mean": -42.6
+  },
+  "rows": [
+   {
+    "id": "T1_000",
+    "dur_s": 8.75,
+    "wavlm_cos": 0.7468,
+    "wavlm_norm": -57.8,
+    "ecapa_cos": 0.1059,
+    "ecapa_norm": -50.5,
+    "lag_end_ms": -1151,
+    "lag_start_ms": 1557,
+    "text_out": "On your way home from work, stop by the grocery store and buy some milk.",
+    "chrf": 41.66500966382655
+   },
+   {
+    "id": "T1_001",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.7164,
+    "wavlm_norm": -80.9,
+    "ecapa_cos": 0.2473,
+    "ecapa_norm": -16.7,
+    "lag_end_ms": -837,
+    "lag_start_ms": 1723,
+    "text_out": "This problem was easier to solve than I thought.",
+    "chrf": 60.036043426072716
+   },
+   {
+    "id": "T1_002",
+    "dur_s": 10.5,
+    "wavlm_cos": 0.7212,
+    "wavlm_norm": -77.2,
+    "ecapa_cos": 0.1608,
+    "ecapa_norm": -37.4,
+    "lag_end_ms": -739,
+    "lag_start_ms": 3901,
+    "text_out": "Next week, I have an appointment on Tuesday afternoon."
+   },
+   {
+    "id": "T1_003",
+    "dur_s": 11.25,
+    "wavlm_cos": 0.7299,
+    "wavlm_norm": -70.7,
+    "ecapa_cos": 0.1514,
+    "ecapa_norm": -39.6,
+    "lag_end_ms": -1625,
+    "lag_start_ms": 3495,
+    "text_out": "Outside the window, snow is piling up softly.",
+    "chrf": 17.06629929910239
+   },
+   {
+    "id": "T1_004",
+    "dur_s": 8.75,
+    "wavlm_cos": 0.7844,
+    "wavlm_norm": -29.3,
+    "ecapa_cos": 0.1456,
+    "ecapa_norm": -41.0,
+    "lag_end_ms": -1289,
+    "lag_start_ms": 1527,
+    "text_out": "By the way, if you have a spare charger, can I borrow it?",
+    "chrf": 61.880281679278696
+   },
+   {
+    "id": "T1_005",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.7334,
+    "wavlm_norm": -68.0,
+    "ecapa_cos": 0.1091,
+    "ecapa_norm": -49.7,
+    "lag_end_ms": -1002,
+    "lag_start_ms": 1526,
+    "text_out": "In my neighborhood, there's an old bookstore.",
+    "chrf": 64.3918658333237
+   },
+   {
+    "id": "T1_006",
+    "dur_s": 8.25,
+    "wavlm_cos": 0.7077,
+    "wavlm_norm": -87.5,
+    "ecapa_cos": 0.1501,
+    "ecapa_norm": -39.9,
+    "lag_end_ms": 894,
+    "lag_start_ms": 3454,
+    "text_out": "After the presentation, I received three questions.",
+    "chrf": 46.90744602188848
+   },
+   {
+    "id": "T1_007",
+    "dur_s": 8.75,
+    "wavlm_cos": 0.7805,
+    "wavlm_norm": -32.3,
+    "ecapa_cos": 0.214,
+    "ecapa_norm": -24.7,
+    "lag_end_ms": 579,
+    "lag_start_ms": 3299,
+    "text_out": "While sipping a warm cup of tea, I'm relaxing.",
+    "chrf": 47.30040771268337
+   },
+   {
+    "id": "T1_008",
+    "dur_s": 8.75,
+    "wavlm_cos": 0.7244,
+    "wavlm_norm": -74.8,
+    "ecapa_cos": 0.0359,
+    "ecapa_norm": -67.3,
+    "lag_end_ms": -1221,
+    "lag_start_ms": 1627,
+    "text_out": "Last time, the book you recommended was really good.",
+    "chrf": 81.9251245490481
+   },
+   {
+    "id": "T1_009",
+    "dur_s": 9.5,
+    "wavlm_cos": 0.6831,
+    "wavlm_norm": -106.1,
+    "ecapa_cos": 0.0694,
+    "ecapa_norm": -59.2,
+    "lag_end_ms": -1788,
+    "lag_start_ms": 1700,
+    "text_out": "Today was a really tough day for you.",
+    "chrf": 25.0358815301344
+   }
+  ]
+ },
+ "gemini_live_charon": {
+  "summary": {
+   "n": 10,
+   "lag_end_ms_median": -1058.5,
+   "lag_start_ms_median": 2071.5,
+   "chrf_mean": 50.4,
+   "wavlm_norm_mean": -441.8,
+   "ecapa_norm_mean": -51.3
+  },
+  "rows": [
+   {
+    "id": "T1_000",
+    "dur_s": 8.75,
+    "wavlm_cos": 0.2234,
+    "wavlm_norm": -454.7,
+    "ecapa_cos": 0.1162,
+    "ecapa_norm": -48.1,
+    "lag_end_ms": -1168,
+    "lag_start_ms": 1541,
+    "text_out": "On your way home from work, stop by the mart and buy some milk.",
+    "chrf": 38.358443945952146
+   },
+   {
+    "id": "T1_001",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.1276,
+    "wavlm_norm": -527.3,
+    "ecapa_cos": 0.0197,
+    "ecapa_norm": -71.1,
+    "lag_end_ms": -279,
+    "lag_start_ms": 2281,
+    "text_out": "This problem was easier to solve than I thought.",
+    "chrf": 60.036043426072716
+   },
+   {
+    "id": "T1_002",
+    "dur_s": 10.5,
+    "wavlm_cos": 0.3104,
+    "wavlm_norm": -388.7,
+    "ecapa_cos": 0.173,
+    "ecapa_norm": -34.5,
+    "lag_end_ms": -1239,
+    "lag_start_ms": 3401,
+    "text_out": "Next week, I have an appointment on Tuesday afternoon."
+   },
+   {
+    "id": "T1_003",
+    "dur_s": 11.25,
+    "wavlm_cos": 0.3103,
+    "wavlm_norm": -388.8,
+    "ecapa_cos": 0.0156,
+    "ecapa_norm": -72.1,
+    "lag_end_ms": -832,
+    "lag_start_ms": 4288,
+    "text_out": "Snow is piling up softly outside the window.",
+    "chrf": 15.789643474201952
+   },
+   {
+    "id": "T1_004",
+    "dur_s": 9.0,
+    "wavlm_cos": 0.305,
+    "wavlm_norm": -392.8,
+    "ecapa_cos": 0.1275,
+    "ecapa_norm": -45.3,
+    "lag_end_ms": -1302,
+    "lag_start_ms": 1514,
+    "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+    "chrf": 60.82826568528499
+   },
+   {
+    "id": "T1_005",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.2231,
+    "wavlm_norm": -454.9,
+    "ecapa_cos": 0.1011,
+    "ecapa_norm": -51.7,
+    "lag_end_ms": -984,
+    "lag_start_ms": 1544,
+    "text_out": "In my neighborhood, there's an old bookstore I like.",
+    "chrf": 67.43118765871708
+   },
+   {
+    "id": "T1_006",
+    "dur_s": 8.5,
+    "wavlm_cos": 0.2346,
+    "wavlm_norm": -446.3,
+    "ecapa_cos": 0.1764,
+    "ecapa_norm": -33.7,
+    "lag_end_ms": 781,
+    "lag_start_ms": 3341,
+    "text_out": "After the presentation, I received three questions.",
+    "chrf": 46.90744602188848
+   },
+   {
+    "id": "T1_007",
+    "dur_s": 8.75,
+    "wavlm_cos": 0.2701,
+    "wavlm_norm": -419.3,
+    "ecapa_cos": 0.0971,
+    "ecapa_norm": -52.6,
+    "lag_end_ms": 417,
+    "lag_start_ms": 3137,
+    "text_out": "While drinking a warm cup of tea, I'm relaxing.",
+    "chrf": 47.47570557950998
+   },
+   {
+    "id": "T1_008",
+    "dur_s": 9.0,
+    "wavlm_cos": 0.1897,
+    "wavlm_norm": -480.3,
+    "ecapa_cos": 0.0764,
+    "ecapa_norm": -57.6,
+    "lag_end_ms": -1133,
+    "lag_start_ms": 1715,
+    "text_out": "Last time the book you recommended was really good.",
+    "chrf": 82.32848472243045
+   },
+   {
+    "id": "T1_009",
+    "dur_s": 9.25,
+    "wavlm_cos": 0.2099,
+    "wavlm_norm": -464.9,
+    "ecapa_cos": 0.1243,
+    "ecapa_norm": -46.1,
+    "lag_end_ms": -1626,
+    "lag_start_ms": 1862,
+    "text_out": "Today you worked really hard today.",
+    "chrf": 34.72877633222461
+   }
+  ]
+ },
+ "b_live_vc_b240_s15_p25_c2_g0.7": {
+  "summary": {
+   "n": 10,
+   "lag_end_ms_median": -478.0,
+   "lag_start_ms_median": 2087.0,
+   "chrf_mean": 50.3,
+   "wavlm_norm_mean": 74.5,
+   "ecapa_norm_mean": 78.0
+  },
+  "rows": [
+   {
+    "id": "T1_000",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.9551,
+    "wavlm_norm": 100.1,
+    "ecapa_cos": 0.7107,
+    "ecapa_norm": 94.2,
+    "lag_end_ms": -646,
+    "lag_start_ms": 2062,
+    "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+    "chrf": 59.13979780631967
+   },
+   {
+    "id": "T1_001",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.9248,
+    "wavlm_norm": 77.1,
+    "ecapa_cos": 0.5902,
+    "ecapa_norm": 65.3,
+    "lag_end_ms": -472,
+    "lag_start_ms": 2088,
+    "text_out": "This problem was easier to solve than I thought.",
+    "chrf": 60.036043426072716
+   },
+   {
+    "id": "T1_002",
+    "dur_s": 10.8,
+    "wavlm_cos": 0.9462,
+    "wavlm_norm": 93.4,
+    "ecapa_cos": 0.7063,
+    "ecapa_norm": 93.1,
+    "lag_end_ms": 199,
+    "lag_start_ms": 4839,
+    "text_out": "Next Tuesday afternoon, I have an appointment."
+   },
+   {
+    "id": "T1_003",
+    "dur_s": 11.28,
+    "wavlm_cos": 0.8896,
+    "wavlm_norm": 50.4,
+    "ecapa_cos": 0.7248,
+    "ecapa_norm": 97.5,
+    "lag_end_ms": 156,
+    "lag_start_ms": 5276,
+    "text_out": "Snow is piling up outside the window.",
+    "chrf": 13.581381926843457
+   },
+   {
+    "id": "T1_004",
+    "dur_s": 9.12,
+    "wavlm_cos": 0.9362,
+    "wavlm_norm": 85.8,
+    "ecapa_cos": 0.6034,
+    "ecapa_norm": 68.5,
+    "lag_end_ms": -787,
+    "lag_start_ms": 2029,
+    "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+    "chrf": 60.82826568528499
+   },
+   {
+    "id": "T1_005",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.9405,
+    "wavlm_norm": 89.0,
+    "ecapa_cos": 0.6355,
+    "ecapa_norm": 76.2,
+    "lag_end_ms": -484,
+    "lag_start_ms": 2044,
+    "text_out": "In my neighborhood, there's an old bookstore.",
+    "chrf": 64.3918658333237
+   },
+   {
+    "id": "T1_006",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.9265,
+    "wavlm_norm": 78.4,
+    "ecapa_cos": 0.7141,
+    "ecapa_norm": 95.0,
+    "lag_end_ms": -454,
+    "lag_start_ms": 2106,
+    "text_out": "The presentation ended, and I received three questions.",
+    "chrf": 37.11072625686419
+   },
+   {
+    "id": "T1_007",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.9267,
+    "wavlm_norm": 78.6,
+    "ecapa_cos": 0.6212,
+    "ecapa_norm": 72.8,
+    "lag_end_ms": -410,
+    "lag_start_ms": 2310,
+    "text_out": "A warm cup of tea and I'm relaxing.",
+    "chrf": 45.379306174528544
+   },
+   {
+    "id": "T1_008",
+    "dur_s": 9.12,
+    "wavlm_cos": 0.913,
+    "wavlm_norm": 68.2,
+    "ecapa_cos": 0.583,
+    "ecapa_norm": 63.6,
+    "lag_end_ms": -818,
+    "lag_start_ms": 2030,
+    "text_out": "Last time the book you recommended was really good.",
+    "chrf": 82.32848472243045
+   },
+   {
+    "id": "T1_009",
+    "dur_s": 9.84,
+    "wavlm_cos": 0.8553,
+    "wavlm_norm": 24.5,
+    "ecapa_cos": 0.5422,
+    "ecapa_norm": 53.9,
+    "lag_end_ms": -1402,
+    "lag_start_ms": 2086,
+    "text_out": "Today you really worked hard, you did great.",
+    "chrf": 30.096788590630613
+   }
+  ]
+ },
+ "b_live_vc_b240_s15_p25_c2_g0.7_rep2": {
+  "summary": {
+   "n": 10,
+   "lag_end_ms_median": -746.0,
+   "lag_start_ms_median": 1968.0,
+   "chrf_mean": 53.0,
+   "wavlm_norm_mean": 76.7,
+   "ecapa_norm_mean": 76.2
+  },
+  "rows": [
+   {
+    "id": "T1_000",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.9287,
+    "wavlm_norm": 80.1,
+    "ecapa_cos": 0.6181,
+    "ecapa_norm": 72.0,
+    "lag_end_ms": -740,
+    "lag_start_ms": 1968,
+    "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+    "chrf": 59.13979780631967
+   },
+   {
+    "id": "T1_001",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.9226,
+    "wavlm_norm": 75.4,
+    "ecapa_cos": 0.6269,
+    "ecapa_norm": 74.1,
+    "lag_end_ms": -592,
+    "lag_start_ms": 1968,
+    "text_out": "This problem was easier to solve than I thought.",
+    "chrf": 60.036043426072716
+   },
+   {
+    "id": "T1_002",
+    "dur_s": 10.8,
+    "wavlm_cos": 0.9174,
+    "wavlm_norm": 71.5,
+    "ecapa_cos": 0.6709,
+    "ecapa_norm": 84.6,
+    "lag_end_ms": 183,
+    "lag_start_ms": 4823,
+    "text_out": "Next Tuesday afternoon, I have an appointment."
+   },
+   {
+    "id": "T1_003",
+    "dur_s": 11.28,
+    "wavlm_cos": 0.9198,
+    "wavlm_norm": 73.3,
+    "ecapa_cos": 0.6379,
+    "ecapa_norm": 76.7,
+    "lag_end_ms": -1466,
+    "lag_start_ms": 3654,
+    "text_out": "Outside the window, snow is piling up softly.",
+    "chrf": 17.06629929910239
+   },
+   {
+    "id": "T1_004",
+    "dur_s": 9.12,
+    "wavlm_cos": 0.9097,
+    "wavlm_norm": 65.7,
+    "ecapa_cos": 0.6507,
+    "ecapa_norm": 79.8,
+    "lag_end_ms": -829,
+    "lag_start_ms": 1987,
+    "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+    "chrf": 60.82826568528499
+   },
+   {
+    "id": "T1_005",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.967,
+    "wavlm_norm": 109.1,
+    "ecapa_cos": 0.6291,
+    "ecapa_norm": 74.6,
+    "lag_end_ms": -623,
+    "lag_start_ms": 1905,
+    "text_out": "In my neighborhood, there's an old bookstore.",
+    "chrf": 64.3918658333237
+   },
+   {
+    "id": "T1_006",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.9069,
+    "wavlm_norm": 63.5,
+    "ecapa_cos": 0.681,
+    "ecapa_norm": 87.1,
+    "lag_end_ms": -626,
+    "lag_start_ms": 1934,
+    "text_out": "The presentation ended, and I received three questions.",
+    "chrf": 37.11072625686419
+   },
+   {
+    "id": "T1_007",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.9042,
+    "wavlm_norm": 61.5,
+    "ecapa_cos": 0.6085,
+    "ecapa_norm": 69.7,
+    "lag_end_ms": -752,
+    "lag_start_ms": 1968,
+    "text_out": "A warm cup of tea and I'm relaxing.",
+    "chrf": 45.379306174528544
+   },
+   {
+    "id": "T1_008",
+    "dur_s": 9.36,
+    "wavlm_cos": 0.9527,
+    "wavlm_norm": 98.3,
+    "ecapa_cos": 0.5862,
+    "ecapa_norm": 64.4,
+    "lag_end_ms": -1005,
+    "lag_start_ms": 1843,
+    "text_out": "Last time the book you recommended was really good.",
+    "chrf": 82.32848472243045
+   },
+   {
+    "id": "T1_009",
+    "dur_s": 9.84,
+    "wavlm_cos": 0.9139,
+    "wavlm_norm": 68.9,
+    "ecapa_cos": 0.6474,
+    "ecapa_norm": 79.0,
+    "lag_end_ms": -1533,
+    "lag_start_ms": 1955,
+    "text_out": "Today you worked really hard. Thank you for your hard work.",
+    "chrf": 51.05256241368612
+   }
+  ]
+ },
+ "b_live_vc_b240_s15_p25_c2_g0.7_kore": {
+  "summary": {
+   "n": 10,
+   "lag_end_ms_median": -651.0,
+   "lag_start_ms_median": 2083.0,
+   "chrf_mean": 49.6,
+   "wavlm_norm_mean": 49.5,
+   "ecapa_norm_mean": 70.6
+  },
+  "rows": [
+   {
+    "id": "T1_000",
+    "dur_s": 9.12,
+    "wavlm_cos": 0.9226,
+    "wavlm_norm": 75.5,
+    "ecapa_cos": 0.6774,
+    "ecapa_norm": 86.2,
+    "lag_end_ms": -701,
+    "lag_start_ms": 2007,
+    "text_out": "On your way home from work, stop by the grocery store and buy some milk.",
+    "chrf": 41.66500966382655
+   },
+   {
+    "id": "T1_001",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.8871,
+    "wavlm_norm": 48.5,
+    "ecapa_cos": 0.6292,
+    "ecapa_norm": 74.7,
+    "lag_end_ms": -601,
+    "lag_start_ms": 1959,
+    "text_out": "This problem was easier to solve than I thought.",
+    "chrf": 60.036043426072716
+   },
+   {
+    "id": "T1_002",
+    "dur_s": 10.8,
+    "wavlm_cos": 0.8804,
+    "wavlm_norm": 43.5,
+    "ecapa_cos": 0.6022,
+    "ecapa_norm": 68.2,
+    "lag_end_ms": -480,
+    "lag_start_ms": 4160,
+    "text_out": "Next week, I have an appointment on Tuesday afternoon."
+   },
+   {
+    "id": "T1_003",
+    "dur_s": 11.52,
+    "wavlm_cos": 0.908,
+    "wavlm_norm": 64.4,
+    "ecapa_cos": 0.6288,
+    "ecapa_norm": 74.6,
+    "lag_end_ms": -1386,
+    "lag_start_ms": 3734,
+    "text_out": "Outside the window, snow is piling up softly.",
+    "chrf": 17.06629929910239
+   },
+   {
+    "id": "T1_004",
+    "dur_s": 9.12,
+    "wavlm_cos": 0.9389,
+    "wavlm_norm": 87.8,
+    "ecapa_cos": 0.5988,
+    "ecapa_norm": 67.4,
+    "lag_end_ms": -863,
+    "lag_start_ms": 1953,
+    "text_out": "By the way, if you have a spare charger, can I borrow it?",
+    "chrf": 61.880281679278696
+   },
+   {
+    "id": "T1_005",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.8685,
+    "wavlm_norm": 34.5,
+    "ecapa_cos": 0.6225,
+    "ecapa_norm": 73.1,
+    "lag_end_ms": -598,
+    "lag_start_ms": 1930,
+    "text_out": "In my neighborhood, there's an old bookstore.",
+    "chrf": 64.3918658333237
+   },
+   {
+    "id": "T1_006",
+    "dur_s": 8.64,
+    "wavlm_cos": 0.8687,
+    "wavlm_norm": 34.6,
+    "ecapa_cos": 0.656,
+    "ecapa_norm": 81.1,
+    "lag_end_ms": 1257,
+    "lag_start_ms": 3817,
+    "text_out": "After the presentation, I received three questions.",
+    "chrf": 46.90744602188848
+   },
+   {
+    "id": "T1_007",
+    "dur_s": 9.12,
+    "wavlm_cos": 0.8924,
+    "wavlm_norm": 52.6,
+    "ecapa_cos": 0.5952,
+    "ecapa_norm": 66.5,
+    "lag_end_ms": 907,
+    "lag_start_ms": 3627,
+    "text_out": "While sipping a warm cup of tea, I'm relaxing.",
+    "chrf": 47.30040771268337
+   },
+   {
+    "id": "T1_008",
+    "dur_s": 9.12,
+    "wavlm_cos": 0.8738,
+    "wavlm_norm": 38.5,
+    "ecapa_cos": 0.5988,
+    "ecapa_norm": 67.4,
+    "lag_end_ms": -811,
+    "lag_start_ms": 2037,
+    "text_out": "Last time, the book you recommended was really good.",
+    "chrf": 81.9251245490481
+   },
+   {
+    "id": "T1_009",
+    "dur_s": 9.84,
+    "wavlm_cos": 0.843,
+    "wavlm_norm": 15.1,
+    "ecapa_cos": 0.5142,
+    "ecapa_norm": 47.2,
+    "lag_end_ms": -1359,
+    "lag_start_ms": 2129,
+    "text_out": "Today was a really tough day for you.",
+    "chrf": 25.0358815301344
+   }
+  ]
+ },
+ "b_live_vc_b240_s15_p25_c2_g0.7_charon": {
+  "summary": {
+   "n": 10,
+   "lag_end_ms_median": -620.5,
+   "lag_start_ms_median": 2402.0,
+   "chrf_mean": 50.4,
+   "wavlm_norm_mean": 81.5,
+   "ecapa_norm_mean": 73.0
+  },
+  "rows": [
+   {
+    "id": "T1_000",
+    "dur_s": 9.12,
+    "wavlm_cos": 0.9534,
+    "wavlm_norm": 98.8,
+    "ecapa_cos": 0.7275,
+    "ecapa_norm": 98.2,
+    "lag_end_ms": -735,
+    "lag_start_ms": 1973,
+    "text_out": "On your way home from work, stop by the mart and buy some milk.",
+    "chrf": 38.358443945952146
+   },
+   {
+    "id": "T1_001",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.9441,
+    "wavlm_norm": 91.8,
+    "ecapa_cos": 0.6023,
+    "ecapa_norm": 68.2,
+    "lag_end_ms": -48,
+    "lag_start_ms": 2512,
+    "text_out": "This problem was easier to solve than I thought.",
+    "chrf": 60.036043426072716
+   },
+   {
+    "id": "T1_002",
+    "dur_s": 10.8,
+    "wavlm_cos": 0.9249,
+    "wavlm_norm": 77.2,
+    "ecapa_cos": 0.6166,
+    "ecapa_norm": 71.7,
+    "lag_end_ms": -859,
+    "lag_start_ms": 3781,
+    "text_out": "Next week, I have an appointment on Tuesday afternoon."
+   },
+   {
+    "id": "T1_003",
+    "dur_s": 11.52,
+    "wavlm_cos": 0.9219,
+    "wavlm_norm": 75.0,
+    "ecapa_cos": 0.591,
+    "ecapa_norm": 65.5,
+    "lag_end_ms": -408,
+    "lag_start_ms": 4712,
+    "text_out": "Snow is piling up softly outside the window.",
+    "chrf": 15.789643474201952
+   },
+   {
+    "id": "T1_004",
+    "dur_s": 9.36,
+    "wavlm_cos": 0.9265,
+    "wavlm_norm": 78.5,
+    "ecapa_cos": 0.6615,
+    "ecapa_norm": 82.4,
+    "lag_end_ms": -870,
+    "lag_start_ms": 1946,
+    "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+    "chrf": 60.82826568528499
+   },
+   {
+    "id": "T1_005",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.9365,
+    "wavlm_norm": 86.0,
+    "ecapa_cos": 0.6584,
+    "ecapa_norm": 81.6,
+    "lag_end_ms": -555,
+    "lag_start_ms": 1973,
+    "text_out": "In my neighborhood, there's an old bookstore I like.",
+    "chrf": 67.43118765871708
+   },
+   {
+    "id": "T1_006",
+    "dur_s": 8.88,
+    "wavlm_cos": 0.9013,
+    "wavlm_norm": 59.4,
+    "ecapa_cos": 0.6371,
+    "ecapa_norm": 76.6,
+    "lag_end_ms": 1209,
+    "lag_start_ms": 3769,
+    "text_out": "After the presentation, I received three questions.",
+    "chrf": 46.90744602188848
+   },
+   {
+    "id": "T1_007",
+    "dur_s": 9.12,
+    "wavlm_cos": 0.9204,
+    "wavlm_norm": 73.8,
+    "ecapa_cos": 0.6114,
+    "ecapa_norm": 70.4,
+    "lag_end_ms": 846,
+    "lag_start_ms": 3566,
+    "text_out": "While drinking a warm cup of tea, I'm relaxing.",
+    "chrf": 47.47570557950998
+   },
+   {
+    "id": "T1_008",
+    "dur_s": 9.36,
+    "wavlm_cos": 0.9308,
+    "wavlm_norm": 81.7,
+    "ecapa_cos": 0.6204,
+    "ecapa_norm": 72.6,
+    "lag_end_ms": -686,
+    "lag_start_ms": 2162,
+    "text_out": "Last time the book you recommended was really good.",
+    "chrf": 82.32848472243045
+   },
+   {
+    "id": "T1_009",
+    "dur_s": 9.6,
+    "wavlm_cos": 0.9452,
+    "wavlm_norm": 92.6,
+    "ecapa_cos": 0.4941,
+    "ecapa_norm": 42.3,
+    "lag_end_ms": -1196,
+    "lag_start_ms": 2292,
+    "text_out": "Today you worked really hard today.",
+    "chrf": 34.72877633222461
+   }
+  ]
+ }
+}

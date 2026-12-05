@@ -1,0 +1,52 @@
+{
+ "T1_000": {
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "I stopped by the store on my way home from work and bought some milk.",
+  "tts": "qwen_zs"
+ },
+ "T1_001": {
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "It's easier to solve than I thought.",
+  "tts": "qwen_zs"
+ },
+ "T1_002": {
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "I have an appointment next Tuesday afternoon.",
+  "tts": "qwen_zs"
+ },
+ "T1_003": {
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow's stacking up through the window.",
+  "tts": "qwen_zs"
+ },
+ "T1_004": {
+  "text_in": "혹시 충전기 남는 거 있으면 빌려줄 수 있어?",
+  "text_out": "Can you lend me anything that's left with the charger?",
+  "tts": "qwen_zs"
+ },
+ "T1_005": {
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "There's an old bookstore in our neighborhood.",
+  "tts": "qwen_zs"
+ },
+ "T1_006": {
+  "text_in": "발표가 끝나고 질문을 3개 받았어요.",
+  "text_out": "I got three questions after the presentation.",
+  "tts": "qwen_zs"
+ },
+ "T1_007": {
+  "text_in": "따뜻한 차 한잔 마시면서 쉬고 있어요.",
+  "text_out": "I'm resting for a warm cup of tea.",
+  "tts": "qwen_zs"
+ },
+ "T1_008": {
+  "text_in": "지난번에 추천해준 책이 정말 재밌었어.",
+  "text_out": "The book you recommended last time was really fun.",
+  "tts": "qwen_zs"
+ },
+ "T1_009": {
+  "text_in": "오늘 하루도 정말 고생 많으셨습니다.",
+  "text_out": "You've been through a lot today.",
+  "tts": "qwen_zs"
+ }
+}

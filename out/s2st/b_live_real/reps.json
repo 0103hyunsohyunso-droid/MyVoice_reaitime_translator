@@ -1,0 +1,1702 @@
+[
+ {
+  "id": "T1_000",
+  "rep": 1,
+  "connect_ms": 1096,
+  "gaps": 0,
+  "n_frames": 35,
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "lag_start_ms": 2214,
+  "lag_end_ms": -495,
+  "first_frame_s": 2.181
+ },
+ {
+  "id": "T1_001",
+  "rep": 1,
+  "connect_ms": 899,
+  "gaps": 0,
+  "n_frames": 35,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 1961,
+  "lag_end_ms": -599,
+  "first_frame_s": 1.929
+ },
+ {
+  "id": "T1_002",
+  "rep": 1,
+  "connect_ms": 848,
+  "gaps": 1,
+  "n_frames": 43,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   4.672
+  ],
+  "lag_start_ms": 4524,
+  "lag_end_ms": -116,
+  "first_frame_s": 1.79
+ },
+ {
+  "id": "T1_003",
+  "rep": 1,
+  "connect_ms": 699,
+  "gaps": 1,
+  "n_frames": 45,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Outside the window, snow is piling up softly.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   5.152
+  ],
+  "lag_start_ms": 3581,
+  "lag_end_ms": -1539,
+  "first_frame_s": 1.822
+ },
+ {
+  "id": "T1_004",
+  "rep": 1,
+  "connect_ms": 831,
+  "gaps": 0,
+  "n_frames": 36,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.88
+  ],
+  "lag_start_ms": 2076,
+  "lag_end_ms": -740,
+  "first_frame_s": 2.02
+ },
+ {
+  "id": "T1_005",
+  "rep": 1,
+  "connect_ms": 1039,
+  "gaps": 0,
+  "n_frames": 35,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In my neighborhood, there's an old bookstore.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.592
+  ],
+  "lag_start_ms": 2129,
+  "lag_end_ms": -399,
+  "first_frame_s": 2.096
+ },
+ {
+  "id": "T1_006",
+  "rep": 1,
+  "connect_ms": 854,
+  "gaps": 0,
+  "n_frames": 35,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "The presentation ended, and I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 2095,
+  "lag_end_ms": -465,
+  "first_frame_s": 2.039
+ },
+ {
+  "id": "T1_007",
+  "rep": 1,
+  "connect_ms": 788,
+  "gaps": 0,
+  "n_frames": 35,
+  "text_in": "따뜻한 차 한잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   2.752
+  ],
+  "lag_start_ms": 2115,
+  "lag_end_ms": -605,
+  "first_frame_s": 2.028
+ },
+ {
+  "id": "T1_008",
+  "rep": 1,
+  "connect_ms": 838,
+  "gaps": 0,
+  "n_frames": 36,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.912
+  ],
+  "lag_start_ms": 2069,
+  "lag_end_ms": -779,
+  "first_frame_s": 2.013
+ },
+ {
+  "id": "T1_009",
+  "rep": 1,
+  "connect_ms": 798,
+  "gaps": 0,
+  "n_frames": 38,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "Today you worked really hard today.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   3.52
+  ],
+  "lag_start_ms": 2287,
+  "lag_end_ms": -1201,
+  "first_frame_s": 2.199
+ },
+ {
+  "id": "T1_000",
+  "rep": 2,
+  "connect_ms": 693,
+  "gaps": 1,
+  "n_frames": 16,
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "lag_start_ms": 1998,
+  "lag_end_ms": -711,
+  "first_frame_s": 1.965
+ },
+ {
+  "id": "T1_001",
+  "rep": 2,
+  "connect_ms": 731,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 1985,
+  "lag_end_ms": -575,
+  "first_frame_s": 1.93
+ },
+ {
+  "id": "T1_002",
+  "rep": 2,
+  "connect_ms": 730,
+  "gaps": 1,
+  "n_frames": 29,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   4.672
+  ],
+  "lag_start_ms": 4529,
+  "lag_end_ms": -111,
+  "first_frame_s": 1.771
+ },
+ {
+  "id": "T1_003",
+  "rep": 2,
+  "connect_ms": 672,
+  "gaps": 1,
+  "n_frames": 31,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Outside the window, snow is piling up softly.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   5.152
+  ],
+  "lag_start_ms": 3548,
+  "lag_end_ms": -1572,
+  "first_frame_s": 1.812
+ },
+ {
+  "id": "T1_004",
+  "rep": 2,
+  "connect_ms": 862,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.88
+  ],
+  "lag_start_ms": 2185,
+  "lag_end_ms": -631,
+  "first_frame_s": 2.153
+ },
+ {
+  "id": "T1_005",
+  "rep": 2,
+  "connect_ms": 692,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In my neighborhood, there's an old bookstore.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.592
+  ],
+  "lag_start_ms": 2030,
+  "lag_end_ms": -498,
+  "first_frame_s": 1.975
+ },
+ {
+  "id": "T1_006",
+  "rep": 2,
+  "connect_ms": 1021,
+  "gaps": 0,
+  "n_frames": 20,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "The presentation ended, and I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 2235,
+  "lag_end_ms": -325,
+  "first_frame_s": 2.18
+ },
+ {
+  "id": "T1_007",
+  "rep": 2,
+  "connect_ms": 694,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "따뜻한 차 한잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   2.752
+  ],
+  "lag_start_ms": 2042,
+  "lag_end_ms": -678,
+  "first_frame_s": 1.954
+ },
+ {
+  "id": "T1_008",
+  "rep": 2,
+  "connect_ms": 1023,
+  "gaps": 0,
+  "n_frames": 22,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.912
+  ],
+  "lag_start_ms": 2084,
+  "lag_end_ms": -764,
+  "first_frame_s": 2.029
+ },
+ {
+  "id": "T1_009",
+  "rep": 2,
+  "connect_ms": 796,
+  "gaps": 0,
+  "n_frames": 25,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "Today you worked really hard. You did great today.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   3.52
+  ],
+  "lag_start_ms": 2069,
+  "lag_end_ms": -1419,
+  "first_frame_s": 1.981
+ },
+ {
+  "id": "T1_000",
+  "rep": 3,
+  "connect_ms": 1153,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "lag_start_ms": 2028,
+  "lag_end_ms": -680,
+  "first_frame_s": 1.972
+ },
+ {
+  "id": "T1_001",
+  "rep": 3,
+  "connect_ms": 926,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 2006,
+  "lag_end_ms": -554,
+  "first_frame_s": 1.927
+ },
+ {
+  "id": "T1_002",
+  "rep": 3,
+  "connect_ms": 843,
+  "gaps": 1,
+  "n_frames": 29,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   4.672
+  ],
+  "lag_start_ms": 4540,
+  "lag_end_ms": -100,
+  "first_frame_s": 1.805
+ },
+ {
+  "id": "T1_003",
+  "rep": 3,
+  "connect_ms": 808,
+  "gaps": 0,
+  "n_frames": 31,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up outside the window.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   5.152
+  ],
+  "lag_start_ms": 4712,
+  "lag_end_ms": -408,
+  "first_frame_s": 1.954
+ },
+ {
+  "id": "T1_004",
+  "rep": 3,
+  "connect_ms": 776,
+  "gaps": 0,
+  "n_frames": 22,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.88
+  ],
+  "lag_start_ms": 2010,
+  "lag_end_ms": -806,
+  "first_frame_s": 1.978
+ },
+ {
+  "id": "T1_005",
+  "rep": 3,
+  "connect_ms": 866,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In my neighborhood, there's an old bookstore.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.592
+  ],
+  "lag_start_ms": 2146,
+  "lag_end_ms": -382,
+  "first_frame_s": 2.09
+ },
+ {
+  "id": "T1_006",
+  "rep": 3,
+  "connect_ms": 844,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "The presentation ended, and I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 2041,
+  "lag_end_ms": -519,
+  "first_frame_s": 1.985
+ },
+ {
+  "id": "T1_007",
+  "rep": 3,
+  "connect_ms": 858,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "따뜻한 차 한 잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   2.752
+  ],
+  "lag_start_ms": 2102,
+  "lag_end_ms": -618,
+  "first_frame_s": 2.037
+ },
+ {
+  "id": "T1_008",
+  "rep": 3,
+  "connect_ms": 692,
+  "gaps": 0,
+  "n_frames": 23,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.912
+  ],
+  "lag_start_ms": 2300,
+  "lag_end_ms": -548,
+  "first_frame_s": 2.245
+ },
+ {
+  "id": "T1_009",
+  "rep": 3,
+  "connect_ms": 701,
+  "gaps": 0,
+  "n_frames": 23,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "Today you really worked hard, you did great.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   3.52
+  ],
+  "lag_start_ms": 2220,
+  "lag_end_ms": -1268,
+  "first_frame_s": 2.109
+ },
+ {
+  "id": "T1_000",
+  "rep": 4,
+  "connect_ms": 672,
+  "gaps": 1,
+  "n_frames": 21,
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "lag_start_ms": 1989,
+  "lag_end_ms": -720,
+  "first_frame_s": 1.956
+ },
+ {
+  "id": "T1_001",
+  "rep": 4,
+  "connect_ms": 987,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 1971,
+  "lag_end_ms": -589,
+  "first_frame_s": 1.939
+ },
+ {
+  "id": "T1_002",
+  "rep": 4,
+  "connect_ms": 709,
+  "gaps": 2,
+  "n_frames": 29,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   4.672
+  ],
+  "lag_start_ms": 4553,
+  "lag_end_ms": -87,
+  "first_frame_s": 1.795
+ },
+ {
+  "id": "T1_003",
+  "rep": 4,
+  "connect_ms": 838,
+  "gaps": 1,
+  "n_frames": 31,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up softly outside the window.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   5.152
+  ],
+  "lag_start_ms": 4501,
+  "lag_end_ms": -619,
+  "first_frame_s": 1.812
+ },
+ {
+  "id": "T1_004",
+  "rep": 4,
+  "connect_ms": 632,
+  "gaps": 1,
+  "n_frames": 22,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.88
+  ],
+  "lag_start_ms": 2143,
+  "lag_end_ms": -673,
+  "first_frame_s": 2.064
+ },
+ {
+  "id": "T1_005",
+  "rep": 4,
+  "connect_ms": 696,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In my neighborhood, there's an old bookstore.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.592
+  ],
+  "lag_start_ms": 1989,
+  "lag_end_ms": -539,
+  "first_frame_s": 1.957
+ },
+ {
+  "id": "T1_006",
+  "rep": 4,
+  "connect_ms": 682,
+  "gaps": 0,
+  "n_frames": 20,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "After the presentation, I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 3745,
+  "lag_end_ms": 1185,
+  "first_frame_s": 2.017
+ },
+ {
+  "id": "T1_007",
+  "rep": 4,
+  "connect_ms": 671,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "따뜻한 차 한 잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   2.752
+  ],
+  "lag_start_ms": 2033,
+  "lag_end_ms": -687,
+  "first_frame_s": 1.968
+ },
+ {
+  "id": "T1_008",
+  "rep": 4,
+  "connect_ms": 627,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.912
+  ],
+  "lag_start_ms": 2148,
+  "lag_end_ms": -700,
+  "first_frame_s": 2.092
+ },
+ {
+  "id": "T1_009",
+  "rep": 4,
+  "connect_ms": 660,
+  "gaps": 0,
+  "n_frames": 25,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "Today you really worked hard. Thank you for your hard work today.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   3.52
+  ],
+  "lag_start_ms": 1992,
+  "lag_end_ms": -1496,
+  "first_frame_s": 1.928
+ },
+ {
+  "id": "T1_000",
+  "rep": 5,
+  "connect_ms": 737,
+  "gaps": 0,
+  "n_frames": 20,
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "lag_start_ms": 2251,
+  "lag_end_ms": -457,
+  "first_frame_s": 2.196
+ },
+ {
+  "id": "T1_001",
+  "rep": 5,
+  "connect_ms": 668,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 2039,
+  "lag_end_ms": -521,
+  "first_frame_s": 2.007
+ },
+ {
+  "id": "T1_002",
+  "rep": 5,
+  "connect_ms": 818,
+  "gaps": 1,
+  "n_frames": 29,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   4.672
+  ],
+  "lag_start_ms": 4681,
+  "lag_end_ms": 41,
+  "first_frame_s": 1.923
+ },
+ {
+  "id": "T1_003",
+  "rep": 5,
+  "connect_ms": 820,
+  "gaps": 2,
+  "n_frames": 31,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up outside the window.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   5.152
+  ],
+  "lag_start_ms": 4635,
+  "lag_end_ms": -485,
+  "first_frame_s": 1.9
+ },
+ {
+  "id": "T1_004",
+  "rep": 5,
+  "connect_ms": 700,
+  "gaps": 0,
+  "n_frames": 22,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.88
+  ],
+  "lag_start_ms": 1978,
+  "lag_end_ms": -838,
+  "first_frame_s": 1.945
+ },
+ {
+  "id": "T1_005",
+  "rep": 5,
+  "connect_ms": 820,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In my neighborhood, there's an old bookstore.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.592
+  ],
+  "lag_start_ms": 2047,
+  "lag_end_ms": -481,
+  "first_frame_s": 1.992
+ },
+ {
+  "id": "T1_006",
+  "rep": 5,
+  "connect_ms": 682,
+  "gaps": 1,
+  "n_frames": 21,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "The presentation ended, and I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 2007,
+  "lag_end_ms": -553,
+  "first_frame_s": 1.951
+ },
+ {
+  "id": "T1_007",
+  "rep": 5,
+  "connect_ms": 690,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "따뜻한 차 한잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   2.752
+  ],
+  "lag_start_ms": 2092,
+  "lag_end_ms": -628,
+  "first_frame_s": 2.004
+ },
+ {
+  "id": "T1_008",
+  "rep": 5,
+  "connect_ms": 694,
+  "gaps": 1,
+  "n_frames": 22,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.912
+  ],
+  "lag_start_ms": 2031,
+  "lag_end_ms": -817,
+  "first_frame_s": 1.975
+ },
+ {
+  "id": "T1_009",
+  "rep": 5,
+  "connect_ms": 903,
+  "gaps": 0,
+  "n_frames": 24,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "Today you worked really hard today.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   3.52
+  ],
+  "lag_start_ms": 2074,
+  "lag_end_ms": -1414,
+  "first_frame_s": 1.986
+ },
+ {
+  "id": "T1_000",
+  "rep": 6,
+  "connect_ms": 723,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "lag_start_ms": 2089,
+  "lag_end_ms": -619,
+  "first_frame_s": 1.987
+ },
+ {
+  "id": "T1_001",
+  "rep": 6,
+  "connect_ms": 633,
+  "gaps": 0,
+  "n_frames": 20,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 2116,
+  "lag_end_ms": -444,
+  "first_frame_s": 2.06
+ },
+ {
+  "id": "T1_002",
+  "rep": 6,
+  "connect_ms": 711,
+  "gaps": 1,
+  "n_frames": 29,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   4.672
+  ],
+  "lag_start_ms": 4560,
+  "lag_end_ms": -80,
+  "first_frame_s": 1.871
+ },
+ {
+  "id": "T1_003",
+  "rep": 6,
+  "connect_ms": 1069,
+  "gaps": 0,
+  "n_frames": 31,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up outside the window.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   5.152
+  ],
+  "lag_start_ms": 4652,
+  "lag_end_ms": -468,
+  "first_frame_s": 1.917
+ },
+ {
+  "id": "T1_004",
+  "rep": 6,
+  "connect_ms": 811,
+  "gaps": 0,
+  "n_frames": 20,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.88
+  ],
+  "lag_start_ms": 2552,
+  "lag_end_ms": -264,
+  "first_frame_s": 2.497
+ },
+ {
+  "id": "T1_005",
+  "rep": 6,
+  "connect_ms": 840,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In my neighborhood, there's an old bookstore.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.592
+  ],
+  "lag_start_ms": 2023,
+  "lag_end_ms": -505,
+  "first_frame_s": 1.967
+ },
+ {
+  "id": "T1_006",
+  "rep": 6,
+  "connect_ms": 794,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "After the presentation, I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 3613,
+  "lag_end_ms": 1053,
+  "first_frame_s": 1.862
+ },
+ {
+  "id": "T1_007",
+  "rep": 6,
+  "connect_ms": 996,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "따뜻한 차 한잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   2.752
+  ],
+  "lag_start_ms": 2005,
+  "lag_end_ms": -715,
+  "first_frame_s": 1.917
+ },
+ {
+  "id": "T1_008",
+  "rep": 6,
+  "connect_ms": 661,
+  "gaps": 0,
+  "n_frames": 22,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.912
+  ],
+  "lag_start_ms": 2066,
+  "lag_end_ms": -782,
+  "first_frame_s": 2.01
+ },
+ {
+  "id": "T1_009",
+  "rep": 6,
+  "connect_ms": 895,
+  "gaps": 0,
+  "n_frames": 19,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "Today you worked really hard. You did great.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   3.52
+  ],
+  "lag_start_ms": 3344,
+  "lag_end_ms": -144,
+  "first_frame_s": 3.256
+ },
+ {
+  "id": "T1_000",
+  "rep": 7,
+  "connect_ms": 628,
+  "gaps": 0,
+  "n_frames": 20,
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "lag_start_ms": 2287,
+  "lag_end_ms": -421,
+  "first_frame_s": 2.231
+ },
+ {
+  "id": "T1_001",
+  "rep": 7,
+  "connect_ms": 668,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 2001,
+  "lag_end_ms": -559,
+  "first_frame_s": 1.945
+ },
+ {
+  "id": "T1_002",
+  "rep": 7,
+  "connect_ms": 605,
+  "gaps": 1,
+  "n_frames": 29,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   4.672
+  ],
+  "lag_start_ms": 4554,
+  "lag_end_ms": -86,
+  "first_frame_s": 1.842
+ },
+ {
+  "id": "T1_003",
+  "rep": 7,
+  "connect_ms": 731,
+  "gaps": 1,
+  "n_frames": 31,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up outside the window.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   5.152
+  ],
+  "lag_start_ms": 4630,
+  "lag_end_ms": -490,
+  "first_frame_s": 1.895
+ },
+ {
+  "id": "T1_004",
+  "rep": 7,
+  "connect_ms": 825,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.88
+  ],
+  "lag_start_ms": 2078,
+  "lag_end_ms": -738,
+  "first_frame_s": 2.046
+ },
+ {
+  "id": "T1_005",
+  "rep": 7,
+  "connect_ms": 679,
+  "gaps": 0,
+  "n_frames": 20,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In my neighborhood, there's an old bookstore.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.592
+  ],
+  "lag_start_ms": 2080,
+  "lag_end_ms": -448,
+  "first_frame_s": 2.025
+ },
+ {
+  "id": "T1_006",
+  "rep": 7,
+  "connect_ms": 1033,
+  "gaps": 0,
+  "n_frames": 20,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "After the presentation, I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 4002,
+  "lag_end_ms": 1442,
+  "first_frame_s": 1.833
+ },
+ {
+  "id": "T1_007",
+  "rep": 7,
+  "connect_ms": 895,
+  "gaps": 1,
+  "n_frames": 22,
+  "text_in": "따뜻한 차 한 잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   2.752
+  ],
+  "lag_start_ms": 2043,
+  "lag_end_ms": -677,
+  "first_frame_s": 1.955
+ },
+ {
+  "id": "T1_008",
+  "rep": 7,
+  "connect_ms": 961,
+  "gaps": 0,
+  "n_frames": 22,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.912
+  ],
+  "lag_start_ms": 2030,
+  "lag_end_ms": -818,
+  "first_frame_s": 1.975
+ },
+ {
+  "id": "T1_009",
+  "rep": 7,
+  "connect_ms": 647,
+  "gaps": 0,
+  "n_frames": 25,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "Today you worked really hard. Thank you for your hard work today.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   3.52
+  ],
+  "lag_start_ms": 2020,
+  "lag_end_ms": -1468,
+  "first_frame_s": 1.956
+ },
+ {
+  "id": "T1_000",
+  "rep": 8,
+  "connect_ms": 724,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "lag_start_ms": 2067,
+  "lag_end_ms": -641,
+  "first_frame_s": 2.011
+ },
+ {
+  "id": "T1_001",
+  "rep": 8,
+  "connect_ms": 747,
+  "gaps": 0,
+  "n_frames": 20,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 2049,
+  "lag_end_ms": -511,
+  "first_frame_s": 1.993
+ },
+ {
+  "id": "T1_002",
+  "rep": 8,
+  "connect_ms": 818,
+  "gaps": 1,
+  "n_frames": 29,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   4.672
+  ],
+  "lag_start_ms": 4583,
+  "lag_end_ms": -57,
+  "first_frame_s": 1.802
+ },
+ {
+  "id": "T1_003",
+  "rep": 8,
+  "connect_ms": 663,
+  "gaps": 1,
+  "n_frames": 30,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Outside the window, snow is piling up softly.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   5.152
+  ],
+  "lag_start_ms": 3707,
+  "lag_end_ms": -1413,
+  "first_frame_s": 1.925
+ },
+ {
+  "id": "T1_004",
+  "rep": 8,
+  "connect_ms": 690,
+  "gaps": 0,
+  "n_frames": 22,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.88
+  ],
+  "lag_start_ms": 2014,
+  "lag_end_ms": -802,
+  "first_frame_s": 1.958
+ },
+ {
+  "id": "T1_005",
+  "rep": 8,
+  "connect_ms": 852,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In my neighborhood, there's an old bookstore.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.592
+  ],
+  "lag_start_ms": 2102,
+  "lag_end_ms": -426,
+  "first_frame_s": 2.047
+ },
+ {
+  "id": "T1_006",
+  "rep": 8,
+  "connect_ms": 776,
+  "gaps": 0,
+  "n_frames": 20,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "The presentation ended, and I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 2073,
+  "lag_end_ms": -487,
+  "first_frame_s": 2.017
+ },
+ {
+  "id": "T1_007",
+  "rep": 8,
+  "connect_ms": 854,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "따뜻한 차 한잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   2.752
+  ],
+  "lag_start_ms": 2126,
+  "lag_end_ms": -594,
+  "first_frame_s": 2.038
+ },
+ {
+  "id": "T1_008",
+  "rep": 8,
+  "connect_ms": 679,
+  "gaps": 0,
+  "n_frames": 22,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.912
+  ],
+  "lag_start_ms": 2158,
+  "lag_end_ms": -690,
+  "first_frame_s": 2.126
+ },
+ {
+  "id": "T1_009",
+  "rep": 8,
+  "connect_ms": 944,
+  "gaps": 0,
+  "n_frames": 24,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "Today you worked really hard today.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   3.52
+  ],
+  "lag_start_ms": 2176,
+  "lag_end_ms": -1312,
+  "first_frame_s": 2.088
+ },
+ {
+  "id": "T1_000",
+  "rep": 9,
+  "connect_ms": 694,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "lag_start_ms": 2037,
+  "lag_end_ms": -671,
+  "first_frame_s": 1.981
+ },
+ {
+  "id": "T1_001",
+  "rep": 9,
+  "connect_ms": 873,
+  "gaps": 0,
+  "n_frames": 20,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 1988,
+  "lag_end_ms": -572,
+  "first_frame_s": 1.956
+ },
+ {
+  "id": "T1_002",
+  "rep": 9,
+  "connect_ms": 666,
+  "gaps": 1,
+  "n_frames": 29,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   4.672
+  ],
+  "lag_start_ms": 4547,
+  "lag_end_ms": -93,
+  "first_frame_s": 1.813
+ },
+ {
+  "id": "T1_003",
+  "rep": 9,
+  "connect_ms": 714,
+  "gaps": 0,
+  "n_frames": 32,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up outside the window.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   5.152
+  ],
+  "lag_start_ms": 5231,
+  "lag_end_ms": 111,
+  "first_frame_s": 1.801
+ },
+ {
+  "id": "T1_004",
+  "rep": 9,
+  "connect_ms": 723,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.88
+  ],
+  "lag_start_ms": 2241,
+  "lag_end_ms": -575,
+  "first_frame_s": 2.185
+ },
+ {
+  "id": "T1_005",
+  "rep": 9,
+  "connect_ms": 736,
+  "gaps": 0,
+  "n_frames": 20,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In my neighborhood, there's an old bookstore.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.592
+  ],
+  "lag_start_ms": 2087,
+  "lag_end_ms": -441,
+  "first_frame_s": 2.054
+ },
+ {
+  "id": "T1_006",
+  "rep": 9,
+  "connect_ms": 887,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "After the presentation, I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 3583,
+  "lag_end_ms": 1023,
+  "first_frame_s": 1.879
+ },
+ {
+  "id": "T1_007",
+  "rep": 9,
+  "connect_ms": 716,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "따뜻한 차 한잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   2.752
+  ],
+  "lag_start_ms": 2051,
+  "lag_end_ms": -669,
+  "first_frame_s": 1.986
+ },
+ {
+  "id": "T1_008",
+  "rep": 9,
+  "connect_ms": 1030,
+  "gaps": 1,
+  "n_frames": 23,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.912
+  ],
+  "lag_start_ms": 2088,
+  "lag_end_ms": -760,
+  "first_frame_s": 2.056
+ },
+ {
+  "id": "T1_009",
+  "rep": 9,
+  "connect_ms": 717,
+  "gaps": 0,
+  "n_frames": 24,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "Today you worked really hard. Thank you for your hard work today.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   3.52
+  ],
+  "lag_start_ms": 2059,
+  "lag_end_ms": -1429,
+  "first_frame_s": 1.994
+ },
+ {
+  "id": "T1_000",
+  "rep": 10,
+  "connect_ms": 945,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought some milk.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "lag_start_ms": 2124,
+  "lag_end_ms": -585,
+  "first_frame_s": 2.068
+ },
+ {
+  "id": "T1_001",
+  "rep": 10,
+  "connect_ms": 858,
+  "gaps": 1,
+  "n_frames": 21,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 2029,
+  "lag_end_ms": -531,
+  "first_frame_s": 1.973
+ },
+ {
+  "id": "T1_002",
+  "rep": 10,
+  "connect_ms": 895,
+  "gaps": 1,
+  "n_frames": 29,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   4.672
+  ],
+  "lag_start_ms": 4540,
+  "lag_end_ms": -100,
+  "first_frame_s": 1.782
+ },
+ {
+  "id": "T1_003",
+  "rep": 10,
+  "connect_ms": 781,
+  "gaps": 1,
+  "n_frames": 31,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up softly outside the window.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   5.152
+  ],
+  "lag_start_ms": 5713,
+  "lag_end_ms": 593,
+  "first_frame_s": 1.841
+ },
+ {
+  "id": "T1_004",
+  "rep": 10,
+  "connect_ms": 604,
+  "gaps": 0,
+  "n_frames": 22,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.88
+  ],
+  "lag_start_ms": 1980,
+  "lag_end_ms": -836,
+  "first_frame_s": 1.947
+ },
+ {
+  "id": "T1_005",
+  "rep": 10,
+  "connect_ms": 780,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In my neighborhood, there's an old bookstore.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.592
+  ],
+  "lag_start_ms": 2042,
+  "lag_end_ms": -486,
+  "first_frame_s": 2.01
+ },
+ {
+  "id": "T1_006",
+  "rep": 10,
+  "connect_ms": 797,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "The presentation ended, and I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "lag_start_ms": 2040,
+  "lag_end_ms": -520,
+  "first_frame_s": 1.985
+ },
+ {
+  "id": "T1_007",
+  "rep": 10,
+  "connect_ms": 669,
+  "gaps": 0,
+  "n_frames": 21,
+  "text_in": "따뜻한 차 한잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   2.752
+  ],
+  "lag_start_ms": 2258,
+  "lag_end_ms": -462,
+  "first_frame_s": 2.171
+ },
+ {
+  "id": "T1_008",
+  "rep": 10,
+  "connect_ms": 834,
+  "gaps": 0,
+  "n_frames": 22,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good.",
+  "errors": [],
+  "speech_in_s": [
+   0.064,
+   2.912
+  ],
+  "lag_start_ms": 2071,
+  "lag_end_ms": -777,
+  "first_frame_s": 2.016
+ },
+ {
+  "id": "T1_009",
+  "rep": 10,
+  "connect_ms": 785,
+  "gaps": 1,
+  "n_frames": 24,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "Today you worked really hard. You did a great job today.",
+  "errors": [],
+  "speech_in_s": [
+   0.032,
+   3.52
+  ],
+  "lag_start_ms": 2135,
+  "lag_end_ms": -1353,
+  "first_frame_s": 2.048
+ }
+]

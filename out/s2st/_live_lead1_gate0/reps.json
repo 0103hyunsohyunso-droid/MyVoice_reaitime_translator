@@ -1,0 +1,4250 @@
+[
+ {
+  "id": "T1_000",
+  "rep": 1,
+  "connect_ms": 1133,
+  "gaps": 2,
+  "cuts": {
+   "0.05": [
+    2,
+    0.172
+   ],
+   "0.1": [
+    2,
+    0.248
+   ],
+   "0.15": [
+    1,
+    0.178
+   ],
+   "0.2": [
+    1,
+    0.248
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 18,
+  "text_in": "퇴근길에 마트에 들러서 의류를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the store and bought some clothes.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.772
+  ],
+  "frames": [
+   [
+    3.348,
+    0.24,
+    false,
+    true
+   ],
+   [
+    3.602,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.773,
+    0.24,
+    false,
+    false
+   ],
+   [
+    4.144,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.352,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.602,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.849,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.147,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.348,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.599,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.89,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.097,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.35,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.599,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.886,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.102,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.436,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.597,
+    0.24,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 2438,
+  "lag_end_ms": -278,
+  "first_frame_s": 3.348
+ },
+ {
+  "id": "T1_001",
+  "rep": 1,
+  "connect_ms": 1025,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    2,
+    0.149
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    1,
+    0.184
+   ],
+   "0.2": [
+    1,
+    0.241
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 18,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.616
+  ],
+  "frames": [
+   [
+    3.362,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.619,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.861,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.112,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.363,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.614,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.792,
+    0.24,
+    false,
+    false
+   ],
+   [
+    5.084,
+    0.24,
+    false,
+    false
+   ],
+   [
+    5.292,
+    0.24,
+    false,
+    false
+   ],
+   [
+    5.542,
+    0.24,
+    false,
+    false
+   ],
+   [
+    5.906,
+    0.24,
+    false,
+    true
+   ],
+   [
+    6.114,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.363,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.615,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.906,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.114,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.443,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.612,
+    0.24,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 2429,
+  "lag_end_ms": -131,
+  "first_frame_s": 3.362
+ },
+ {
+  "id": "T1_002",
+  "rep": 1,
+  "connect_ms": 689,
+  "gaps": 2,
+  "cuts": {
+   "0.05": [
+    3,
+    0.311
+   ],
+   "0.1": [
+    2,
+    0.311
+   ],
+   "0.15": [
+    1,
+    0.164
+   ],
+   "0.2": [
+    1,
+    0.231
+   ],
+   "0.3": [
+    1,
+    0.311
+   ]
+  },
+  "n_frames": 17,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   5.664
+  ],
+  "frames": [
+   [
+    5.362,
+    0.24,
+    false,
+    true
+   ],
+   [
+    5.613,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.98,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.206,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.371,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.726,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.906,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.273,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.593,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.61,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.946,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.124,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.427,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.561,
+    0.24,
+    false,
+    false
+   ],
+   [
+    8.914,
+    0.24,
+    false,
+    false
+   ],
+   [
+    9.043,
+    0.24,
+    false,
+    false
+   ],
+   [
+    9.299,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 4522,
+  "lag_end_ms": -86,
+  "first_frame_s": 5.362
+ },
+ {
+  "id": "T1_003",
+  "rep": 1,
+  "connect_ms": 848,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    2,
+    0.156
+   ],
+   "0.1": [
+    1,
+    0.156
+   ],
+   "0.15": [
+    1,
+    0.156
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 20,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up softly outside the window.",
+  "errors": [],
+  "speech_in_s": [
+   1.024,
+   6.144
+  ],
+  "frames": [
+   [
+    5.313,
+    0.24,
+    false,
+    true
+   ],
+   [
+    5.569,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.817,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.11,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.243,
+    0.24,
+    false,
+    false
+   ],
+   [
+    6.493,
+    0.24,
+    false,
+    false
+   ],
+   [
+    6.781,
+    0.24,
+    false,
+    false
+   ],
+   [
+    7.085,
+    0.24,
+    false,
+    true
+   ],
+   [
+    7.389,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.566,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.813,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.101,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.313,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.564,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.814,
+    0.24,
+    true,
+    true
+   ],
+   [
+    9.062,
+    0.24,
+    true,
+    true
+   ],
+   [
+    9.313,
+    0.24,
+    true,
+    true
+   ],
+   [
+    9.566,
+    0.24,
+    true,
+    true
+   ],
+   [
+    9.813,
+    0.24,
+    true,
+    true
+   ],
+   [
+    9.992,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 4505,
+  "lag_end_ms": -615,
+  "first_frame_s": 5.313
+ },
+ {
+  "id": "T1_004",
+  "rep": 1,
+  "connect_ms": 1033,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    2,
+    0.158
+   ],
+   "0.1": [
+    1,
+    0.158
+   ],
+   "0.15": [
+    1,
+    0.158
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 15,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "If you have a spare charger, can I borrow it?",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.904
+  ],
+  "frames": [
+   [
+    4.519,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.776,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.945,
+    0.24,
+    false,
+    false
+   ],
+   [
+    5.235,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.484,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.731,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.028,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.231,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.483,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.737,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.983,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.235,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.557,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.659,
+    0.24,
+    false,
+    false
+   ],
+   [
+    7.91,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 3656,
+  "lag_end_ms": 808,
+  "first_frame_s": 4.519
+ },
+ {
+  "id": "T1_005",
+  "rep": 1,
+  "connect_ms": 731,
+  "gaps": 2,
+  "cuts": {
+   "0.05": [
+    2,
+    0.272
+   ],
+   "0.1": [
+    2,
+    0.272
+   ],
+   "0.15": [
+    1,
+    0.272
+   ],
+   "0.2": [
+    1,
+    0.272
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 18,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In my neighborhood, there's an old bookstore.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.584
+  ],
+  "frames": [
+   [
+    3.311,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.567,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.813,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.107,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.309,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.567,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.809,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.103,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.314,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.743,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.893,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.07,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.425,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.601,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.809,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.133,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.308,
+    0.48,
+    false,
+    true
+   ],
+   [
+    7.662,
+    0.24,
+    true,
+    false
+   ]
+  ],
+  "lag_start_ms": 2425,
+  "lag_end_ms": -103,
+  "first_frame_s": 3.311
+ },
+ {
+  "id": "T1_006",
+  "rep": 1,
+  "connect_ms": 1091,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    2,
+    0.197
+   ],
+   "0.1": [
+    1,
+    0.105
+   ],
+   "0.15": [
+    1,
+    0.197
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 14,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "After the presentation, I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.648
+  ],
+  "frames": [
+   [
+    4.355,
+    0.24,
+    false,
+    true
+   ],
+   [
+    4.608,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.86,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.147,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.362,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.61,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.9,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.11,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.358,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.607,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.857,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.112,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.432,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.605,
+    0.24,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 3492,
+  "lag_end_ms": 900,
+  "first_frame_s": 4.355
+ },
+ {
+  "id": "T1_007",
+  "rep": 1,
+  "connect_ms": 703,
+  "gaps": 0,
+  "cuts": {
+   "0.05": [
+    1,
+    0.055
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 14,
+  "text_in": "따뜻한 차 한 잔 마시면서 쉬고 있어요.",
+  "text_out": "Drinking a warm cup of tea and relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.776
+  ],
+  "frames": [
+   [
+    4.501,
+    0.24,
+    false,
+    true
+   ],
+   [
+    4.665,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.02,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.2,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.395,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.675,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.996,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.272,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.435,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.664,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.915,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.15,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.467,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.636,
+    0.24,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 3637,
+  "lag_end_ms": 917,
+  "first_frame_s": 4.501
+ },
+ {
+  "id": "T1_008",
+  "rep": 1,
+  "connect_ms": 707,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    3,
+    0.235
+   ],
+   "0.1": [
+    1,
+    0.149
+   ],
+   "0.15": [
+    1,
+    0.152
+   ],
+   "0.2": [
+    1,
+    0.235
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 19,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.936
+  ],
+  "frames": [
+   [
+    3.381,
+    0.24,
+    false,
+    true
+   ],
+   [
+    3.636,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.922,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.139,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.386,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.633,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.918,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.134,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.382,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.632,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.93,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.135,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.384,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.636,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.884,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.133,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.456,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.634,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.812,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 2495,
+  "lag_end_ms": -385,
+  "first_frame_s": 3.381
+ },
+ {
+  "id": "T1_009",
+  "rep": 1,
+  "connect_ms": 918,
+  "gaps": 0,
+  "cuts": {
+   "0.05": [
+    1,
+    0.069
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 17,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "You've worked really hard today.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   4.544
+  ],
+  "frames": [
+   [
+    4.43,
+    0.24,
+    false,
+    true
+   ],
+   [
+    4.67,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.947,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.152,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.404,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.652,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.939,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.151,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.403,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.652,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.902,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.155,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.402,
+    0.48,
+    true,
+    false
+   ],
+   [
+    7.578,
+    0.24,
+    false,
+    false
+   ],
+   [
+    7.964,
+    0.24,
+    false,
+    false
+   ],
+   [
+    8.078,
+    0.24,
+    false,
+    false
+   ],
+   [
+    8.329,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 3659,
+  "lag_end_ms": 171,
+  "first_frame_s": 4.43
+ },
+ {
+  "id": "T1_000",
+  "rep": 2,
+  "connect_ms": 807,
+  "gaps": 2,
+  "cuts": {
+   "0.05": [
+    2,
+    0.225
+   ],
+   "0.1": [
+    1,
+    0.172
+   ],
+   "0.15": [
+    2,
+    0.358
+   ],
+   "0.2": [
+    1,
+    0.305
+   ],
+   "0.3": [
+    1,
+    0.305
+   ]
+  },
+  "n_frames": 18,
+  "text_in": "퇴근길에 마트에 들러서 의류를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the mart and bought some clothes.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.772
+  ],
+  "frames": [
+   [
+    3.295,
+    0.24,
+    false,
+    true
+   ],
+   [
+    3.546,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.725,
+    0.24,
+    false,
+    false
+   ],
+   [
+    4.148,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.298,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.547,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.794,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.092,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.295,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.545,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.799,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.106,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.301,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.572,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.96,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.137,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.493,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.669,
+    0.24,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 2408,
+  "lag_end_ms": -308,
+  "first_frame_s": 3.295
+ },
+ {
+  "id": "T1_001",
+  "rep": 2,
+  "connect_ms": 1120,
+  "gaps": 2,
+  "cuts": {
+   "0.05": [
+    3,
+    0.213
+   ],
+   "0.1": [
+    2,
+    0.248
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    1,
+    0.213
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 18,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.616
+  ],
+  "frames": [
+   [
+    3.164,
+    0.24,
+    false,
+    false
+   ],
+   [
+    3.423,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.676,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.919,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.172,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.418,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.668,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.957,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.095,
+    0.24,
+    false,
+    false
+   ],
+   [
+    5.346,
+    0.24,
+    false,
+    false
+   ],
+   [
+    5.596,
+    0.24,
+    false,
+    false
+   ],
+   [
+    5.962,
+    0.24,
+    false,
+    true
+   ],
+   [
+    6.166,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.416,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.672,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.977,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.171,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.492,
+    0.48,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 2487,
+  "lag_end_ms": -73,
+  "first_frame_s": 3.164
+ },
+ {
+  "id": "T1_002",
+  "rep": 2,
+  "connect_ms": 675,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    1,
+    0.217
+   ],
+   "0.1": [
+    1,
+    0.217
+   ],
+   "0.15": [
+    1,
+    0.217
+   ],
+   "0.2": [
+    1,
+    0.217
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 17,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   5.664
+  ],
+  "frames": [
+   [
+    5.57,
+    0.24,
+    false,
+    true
+   ],
+   [
+    6.027,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.12,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.432,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.692,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.873,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.133,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.434,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.569,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.904,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.073,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.322,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.573,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.749,
+    0.24,
+    false,
+    false
+   ],
+   [
+    8.998,
+    0.24,
+    false,
+    false
+   ],
+   [
+    9.248,
+    0.24,
+    false,
+    false
+   ],
+   [
+    9.5,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 4683,
+  "lag_end_ms": 75,
+  "first_frame_s": 5.57
+ },
+ {
+  "id": "T1_003",
+  "rep": 2,
+  "connect_ms": 755,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    1,
+    0.077
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 20,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up outside the window.",
+  "errors": [],
+  "speech_in_s": [
+   1.024,
+   6.144
+  ],
+  "frames": [
+   [
+    5.333,
+    0.24,
+    false,
+    true
+   ],
+   [
+    5.597,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.842,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.13,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.263,
+    0.24,
+    false,
+    false
+   ],
+   [
+    6.518,
+    0.24,
+    false,
+    false
+   ],
+   [
+    7.329,
+    0.24,
+    false,
+    false
+   ],
+   [
+    7.329,
+    0.24,
+    false,
+    true
+   ],
+   [
+    7.576,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.587,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.898,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.421,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.422,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.586,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.849,
+    0.24,
+    true,
+    true
+   ],
+   [
+    9.086,
+    0.24,
+    true,
+    true
+   ],
+   [
+    9.41,
+    0.24,
+    true,
+    true
+   ],
+   [
+    9.588,
+    0.24,
+    false,
+    false
+   ],
+   [
+    9.787,
+    0.24,
+    false,
+    false
+   ],
+   [
+    10.119,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 4526,
+  "lag_end_ms": -594,
+  "first_frame_s": 5.333
+ },
+ {
+  "id": "T1_004",
+  "rep": 2,
+  "connect_ms": 793,
+  "gaps": 4,
+  "cuts": {
+   "0.05": [
+    4,
+    2.11
+   ],
+   "0.1": [
+    4,
+    2.11
+   ],
+   "0.15": [
+    4,
+    2.11
+   ],
+   "0.2": [
+    4,
+    2.11
+   ],
+   "0.3": [
+    4,
+    2.11
+   ]
+  },
+  "n_frames": 5,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger,",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.904
+  ],
+  "frames": [
+   [
+    4.583,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.586,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.334,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.091,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.653,
+    0.24,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 3696,
+  "lag_end_ms": 848,
+  "first_frame_s": 4.583
+ },
+ {
+  "id": "T1_005",
+  "rep": 2,
+  "connect_ms": 703,
+  "gaps": 0,
+  "cuts": {
+   "0.05": [
+    1,
+    0.055
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 18,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "In my neighborhood, there's an old bookstore.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.584
+  ],
+  "frames": [
+   [
+    3.538,
+    0.24,
+    false,
+    true
+   ],
+   [
+    3.799,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.991,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.217,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.53,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.766,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.003,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.224,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.447,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.694,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.946,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.199,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.446,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.693,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.944,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.193,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.373,
+    0.48,
+    false,
+    false
+   ],
+   [
+    7.625,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 2628,
+  "lag_end_ms": 100,
+  "first_frame_s": 3.538
+ },
+ {
+  "id": "T1_006",
+  "rep": 2,
+  "connect_ms": 701,
+  "gaps": 2,
+  "cuts": {
+   "0.05": [
+    2,
+    0.413
+   ],
+   "0.1": [
+    2,
+    0.413
+   ],
+   "0.15": [
+    1,
+    0.413
+   ],
+   "0.2": [
+    1,
+    0.413
+   ],
+   "0.3": [
+    1,
+    0.413
+   ]
+  },
+  "n_frames": 14,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "After the presentation, I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.648
+  ],
+  "frames": [
+   [
+    4.375,
+    0.24,
+    false,
+    true
+   ],
+   [
+    4.622,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.876,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.165,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.374,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.628,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.92,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.123,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.708,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.708,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.873,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.124,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.447,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.63,
+    0.24,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 3535,
+  "lag_end_ms": 943,
+  "first_frame_s": 4.375
+ },
+ {
+  "id": "T1_007",
+  "rep": 2,
+  "connect_ms": 897,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    1,
+    0.532
+   ],
+   "0.1": [
+    1,
+    0.532
+   ],
+   "0.15": [
+    1,
+    0.532
+   ],
+   "0.2": [
+    1,
+    0.532
+   ],
+   "0.3": [
+    1,
+    0.532
+   ]
+  },
+  "n_frames": 19,
+  "text_in": "따뜻한 차 한 잔 마시면서 쉬고 있어요.",
+  "text_out": "A warm cup of tea and I'm relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.776
+  ],
+  "frames": [
+   [
+    3.373,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.624,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.385,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.637,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.651,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.66,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.878,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.16,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.388,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.624,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.879,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.123,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.376,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.621,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.871,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.118,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.448,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.553,
+    0.24,
+    false,
+    false
+   ],
+   [
+    7.8,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 2487,
+  "lag_end_ms": -233,
+  "first_frame_s": 3.373
+ },
+ {
+  "id": "T1_008",
+  "rep": 2,
+  "connect_ms": 623,
+  "gaps": 2,
+  "cuts": {
+   "0.05": [
+    3,
+    0.28
+   ],
+   "0.1": [
+    2,
+    0.28
+   ],
+   "0.15": [
+    1,
+    0.194
+   ],
+   "0.2": [
+    1,
+    0.28
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 15,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "The book you recommended last time was really good.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.936
+  ],
+  "frames": [
+   [
+    4.346,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.599,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.893,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.098,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.35,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.598,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.895,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.117,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.46,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.638,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.848,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.168,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.506,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.689,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.861,
+    0.24,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 3483,
+  "lag_end_ms": 603,
+  "first_frame_s": 4.346
+ },
+ {
+  "id": "T1_009",
+  "rep": 2,
+  "connect_ms": 972,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    2,
+    0.139
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    1,
+    0.238
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 22,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "Today you really worked hard. You did great.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   4.544
+  ],
+  "frames": [
+   [
+    3.353,
+    0.24,
+    false,
+    true
+   ],
+   [
+    3.605,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.906,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.104,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.283,
+    0.24,
+    false,
+    false
+   ],
+   [
+    4.725,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.897,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.112,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.356,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.607,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.945,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.103,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.356,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.604,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.855,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.107,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.431,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.533,
+    0.24,
+    false,
+    false
+   ],
+   [
+    7.783,
+    0.24,
+    false,
+    false
+   ],
+   [
+    8.101,
+    0.24,
+    false,
+    false
+   ],
+   [
+    8.421,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.533,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 2420,
+  "lag_end_ms": -1068,
+  "first_frame_s": 3.353
+ },
+ {
+  "id": "T1_000",
+  "rep": 3,
+  "connect_ms": 681,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    1,
+    0.053
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    1,
+    0.205
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 18,
+  "text_in": "퇴근길에 마트에 들러서 의류를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the supermarket and bought some clothes.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.772
+  ],
+  "frames": [
+   [
+    3.366,
+    0.24,
+    false,
+    true
+   ],
+   [
+    3.579,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.885,
+    0.24,
+    false,
+    false
+   ],
+   [
+    4.238,
+    0.24,
+    false,
+    true
+   ],
+   [
+    4.419,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.593,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.899,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.215,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.394,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.648,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.888,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.138,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.375,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.577,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.832,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.13,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.411,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.643,
+    0.24,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 2503,
+  "lag_end_ms": -213,
+  "first_frame_s": 3.366
+ },
+ {
+  "id": "T1_001",
+  "rep": 3,
+  "connect_ms": 719,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    1,
+    0.265
+   ],
+   "0.1": [
+    1,
+    0.265
+   ],
+   "0.15": [
+    1,
+    0.265
+   ],
+   "0.2": [
+    1,
+    0.265
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 16,
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.616
+  ],
+  "frames": [
+   [
+    3.824,
+    0.24,
+    false,
+    true
+   ],
+   [
+    4.329,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.33,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.565,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.813,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.1,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.241,
+    0.24,
+    false,
+    false
+   ],
+   [
+    5.49,
+    0.24,
+    false,
+    false
+   ],
+   [
+    5.849,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.06,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.312,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.562,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.813,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.108,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.387,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.559,
+    0.24,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 2938,
+  "lag_end_ms": 378,
+  "first_frame_s": 3.824
+ },
+ {
+  "id": "T1_002",
+  "rep": 3,
+  "connect_ms": 828,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    3,
+    0.157
+   ],
+   "0.1": [
+    1,
+    0.103
+   ],
+   "0.15": [
+    1,
+    0.157
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 17,
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   5.664
+  ],
+  "frames": [
+   [
+    5.466,
+    0.24,
+    false,
+    true
+   ],
+   [
+    5.758,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.015,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.218,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.468,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.723,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.009,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.218,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.543,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.715,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.966,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.217,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.471,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.644,
+    0.24,
+    false,
+    false
+   ],
+   [
+    8.894,
+    0.24,
+    false,
+    false
+   ],
+   [
+    9.144,
+    0.24,
+    false,
+    false
+   ],
+   [
+    9.413,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 4626,
+  "lag_end_ms": 18,
+  "first_frame_s": 5.466
+ },
+ {
+  "id": "T1_003",
+  "rep": 3,
+  "connect_ms": 675,
+  "gaps": 0,
+  "cuts": {
+   "0.05": [
+    0,
+    0.0
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 14,
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up softly outside the window.",
+  "errors": [],
+  "speech_in_s": [
+   1.024,
+   6.144
+  ],
+  "frames": [
+   [
+    6.951,
+    0.24,
+    false,
+    true
+   ],
+   [
+    6.951,
+    0.72,
+    false,
+    false
+   ],
+   [
+    6.952,
+    0.24,
+    false,
+    false
+   ],
+   [
+    6.952,
+    0.24,
+    false,
+    false
+   ],
+   [
+    6.952,
+    0.24,
+    false,
+    false
+   ],
+   [
+    7.603,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.097,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.477,
+    0.24,
+    true,
+    true
+   ],
+   [
+    8.838,
+    0.24,
+    true,
+    true
+   ],
+   [
+    9.093,
+    0.24,
+    true,
+    true
+   ],
+   [
+    9.417,
+    0.24,
+    true,
+    true
+   ],
+   [
+    9.712,
+    0.24,
+    true,
+    true
+   ],
+   [
+    9.916,
+    0.24,
+    true,
+    true
+   ],
+   [
+    10.157,
+    0.24,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 6051,
+  "lag_end_ms": 931,
+  "first_frame_s": 6.951
+ },
+ {
+  "id": "T1_004",
+  "rep": 3,
+  "connect_ms": 699,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    3,
+    0.226
+   ],
+   "0.1": [
+    1,
+    0.139
+   ],
+   "0.15": [
+    1,
+    0.226
+   ],
+   "0.2": [
+    1,
+    0.226
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 18,
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.904
+  ],
+  "frames": [
+   [
+    3.632,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.93,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.136,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.384,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.633,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.882,
+    0.24,
+    true,
+    false
+   ],
+   [
+    5.103,
+    0.24,
+    false,
+    false
+   ],
+   [
+    5.382,
+    0.24,
+    false,
+    true
+   ],
+   [
+    5.635,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.931,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.134,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.385,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.635,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.882,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.133,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.458,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.561,
+    0.24,
+    false,
+    false
+   ],
+   [
+    7.914,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 2676,
+  "lag_end_ms": -172,
+  "first_frame_s": 3.632
+ },
+ {
+  "id": "T1_005",
+  "rep": 3,
+  "connect_ms": 989,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    2,
+    0.109
+   ],
+   "0.1": [
+    1,
+    0.103
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 14,
+  "text_in": "우리 동네에는 오래된 서점이 하나 있어요.",
+  "text_out": "There's an old bookstore in my neighborhood.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.584
+  ],
+  "frames": [
+   [
+    4.413,
+    0.24,
+    false,
+    true
+   ],
+   [
+    4.67,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.951,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.162,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.417,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.666,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.956,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.167,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.412,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.662,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.913,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.162,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.415,
+    0.48,
+    true,
+    false
+   ],
+   [
+    7.595,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 3550,
+  "lag_end_ms": 1022,
+  "first_frame_s": 4.413
+ },
+ {
+  "id": "T1_006",
+  "rep": 3,
+  "connect_ms": 685,
+  "gaps": 2,
+  "cuts": {
+   "0.05": [
+    3,
+    0.269
+   ],
+   "0.1": [
+    2,
+    0.269
+   ],
+   "0.15": [
+    1,
+    0.178
+   ],
+   "0.2": [
+    1,
+    0.269
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 18,
+  "text_in": "발표가 끝나고 질문을 세 개 받았어요.",
+  "text_out": "The presentation ended, and I received three questions.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.648
+  ],
+  "frames": [
+   [
+    3.392,
+    0.24,
+    false,
+    true
+   ],
+   [
+    3.637,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.93,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.143,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.389,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.641,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.936,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.139,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.393,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.639,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.926,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.136,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.386,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.69,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.914,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.261,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.469,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.635,
+    0.24,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 2482,
+  "lag_end_ms": -110,
+  "first_frame_s": 3.392
+ },
+ {
+  "id": "T1_007",
+  "rep": 3,
+  "connect_ms": 985,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    2,
+    0.2
+   ],
+   "0.1": [
+    1,
+    0.109
+   ],
+   "0.15": [
+    1,
+    0.2
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 15,
+  "text_in": "따뜻한 차 한 잔 마시면서 쉬고 있어요.",
+  "text_out": "Drinking a warm cup of tea and relaxing.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.776
+  ],
+  "frames": [
+   [
+    4.151,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.403,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.651,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.943,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.154,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.402,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.655,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.94,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.149,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.399,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.649,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.907,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.15,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.471,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.579,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 3474,
+  "lag_end_ms": 754,
+  "first_frame_s": 4.151
+ },
+ {
+  "id": "T1_008",
+  "rep": 3,
+  "connect_ms": 800,
+  "gaps": 1,
+  "cuts": {
+   "0.05": [
+    0,
+    0.0
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 19,
+  "text_in": "지난번에 추천해 준 책이 정말 재밌었어.",
+  "text_out": "Last time the book you recommended was really good.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   3.936
+  ],
+  "frames": [
+   [
+    3.381,
+    0.24,
+    false,
+    false
+   ],
+   [
+    3.876,
+    0.24,
+    true,
+    true
+   ],
+   [
+    3.939,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.162,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.387,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.727,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.906,
+    0.24,
+    false,
+    false
+   ],
+   [
+    5.259,
+    0.24,
+    false,
+    true
+   ],
+   [
+    5.435,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.641,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.951,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.305,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.484,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.745,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.922,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.182,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.476,
+    0.48,
+    true,
+    true
+   ],
+   [
+    7.716,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.946,
+    0.24,
+    true,
+    true
+   ]
+  ],
+  "lag_start_ms": 2634,
+  "lag_end_ms": -246,
+  "first_frame_s": 3.381
+ },
+ {
+  "id": "T1_009",
+  "rep": 3,
+  "connect_ms": 610,
+  "gaps": 0,
+  "cuts": {
+   "0.05": [
+    1,
+    0.084
+   ],
+   "0.1": [
+    0,
+    0.0
+   ],
+   "0.15": [
+    0,
+    0.0
+   ],
+   "0.2": [
+    0,
+    0.0
+   ],
+   "0.3": [
+    0,
+    0.0
+   ]
+  },
+  "n_frames": 18,
+  "text_in": "오늘 하루도 정말 고생 많았 많아 많으셨습니다.",
+  "text_out": "You've worked really hard today.",
+  "errors": [],
+  "speech_in_s": [
+   1.056,
+   4.544
+  ],
+  "frames": [
+   [
+    4.129,
+    0.24,
+    false,
+    true
+   ],
+   [
+    4.333,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.584,
+    0.24,
+    true,
+    true
+   ],
+   [
+    4.832,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.119,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.331,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.581,
+    0.24,
+    true,
+    true
+   ],
+   [
+    5.834,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.133,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.333,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.582,
+    0.24,
+    true,
+    true
+   ],
+   [
+    6.83,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.081,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.331,
+    0.24,
+    true,
+    true
+   ],
+   [
+    7.509,
+    0.24,
+    false,
+    false
+   ],
+   [
+    7.759,
+    0.24,
+    false,
+    false
+   ],
+   [
+    8.011,
+    0.24,
+    false,
+    false
+   ],
+   [
+    8.26,
+    0.24,
+    false,
+    false
+   ]
+  ],
+  "lag_start_ms": 3405,
+  "lag_end_ms": -83,
+  "first_frame_s": 4.129
+ }
+]

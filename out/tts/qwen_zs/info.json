@@ -1,0 +1,8 @@
+{
+ "ref_wav": "/workspace/myvoice/out/refs/qwen_zs_ref_en.wav",
+ "ref_seconds": 12.0,
+ "x_vector_only": false,
+ "model": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+ "language": "English",
+ "rtf_median": 0.7678767366559003
+}

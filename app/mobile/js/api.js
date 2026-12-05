@@ -56,6 +56,10 @@ const real = {
     return call("/api/enroll/build", { method: "POST", body: fd });
   },
 
+  // 쓸수록 닮아 가는 목소리 (서버 pipeline/voice_learn.py): 모은 양·학습 상태 / 모은 목소리 지우기
+  learnStatus: (profile) => call("/api/voice/learn?profile=" + encodeURIComponent(profile)),
+  learnDelete: (profile) => call("/api/voice/learn?profile=" + encodeURIComponent(profile), { method: "DELETE" }),
+
   // 실시간 통역 WebSocket.  보내기: 16 kHz Int16 PCM(바이너리) / 설정 JSON
   // 받기: vad · processing · meta · (WAV 청크들) · done · result · error · empty
   connectLive(h) {
@@ -79,6 +83,47 @@ const real = {
       close: () => ws.close(),
     };
   },
+
+  // 동시통역 WebSocket (/ws/live, 서버 app/live.py): 말하는 도중에 내 목소리 영어가 함께 나온다.
+  // 보내기: 16 kHz Int16 PCM(바이너리) / {"type":"stop"}
+  // 받기: ready{sr} · ko · en · error (텍스트) / 내 목소리 영어 Int16 PCM 조각 (바이너리, ready 의 sr)
+  // ready 는 서버가 Gemini 연결 + 목소리 변환 준비를 마쳐야 풀린다 (보통 1~2초).
+  connectSim(h) {
+    // 고른 목소리(state.profile)로 변환하도록 이름을 같이 보낸다 (서버: 전용 학습 모델 또는 등록 녹음으로 흉내)
+    // learn=1: '쓸수록 닮아 가기'를 켰고, 지금 목소리가 내가 녹음한 프로필일 때만 (남의 프로필에 내 목소리가 섞이지 않게)
+    const p = new URLSearchParams();
+    if (state.profile) p.set("profile", state.profile);
+    if (learnOn()) p.set("learn", "1");
+    const q = p.toString() ? "?" + p : "";
+    const ws = new WebSocket(serverBase().replace(/^http/, "ws") + "/ws/live" + q);
+    ws.binaryType = "arraybuffer";
+    let ok = false;
+    const ready = new Promise((res, rej) => {
+      const fail = (msg) => { if (!ok) { ok = true; rej(new Error(msg)); } };
+      setTimeout(() => fail("동시통역 서버가 응답하지 않아요"), 20000);
+      ws.onerror = () => fail("동시통역 서버에 연결하지 못했어요");
+      ws.onclose = () => { fail("동시통역 서버에 연결하지 못했어요"); h.onClose?.(); };
+      ws.onmessage = (e) => {
+        if (typeof e.data !== "string") return h.onPcm(e.data);
+        let m;
+        try { m = JSON.parse(e.data); } catch { return; }
+        if (m.type === "ready" && !ok) { ok = true; res(m); }
+        else if (m.type === "error" && !ok) fail(m.message);
+        h.onMessage(m);
+      };
+    });
+    const open = () => ws.readyState === 1;
+    return {
+      ready,
+      send: (buf) => open() && ws.send(buf),
+      config: () => {},                                   // 동시통역은 설정 없음 (기존 통로와 모양만 맞춤)
+      stop: () => open() && ws.send(JSON.stringify({ type: "stop" })),
+      close: () => ws.close(),
+    };
+  },
 };
 
 export const api = () => (state.demo ? demo : real);
+
+// 모으기가 실제로 켜지는지: 스위치 + 지금 쓰는 목소리가 내가 녹음한 것
+export const learnOn = () => !!(state.learn && state.profile && state.profile === state.voice);

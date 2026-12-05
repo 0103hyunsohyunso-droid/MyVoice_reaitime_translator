@@ -1,0 +1,821 @@
+{
+ "gem_kore_b1/T1_000": {
+  "ref": "On your way home from work, stop by the grocery store and buy some milk.",
+  "orig_text": "On your way home from work, stop by the grocery store and buy some milk.",
+  "orig_first": 0.04,
+  "orig_end": 4.92,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      2.28,
+      2.3,
+      "",
+      "딸깍"
+     ]
+    ],
+    "first_delay": 0.0,
+    "end_delay": 0.0,
+    "max_delay": 0.0,
+    "text": "On your way home from work, stop by the grocery store and buy some milk.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b1/T1_001": {
+  "ref": "This problem was easier to solve than I thought.",
+  "orig_text": "This problem is easier to solve than I thought.",
+  "orig_first": 0.22,
+  "orig_end": 4.74,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      0.74,
+      1.12,
+      "Pro-",
+      "헛시작 (다음 말에 흡수됨)"
+     ]
+    ],
+    "first_delay": 1.02,
+    "end_delay": 0.52,
+    "max_delay": 1.02,
+    "text": "This problem is easier to solve than I thought.",
+    "wer": 0.111
+   }
+  },
+  "orig_wer": 0.111
+ },
+ "gem_kore_b1/T1_002": {
+  "ref": "Next week, I have an appointment on Tuesday afternoon.",
+  "orig_text": "Next week, I have an appointment on Tuesday afternoon.",
+  "orig_first": 2.32,
+  "orig_end": 6.08,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      2.32,
+      2.58,
+      "Next.",
+      "헛시작 (다음 말에 흡수됨)"
+     ]
+    ],
+    "first_delay": 1.0,
+    "end_delay": 0.37,
+    "max_delay": 0.68,
+    "text": "Next week, I have an appointment on Tuesday afternoon.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b1/T1_003": {
+  "ref": "Outside the window, snow is piling up softly.",
+  "orig_text": "Outside the window, snow is piling up softly.",
+  "orig_first": 2.06,
+  "orig_end": 5.68,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      2.06,
+      2.26,
+      "Out.",
+      "헛시작 (out → outside)"
+     ]
+    ],
+    "first_delay": 1.18,
+    "end_delay": 0.78,
+    "max_delay": 0.78,
+    "text": "Inside the window, snow is piling up softly.",
+    "wer": 0.125
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b1/T1_004": {
+  "ref": "By the way, if you have a spare charger, can I borrow it?",
+  "orig_text": "By the way, if you have a spare charger, can I borrow it?",
+  "orig_first": 0.02,
+  "orig_end": 4.42,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.26,
+      1.32,
+      "",
+      "딸깍"
+     ]
+    ],
+    "first_delay": 0.0,
+    "end_delay": 0.0,
+    "max_delay": 0.0,
+    "text": "By the way, if you have a spare charger, can I borrow it?",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b1/T1_005": {
+  "ref": "In my neighborhood, there's an old bookstore.",
+  "orig_text": "In my neighborhood, there's an old bookstore.",
+  "orig_first": 0.04,
+  "orig_end": 3.58,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": 0.0,
+    "max_delay": 0.0,
+    "text": "In my neighborhood, there's an old bookstore.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b1/T1_006": {
+  "ref": "After the presentation, I received three questions.",
+  "orig_text": "After the presentation, I received three questions.",
+  "orig_first": 1.64,
+  "orig_end": 5.0,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": -0.0,
+    "end_delay": 0.44,
+    "max_delay": 0.44,
+    "text": "After the presentation, I received three questions.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b1/T1_007": {
+  "ref": "While sipping a warm cup of tea, I'm relaxing.",
+  "orig_text": "While sipping a warm cup of tea, I'm relaxing.",
+  "orig_first": 1.78,
+  "orig_end": 5.54,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": 0.62,
+    "max_delay": 0.62,
+    "text": "While sipping a warm cup of tea, I'm relaxing.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b1/T1_008": {
+  "ref": "Last time, the book you recommended was really good.",
+  "orig_text": "Last time, the book you recommended was really good.",
+  "orig_first": 0.1,
+  "orig_end": 4.1,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 1.1,
+    "end_delay": 1.07,
+    "max_delay": 1.1,
+    "text": "Last time, the book you recommended was really good.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b1/T1_009": {
+  "ref": "Today was a really tough day for you.",
+  "orig_text": "Today was a really tough day for you.",
+  "orig_first": 0.04,
+  "orig_end": 5.74,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": 0.0,
+    "max_delay": 0.94,
+    "text": "Today was a really tough day for you.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b2/T1_000": {
+  "ref": "On your way home from work, stop by the grocery store and bought some milk.",
+  "orig_text": "On your way home from work, stop by the grocery store and bought some milk.",
+  "orig_first": 0.04,
+  "orig_end": 4.8,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": 0.5,
+    "max_delay": 0.5,
+    "text": "On your way home from work, stop by the grocery store and bought some milk.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b2/T1_001": {
+  "ref": "This problem was easier to solve than I thought.",
+  "orig_text": "This problem was easier to solve than I thought.",
+  "orig_first": 0.08,
+  "orig_end": 4.44,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.26,
+      1.46,
+      "Um,",
+      "군소리/헛것"
+     ]
+    ],
+    "first_delay": 1.12,
+    "end_delay": 0.4,
+    "max_delay": 1.12,
+    "text": "This problem was easier to solve than I thought.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b2/T1_002": {
+  "ref": "Next week, on Tuesday afternoon, I have an appointment.",
+  "orig_text": "Next week on Tuesday afternoon, I have an appointment.",
+  "orig_first": 1.9,
+  "orig_end": 5.42,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.9,
+      2.26,
+      "Next.",
+      "헛시작 (다음 말에 흡수됨)"
+     ]
+    ],
+    "first_delay": 1.22,
+    "end_delay": 0.72,
+    "max_delay": 0.72,
+    "text": "Next week on Tuesday afternoon, I have an appointment.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b2/T1_003": {
+  "ref": "Snow is piling up softly outside the window.",
+  "orig_text": "Snow is piling up softly outside the window.",
+  "orig_first": 3.62,
+  "orig_end": 6.64,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": -0.0,
+    "max_delay": 0.0,
+    "text": "Snow is piling up softly outside the window.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b2/T1_004": {
+  "ref": "By the way, if you have a spare charger, can you lend it to me?",
+  "orig_text": "By the way, if you have a spare charger, can you lend it to me?",
+  "orig_first": 0.02,
+  "orig_end": 4.64,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.26,
+      1.6,
+      "a",
+      "군소리/헛것"
+     ]
+    ],
+    "first_delay": 0.0,
+    "end_delay": 0.0,
+    "max_delay": 0.0,
+    "text": "By the way, if you have a spare charger, can you lend it to me?",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b2/T1_005": {
+  "ref": "In our neighborhood, there's an old bookstore I like.",
+  "orig_text": "In our neighborhood, there's an old bookstore I like.",
+  "orig_first": 0.08,
+  "orig_end": 3.72,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": 0.0,
+    "max_delay": 0.0,
+    "text": "In our neighborhood, there's an old bookstore I like.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b2/T1_006": {
+  "ref": "After the presentation, I received three questions.",
+  "orig_text": "After the presentation, I received three questions.",
+  "orig_first": 2.12,
+  "orig_end": 5.52,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": -0.0,
+    "max_delay": 0.0,
+    "text": "After the presentation, I received three questions.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b2/T1_007": {
+  "ref": "While sipping a warm cup of tea, I'm relaxing.",
+  "orig_text": "While sipping a warm cup of tea, I'm relaxing.",
+  "orig_first": 1.78,
+  "orig_end": 5.34,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": 0.0,
+    "max_delay": 0.0,
+    "text": "While sipping a warm cup of tea, I'm relaxing.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b2/T1_008": {
+  "ref": "Last time the book you recommended was really good.",
+  "orig_text": "Last time, the book you recommended was really good.",
+  "orig_first": 0.08,
+  "orig_end": 3.92,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.26,
+      1.46,
+      "I'm...",
+      "앞말 되풀이 (time)"
+     ]
+    ],
+    "first_delay": 0.0,
+    "end_delay": 0.72,
+    "max_delay": 0.72,
+    "text": "Last time, the book you recommended was really good.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_b2/T1_009": {
+  "ref": "Today you've worked really hard today.",
+  "orig_text": "Today? You've worked really hard today.",
+  "orig_first": 0.08,
+  "orig_end": 4.36,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 1.04,
+    "end_delay": 0.0,
+    "max_delay": 1.04,
+    "text": "Today? You've worked really hard today.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysA/T1_000": {
+  "ref": "On your way home from work, stop by the mart and bought some milk.",
+  "orig_text": "On your way home from work, stopped by the mart and bought some milk.",
+  "orig_first": 0.08,
+  "orig_end": 4.06,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.24,
+      1.5,
+      "Boom.",
+      "앞말 되풀이 (home)"
+     ]
+    ],
+    "first_delay": 0.0,
+    "end_delay": 0.72,
+    "max_delay": 0.72,
+    "text": "On your way home from work, stopped by the mart and bought some milk.",
+    "wer": 0.071
+   }
+  },
+  "orig_wer": 0.071
+ },
+ "gem_kore_sysA/T1_001": {
+  "ref": "This problem was easier to solve than I thought.",
+  "orig_text": "This problem was easier to solve than I thought.",
+  "orig_first": 0.1,
+  "orig_end": 4.46,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 1.0,
+    "end_delay": 0.46,
+    "max_delay": 1.14,
+    "text": "this problem was easier to solve than I thought.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysA/T1_002": {
+  "ref": "Next week, I have an appointment on Tuesday afternoon.",
+  "orig_text": "Next week, there is an appointment on Tuesday afternoon.",
+  "orig_first": 2.04,
+  "orig_end": 6.16,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": 0.54,
+    "max_delay": 0.54,
+    "text": "Next week, there is an appointment on Tuesday afternoon.",
+    "wer": 0.222
+   }
+  },
+  "orig_wer": 0.222
+ },
+ "gem_kore_sysA/T1_003": {
+  "ref": "Snow is piling up softly outside the window.",
+  "orig_text": "Snow is piling up softly outside the window.",
+  "orig_first": 2.64,
+  "orig_end": 6.12,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": -0.0,
+    "max_delay": 0.0,
+    "text": "Snow is piling up softly outside the window.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysA/T1_004": {
+  "ref": "By the way, if you have a spare charger, can I borrow it?",
+  "orig_text": "By the way, if you have a spare charger, can I borrow it?",
+  "orig_first": 0.08,
+  "orig_end": 4.28,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.26,
+      1.32,
+      "",
+      "딸깍"
+     ]
+    ],
+    "first_delay": 0.0,
+    "end_delay": 0.0,
+    "max_delay": 0.0,
+    "text": "By the way, if you have a spare charger, can I borrow it?",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysA/T1_005": {
+  "ref": "In our neighborhood, there's an old bookstore I like.",
+  "orig_text": "In our neighborhood, there's an old bookstore I like.",
+  "orig_first": 0.06,
+  "orig_end": 3.72,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.26,
+      1.62,
+      "Hood.",
+      "헛시작 (다음 말에 흡수됨)"
+     ]
+    ],
+    "first_delay": 0.0,
+    "end_delay": 0.58,
+    "max_delay": 0.58,
+    "text": "In our neighborhood, there's an old bookstore I like.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysA/T1_006": {
+  "ref": "After the presentation, I received three questions.",
+  "orig_text": "For after the presentation, I received three questions.",
+  "orig_first": 1.58,
+  "orig_end": 4.7,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": 0.0,
+    "max_delay": 0.0,
+    "text": "For after the presentation, I received three questions.",
+    "wer": 0.143
+   }
+  },
+  "orig_wer": 0.143
+ },
+ "gem_kore_sysA/T1_007": {
+  "ref": "A warm cup of tea while I'm relaxing.",
+  "orig_text": "A warm cup of tea while I'm relaxing.",
+  "orig_first": 0.06,
+  "orig_end": 3.68,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.26,
+      1.38,
+      "",
+      "딸깍"
+     ]
+    ],
+    "first_delay": 0.0,
+    "end_delay": 0.56,
+    "max_delay": 0.56,
+    "text": "A warm cup of tea while I'm relaxing.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysA/T1_008": {
+  "ref": "Last time the book you recommended was really good.",
+  "orig_text": "Last time, the book you recommended was really good.",
+  "orig_first": 0.08,
+  "orig_end": 4.0,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.24,
+      1.38,
+      "",
+      "딸깍"
+     ]
+    ],
+    "first_delay": 1.08,
+    "end_delay": 1.1,
+    "max_delay": 1.1,
+    "text": "Last time, the book you recommended was really good.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysA/T1_009": {
+  "ref": "Today was really tough, you worked so hard.",
+  "orig_text": "Today was really tough. You worked so hard.",
+  "orig_first": 0.02,
+  "orig_end": 5.08,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.26,
+      1.36,
+      "",
+      "딸깍"
+     ]
+    ],
+    "first_delay": 0.0,
+    "end_delay": 0.72,
+    "max_delay": 0.72,
+    "text": "Today was really tough. You worked so hard.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysB/T1_000": {
+  "ref": "On your way home from work, stop by the grocery store and bought some milk.",
+  "orig_text": "On your way home from work, stopped by the grocery store and bought some milk.",
+  "orig_first": 0.06,
+  "orig_end": 4.84,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": 0.0,
+    "max_delay": 0.0,
+    "text": "On your way home from work, stopped by the grocery store and bought some milk.",
+    "wer": 0.067
+   }
+  },
+  "orig_wer": 0.067
+ },
+ "gem_kore_sysB/T1_001": {
+  "ref": "This problem was easier to solve than I thought.",
+  "orig_text": "This problem, it was easier to solve than I thought.",
+  "orig_first": 0.06,
+  "orig_end": 4.48,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 1.1,
+    "end_delay": 0.54,
+    "max_delay": 1.18,
+    "text": "This problem, it was easier to solve than I thought.",
+    "wer": 0.111
+   }
+  },
+  "orig_wer": 0.111
+ },
+ "gem_kore_sysB/T1_002": {
+  "ref": "Next week, I have an appointment on Tuesday afternoon.",
+  "orig_text": "Next week, I have an appointment on Tuesday afternoon.",
+  "orig_first": 2.28,
+  "orig_end": 6.38,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": -0.0,
+    "end_delay": -0.0,
+    "max_delay": 0.0,
+    "text": "Next week, I have an appointment on Tuesday afternoon.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysB/T1_003": {
+  "ref": "Snow is piling up softly outside the window.",
+  "orig_text": "Snow is piling up softly outside the window.",
+  "orig_first": 2.92,
+  "orig_end": 6.06,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": -0.0,
+    "max_delay": 0.0,
+    "text": "Snow is piling up softly outside the window.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysB/T1_004": {
+  "ref": "By the way, if you have a spare charger, can you lend it to me?",
+  "orig_text": "By the way, if you have a spare charger, can you lend it to me?",
+  "orig_first": 0.1,
+  "orig_end": 4.4,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.24,
+      1.72,
+      "Bay",
+      "앞말 되풀이 (way)"
+     ],
+     [
+      1.78,
+      1.94,
+      "If",
+      "헛시작 (다음 말에 흡수됨)"
+     ]
+    ],
+    "first_delay": 1.1,
+    "end_delay": 0.72,
+    "max_delay": 1.1,
+    "text": "By the way, if you have a spare charger, can you lend it to me?",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysB/T1_005": {
+  "ref": "In my neighborhood, there's an old bookstore I like.",
+  "orig_text": "In my neighborhood, there's an old bookstore I like.",
+  "orig_first": 0.08,
+  "orig_end": 3.86,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.24,
+      1.62,
+      "Brotherhood.",
+      "헛시작 (다음 말에 흡수됨)"
+     ]
+    ],
+    "first_delay": 0.0,
+    "end_delay": 0.68,
+    "max_delay": 0.68,
+    "text": "In my neighborhood, there's an old bookstore I like.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysB/T1_006": {
+  "ref": "After the presentation, I received three questions.",
+  "orig_text": "After the presentation, I received three questions.",
+  "orig_first": 1.58,
+  "orig_end": 4.68,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": -0.0,
+    "max_delay": 0.0,
+    "text": "After the presentation, I received three questions.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysB/T1_007": {
+  "ref": "A warm cup of tea while I relax.",
+  "orig_text": "A warm cup of tea while I relax.",
+  "orig_first": 0.12,
+  "orig_end": 4.16,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.26,
+      1.46,
+      "Term.",
+      "헛시작 (다음 말에 흡수됨)"
+     ]
+    ],
+    "first_delay": 0.0,
+    "end_delay": 0.72,
+    "max_delay": 0.72,
+    "text": "A warm cup of tea while I relax.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysB/T1_008": {
+  "ref": "Last time, the book you recommended was really good.",
+  "orig_text": "Last time, the book you recommended was really good.",
+  "orig_first": 0.08,
+  "orig_end": 3.82,
+  "runs": {
+   "0.4": {
+    "dropped": [
+     [
+      1.26,
+      1.3,
+      "",
+      "딸깍"
+     ]
+    ],
+    "first_delay": 1.06,
+    "end_delay": 0.56,
+    "max_delay": 1.06,
+    "text": "Last time, the book you recommended was really good.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ },
+ "gem_kore_sysB/T1_009": {
+  "ref": "You've worked really hard today, everyone.",
+  "orig_text": "You've worked really hard today, everyone.",
+  "orig_first": 1.82,
+  "orig_end": 4.7,
+  "runs": {
+   "0.4": {
+    "dropped": [],
+    "first_delay": 0.0,
+    "end_delay": 0.66,
+    "max_delay": 0.66,
+    "text": "You've worked really hard today, everyone.",
+    "wer": 0.0
+   }
+  },
+  "orig_wer": 0.0
+ }
+}

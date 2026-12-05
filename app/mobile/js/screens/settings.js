@@ -1,7 +1,7 @@
 // 설정: 계정, 목소리(고르기·다시 녹음), 통역 옵션, 효과음, 서버 주소·데모 모드
 // 로그인 전에도 열 수 있다 (설치형 앱은 로그인 전에 서버 주소부터 넣어야 하므로)
 import { state, update } from "../store.js";
-import { serverBase } from "../api.js";
+import { api, learnOn, serverBase } from "../api.js";
 import { signOut } from "../account.js";
 import { EMO, EMOS, emoName } from "../emo.js";
 import { sfx } from "../sfx.js";
@@ -58,6 +58,13 @@ export function render(view, ctx) {
         <p class="hint">${state.voice
           ? `다시 녹음하면 내 프로필(<b>${esc(state.voice)}</b>)에 녹음이 더해지고 목소리를 새로 만들어요. 다른 사람의 프로필은 바뀌지 않아요.`
           : "아직 내가 녹음한 목소리가 없어요. 녹음하면 내 이름으로 새 프로필이 만들어져요."}</p>
+        ${state.voice ? `${toggle("learn", "쓸수록 내 목소리 닮아 가기",
+          "동시통역 중 내가 말한 소리에서 깨끗한 부분만 서버에 모아, 1분·3분·10분이 모일 때마다 자동으로 다시 학습해요. 더 닮았을 때만 바꿔요.",
+          state.learn)}
+        <div class="card learn-card" ${state.learn ? "" : "hidden"}>
+          <div id="learn-status" class="hint tight">불러오는 중…</div>
+          <button class="btn sm ghost" data-act="learn-del">모은 목소리 지우기</button>
+        </div>` : ""}
       </section>` : ""}
 
       <section class="group">
@@ -134,6 +141,68 @@ export function render(view, ctx) {
     ctx.go("record");
   });
 
+  // 쓸수록 닮아 가기: 켤 때 한 번 더 확인 (목소리는 생체 정보라 서버에 쌓이는 걸 알고 켜야 함)
+  const learnBox = q("#learn");
+  const loadLearn = async () => {
+    const el = q("#learn-status");
+    if (!el || !state.voice) return;
+    try {
+      el.innerHTML = learnText(await api().learnStatus(state.voice));
+    } catch (e) {
+      el.textContent = "상태를 불러오지 못했어요: " + e.message;
+    }
+  };
+  if (learnBox) {
+    if (state.learn) loadLearn();
+    learnBox.onchange = (e) => {
+      if (!e.target.checked) {
+        update({ learn: false });
+        q(".learn-card").hidden = true;
+        return toast("이제 모으지 않아요. 모은 목소리는 지우기 전까지 남아 있어요");
+      }
+      e.target.checked = false;
+      const s = sheet(`
+        <h3 class="sheet-title">내 목소리를 모아도 될까요?</h3>
+        <p class="sheet-sub">동시통역 중 <b>${esc(state.voice)}</b> 목소리로 말할 때, 내 말소리 중 깨끗한 부분만 서버(profiles 폴더)에 저장해서 이 목소리를 더 닮게 학습해요.</p>
+        <p class="sheet-sub">· 스피커로 나온 영어가 마이크에 섞이는지 재서, 섞이면 영어가 나오는 동안은 저장하지 않아요. 이어폰을 끼면 더 많이 모여요.<br>
+          · 주변이 시끄럽거나 다른 사람 목소리 같으면 버려요.<br>
+          · 최대 10분까지만 모으고, 언제든 끄고 지울 수 있어요.</p>
+        <button class="btn green block" data-act="yes">동의하고 켜기</button>
+        <button class="btn ghost block" data-act="no">취소</button>`);
+      s.el.addEventListener("click", (ev) => {
+        const act = ev.target.closest("[data-act]")?.dataset.act;
+        if (!act) return;
+        s.close();
+        if (act !== "yes") return;
+        update({ learn: true });
+        learnBox.checked = true;
+        q(".learn-card").hidden = false;
+        loadLearn();
+        if (!learnOn()) toast("지금은 다른 사람 목소리를 쓰고 있어요. 내 목소리로 바꾸면 모이기 시작해요");
+      });
+    };
+  }
+  q('[data-act="learn-del"]')?.addEventListener("click", () => {
+    const s = sheet(`
+      <h3 class="sheet-title">모은 목소리를 지울까요?</h3>
+      <p class="sheet-sub">동시통역 중 모은 내 목소리와 그걸로 학습한 모델을 서버에서 지워요. 되돌릴 수 없어요. 목소리 만들기 때 녹음한 소리는 그대로 남아요.</p>
+      <button class="btn red block" data-act="yes">지우기</button>
+      <button class="btn ghost block" data-act="no">취소</button>`);
+    s.el.addEventListener("click", async (ev) => {
+      const act = ev.target.closest("[data-act]")?.dataset.act;
+      if (!act) return;
+      s.close();
+      if (act !== "yes") return;
+      try {
+        await api().learnDelete(state.voice);
+        toast("모은 목소리를 지웠어요", "ok");
+        loadLearn();
+      } catch (e) {
+        toast("지우지 못했어요: " + e.message, "error");
+      }
+    });
+  });
+
   for (const k of ["transfer", "stream", "evaluate"]) {
     q("#" + k).onchange = (e) => update({ [k]: e.target.checked });
   }
@@ -174,4 +243,22 @@ export function render(view, ctx) {
     await ctx.setDemo(e.target.checked);
     conn();
   };
+}
+
+// 모은 양·학습 상태를 한두 줄로 (서버 voice_learn.status)
+const mmss = (s) => `${Math.floor(s / 60)}분 ${String(Math.round(s % 60)).padStart(2, "0")}초`;
+function learnText(st) {
+  const got = `모은 목소리 <b>${mmss(st.seconds)}</b> (${st.clips}개)`;
+  const next = st.next_s ? ` · 다음 학습은 ${mmss(st.next_s)}가 모이면` : ` · 최대 ${mmss(st.max_s)}까지 다 모았어요`;
+  const last = st.last || {};
+  const sc = last.scores ? Object.values(last.scores) : [];
+  const say = {
+    idle: st.seconds ? "모으는 중이에요." : "아직 모은 목소리가 없어요. 내 목소리로 동시통역을 쓰면 모여요.",
+    training: "모은 목소리로 학습 중이에요 (보통 2~4분).",
+    trained: `학습한 모델로 바꿨어요. 닮은 정도 ${sc[0]} → <b>${last.scores?.[last.chosen]}</b> (모은 내 목소리와 비교, 높을수록 닮음).`,
+    kept: `새로 학습한 모델이 덜 닮아서 '${last.chosen}' 설정을 써요 (닮은 정도 ${last.scores?.[last.chosen]}).`,
+    failed: "학습에 실패했어요. 다음 단계에서 다시 시도해요.",
+    stopped: "학습이 중간에 멈췄어요. 다음 단계에서 다시 시도해요.",
+  }[st.status] || "";
+  return `${got}${next}<br>${say}`;
 }
