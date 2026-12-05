@@ -14,8 +14,11 @@
   누구의 목소리로?  연결 주소 ?profile=<목소리 이름> (앱이 고른 목소리. 없으면 MYVOICE_LIVE_PROFILE, 기본 이현서_ft)
     · 그 목소리 전용으로 학습한 Seed-VC 가 있으면 그것 (지금은 이현서_ft → MYVOICE_VC_RUN)
     · '쓸수록 닮아 가기'로 학습해서 더 나았던 설정이 있으면 그것 (profiles/<이름>/voice.json, pipeline.vc_train)
+      voice.json 에 "tune" 이 있으면 참조 조절값(pipeline.ref_tune)으로 참조를 바꿔 씀
     · 없으면 기본 Seed-VC(학습 없이 흉내, zero-shot) + 그 사람의 평온 등록 녹음(profiles/<이름>/clips)으로 만든 참조
       (12-04 측정: 이현서 앱 녹음으로 흉내 31.1% vs 전용 학습 78.0% — 새 사용자 품질은 아직 낮음)
+      + '목소리 만들기' 직후 등록 녹음으로 참조 조절해 둔 값이 있으면 그것 (profiles/<이름>/tune_enroll.pt,
+        vc_train --mode enroll, 약 1~2분 뒤부터). 조절값은 참조 음성이 그대로일 때만 씀 (녹음을 다시 하면 다시 조절)
       → 앱에서 녹음하고 '목소리 만들기'를 한 사람은 누구나 바로 자기 목소리로 동시통역
   MYVOICE_VC_RUN          이현서_ft 전용 파인튜닝 폴더 (기본 /workspace/seed-vc/runs/myvoice_1000)
   MYVOICE_VC_REF          이현서_ft 참조 녹음 (기본 data/corpus/hyunseo/wavs/C3_001.wav — 오프라인 B 와 같음)
@@ -92,24 +95,29 @@ def _profile_ref(name: str) -> str:
     return str(out)
 
 
-def _voice(profile: str) -> tuple[str, str, str, str]:
-    """목소리 이름 → (가중치, 설정, 참조 음성, 방식)."""
+def _voice(profile: str) -> tuple[str, str, str, str, str | None]:
+    """목소리 이름 → (가중치, 설정, 참조 음성, 방식, 참조 조절 파일 또는 None)."""
     if profile in FT_PROFILES:
         sv = Path(os.getenv("SEEDVC_DIR", "/workspace/seed-vc"))
         run = Path(os.getenv("MYVOICE_VC_RUN", str(sv / "runs" / "myvoice_1000")))
         ref = os.getenv("MYVOICE_VC_REF", str(config.ROOT / "data" / "corpus" / "hyunseo" / "wavs" / "C3_001.wav"))
-        return str(run / "ft_model.pth"), str(next(run.glob("*.yml"))), ref, "전용 학습"
+        return str(run / "ft_model.pth"), str(next(run.glob("*.yml"))), ref, "전용 학습", None
     ck, cfg = _seedvc_base()
     from pipeline import profile as prof
     vj = prof.profile_dir(profile) / "voice.json"
     if vj.exists():                       # 모은 목소리로 학습·비교해서 고른 설정
         try:
             v = json.loads(vj.read_text(encoding="utf-8"))
-            if Path(v["ref"]).exists() and (not v.get("ckpt") or Path(v["ckpt"]).exists()):
-                return v.get("ckpt") or ck, v.get("cfg") or cfg, v["ref"], v.get("kind", "내 목소리로 학습")
+            ref = v["ref"]
+            tune = v.get("tune") if v.get("tune") and Path(v["tune"]).exists() else None
+            if Path(ref).exists() and (not v.get("ckpt") or Path(v["ckpt"]).exists()):
+                return v.get("ckpt") or ck, v.get("cfg") or cfg, ref, v.get("kind", "내 목소리로 학습"), tune
         except Exception as e:
             print(f"[live] '{profile}' voice.json 무시: {e!r}", flush=True)
-    return ck, cfg, _profile_ref(profile), "학습 없이 흉내"
+    te = prof.profile_dir(profile) / "tune_enroll.pt"     # pipeline.vc_train TUNE_ENROLL
+    if te.exists():
+        return ck, cfg, _profile_ref(profile), "등록 녹음으로 참조 조절", str(te)
+    return ck, cfg, _profile_ref(profile), "학습 없이 흉내", None
 
 
 def forget(profile: str) -> None:
@@ -154,11 +162,15 @@ def new_vc(profile: str | None = None):
                  max_prompt_length=float(os.getenv("MYVOICE_VC_PROMPT", str(REF_MAX_S))),
                  extra_time=float(os.getenv("MYVOICE_VC_CTX", "2.0")),
                  out_gain=float(os.getenv("MYVOICE_VC_GAIN", "0.7")))
-    ck, cfg, ref, kind = _voice(profile)
+    ck, cfg, ref, kind, tune = _voice(profile)
     with _load_lock, _gpu_lock:
         vc = StreamVC(ck, cfg, ref, params=p, models=_get_models(ck, cfg))
         _models[ck] = (vc.model, vc.semantic_fn, vc.vocoder, vc.campplus, vc.to_mel, vc.mel_args)
         _models.move_to_end(ck)
+        if tune:                          # 참조 조절값 (실패하면 조절 전 참조 그대로)
+            from pipeline import ref_tune
+            if not ref_tune.load(vc, tune, ref):
+                kind = "학습 없이 흉내" if ck == _seedvc_base()[0] else "내 목소리로 학습"
     return vc, kind
 
 

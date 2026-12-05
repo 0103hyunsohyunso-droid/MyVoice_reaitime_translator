@@ -254,9 +254,9 @@ function learnText(st) {
   const sc = last.scores ? Object.values(last.scores) : [];
   const say = {
     idle: st.seconds ? "모으는 중이에요." : "아직 모은 목소리가 없어요. 내 목소리로 동시통역을 쓰면 모여요.",
-    training: "모은 목소리로 학습 중이에요 (보통 2~4분).",
-    trained: `학습한 모델로 바꿨어요. 닮은 정도 ${sc[0]} → <b>${last.scores?.[last.chosen]}</b> (모은 내 목소리와 비교, 높을수록 닮음).`,
-    kept: `새로 학습한 모델이 덜 닮아서 '${last.chosen}' 설정을 써요 (닮은 정도 ${last.scores?.[last.chosen]}).`,
+    training: "모은 목소리로 학습 중이에요 (보통 3~5분).",
+    trained: `더 닮은 '${last.chosen}' 설정으로 바꿨어요. 닮은 정도 ${sc[0]} → <b>${last.scores?.[last.chosen]}</b> (모은 내 목소리와 비교, 높을수록 닮음).`,
+    kept: `새로 만든 설정들이 덜 닮아서 지금 설정을 그대로 써요 (닮은 정도 ${last.scores?.[last.chosen]}).`,
     failed: "학습에 실패했어요. 다음 단계에서 다시 시도해요.",
     stopped: "학습이 중간에 멈췄어요. 다음 단계에서 다시 시도해요.",
   }[st.status] || "";

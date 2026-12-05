@@ -77,6 +77,7 @@ def main():
     ap.add_argument("--gain", type=float, default=1.0, help="출력 크기 배율 (1이 아니면 보코더 클리핑 해제)")
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--tag", default="", help="출력 폴더 이름 끝에 붙일 말 (예: base = 기본 가중치 시험)")
+    ap.add_argument("--tune", default=None, help="참조 조절값 파일 (pipeline.ref_tune.save 로 만든 .pt). 참조 음성이 같아야 함")
     a = ap.parse_args()
 
     root = config.ROOT / "out" / "s2st"
@@ -106,6 +107,10 @@ def main():
                      extra_time_ce=ce, out_gain=a.gain)
         vc = StreamVC(a.ckpt, a.cfg, ref, params=p, models=models)
         models = (vc.model, vc.semantic_fn, vc.vocoder, vc.campplus, vc.to_mel, vc.mel_args)
+        if a.tune:
+            from pipeline import ref_tune
+            if not ref_tune.load(vc, a.tune, ref):
+                raise SystemExit(f"참조 조절값을 못 썼어요: {a.tune}")
         warm, sr_w = sf.read(src / f"{ids[0]}.wav", dtype="float32")
         run_one(vc, warm[: sr_w * 2], sr_w)                   # GPU 데우기 (첫 계산은 느림)
 

@@ -119,6 +119,12 @@ async def enroll_build(name: str = Form(...)):
         async with gpu_lock:
             meta = await asyncio.to_thread(prof.build, name)
         engine().reload(prof.profile_dir(name).name)
+        try:                                         # 실시간 번역 목소리: 등록 녹음으로 참조 조절 (백그라운드, GPU 있을 때)
+            import torch
+            if torch.cuda.is_available():
+                voice_learn.start_enroll_tune(name)
+        except Exception as e:
+            print(f"[enroll] 참조 조절 시작 실패: {e!r}", flush=True)
         return {"ok": True, "name": prof.profile_dir(name).name, **meta}
     except Exception as e:
         return JSONResponse({"error": str(e)}, 400)

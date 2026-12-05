@@ -432,17 +432,38 @@ def _maybe_train(name: str, st: dict) -> None:
         return
     pr = _train_procs.get(name)
     if pr is not None and pr.poll() is None:
-        return                                            # 이미 학습 중
-    log = config.ROOT / "logs" / f"vc_train_{_paths(name)[0].name}.log"
-    log.parent.mkdir(exist_ok=True)
-    env = dict(os.environ, PYTHONPATH=str(config.ROOT))
-    _train_procs[name] = subprocess.Popen(
-        [sys.executable, "-m", "pipeline.vc_train", "--profile", name],
-        cwd=str(config.ROOT), env=env, stdout=open(log, "a"), stderr=subprocess.STDOUT)
+        return                                            # 이미 학습 중 (또는 등록 녹음 참조 조절 중 → 다음 녹음 때 다시 확인)
+    log = _spawn(name)
     st["status"] = "training"
     st["training_on_s"] = st["seconds"]
     _write(name, st)
     print(f"[learn] '{name}' 모은 목소리 {st['seconds']:.0f}초 → 백그라운드 학습 시작 (기록: {log.name})", flush=True)
+
+
+def _spawn(name: str, *extra: str) -> Path:
+    """python -m pipeline.vc_train 을 백그라운드로 (한 사람당 한 번에 하나: _train_procs)."""
+    log = config.ROOT / "logs" / f"vc_train_{_paths(name)[0].name}.log"
+    log.parent.mkdir(exist_ok=True)
+    env = dict(os.environ, PYTHONPATH=str(config.ROOT))
+    _train_procs[name] = subprocess.Popen(
+        [sys.executable, "-m", "pipeline.vc_train", "--profile", name, *extra],
+        cwd=str(config.ROOT), env=env, stdout=open(log, "a"), stderr=subprocess.STDOUT)
+    return log
+
+
+def start_enroll_tune(name: str) -> bool:
+    """'목소리 만들기' 직후: 등록 녹음만으로 참조 조절 (vc_train --mode enroll, 4090 에서 약 1~2분).
+    모은 목소리로 학습한 설정(voice.json)이 있으면 앱은 그쪽을 쓰지만, 그걸 지우면 이 값으로 돌아온다.
+    끄기: MYVOICE_ENROLL_TUNE=0. 이미 그 사람 학습이 돌고 있으면 건너뜀."""
+    if os.getenv("MYVOICE_ENROLL_TUNE", "1") == "0":
+        return False
+    pr = _train_procs.get(name)
+    if pr is not None and pr.poll() is None:
+        print(f"[learn] '{name}' 학습 중이라 등록 녹음 참조 조절은 건너뜀", flush=True)
+        return False
+    log = _spawn(name, "--mode", "enroll")
+    print(f"[learn] '{name}' 등록 녹음으로 참조 조절 시작 (기록: {log.name})", flush=True)
+    return True
 
 
 # ---------- 3) 상태·지우기 ----------
@@ -454,6 +475,7 @@ def status(name: str) -> dict:
     m = _next_milestone(st)
     return {"seconds": st.get("seconds", 0.0), "clips": st.get("clips", 0), "status": st.get("status", "idle"),
             "next_s": m, "trained_s": st.get("trained_s", 0.0), "last": st.get("last"), "updated": st.get("updated"),
+            "enroll_tune": st.get("enroll_tune"),
             "max_s": MAX_TOTAL_S}
 
 
