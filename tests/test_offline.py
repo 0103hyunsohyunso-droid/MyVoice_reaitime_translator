@@ -162,3 +162,31 @@ def test_text_prep_and_rate():
     # XTTS가 이 화자 목소리로 느리게(3.6음절/초) 말하면 speed를 올려 보정
     assert tts.speed_for(4.6, {"speech_rate": 3.6}) > 1.2
     assert P.count_syllables("I will make time", "en") == 4
+
+
+def test_enroll_loudness_restored_for_baseline(tmp_path):
+    """등록 녹음은 −18 dBFS 로 키워 저장하지만 감정 기준선 음량은 원래 크기로 (12-05: 안 그러면
+    새 사용자의 평소 말이 기준선보다 약 15 dB 작게 잡혀 '슬픔'으로 읽힘)."""
+    from app import server as S
+    from fastapi.testclient import TestClient
+    from pipeline import profile, voice_learn
+    config.PROFILE_DIR = tmp_path
+    txt = "가" * 20
+    t = np.arange(int(SR * 4.0)) / SR                       # 앱 마이크처럼 작게 녹음된 평온한 목소리 (말·쉼 반복)
+    quiet = (voice(150, 4.0, amp=0.02) * (np.sin(2 * np.pi * 0.5 * t) > -0.3)).astype(np.float32)
+    b = io.BytesIO(); sf.write(b, quiet, SR, format="WAV")
+    r = TestClient(S.app).post("/api/enroll/clip", data={"name": "크기", "emotion": "neutral"},
+                               files={"file": ("a.wav", b.getvalue(), "audio/wav")})
+    assert r.status_code == 200, r.text
+    clip = profile.profile_dir("크기") / "clips" / "neutral_0.wav"
+    assert profile.clip_gain_db(clip) > 10                  # 크게 키워 저장했고, 키운 양을 적어 둠
+    base = profile.prosody_stats([clip], txt)
+    live = P.extract(quiet, text=txt)                       # 실시간: 같은 크기로 평소처럼 말함
+    d = P.delta(live, base)
+    assert abs(d["energy_db"]) < 1.0
+    assert emotion.top(emotion.from_prosody(d))[0] == "neutral"
+    clip.with_suffix(".json").unlink()                      # 기록이 없으면(예전 방식) 크게 어긋남
+    assert P.delta(live, profile.prosody_stats([clip], txt))["energy_db"] < -10
+    # 크기를 안 바꾼 녹음(make_profile 등)은 기록 없이 그대로
+    p2 = profile.save_clip("크기", "happy", quiet, SR)
+    assert profile.clip_gain_db(p2) == 0.0 and not p2.with_suffix(".json").exists()

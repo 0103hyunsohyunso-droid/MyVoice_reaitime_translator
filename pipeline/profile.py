@@ -75,13 +75,50 @@ def list_profiles() -> list[dict]:
     return out
 
 
-def save_clip(name: str, emotion: str, y: np.ndarray, sr: int) -> Path:
+def save_clip(name: str, emotion: str, y: np.ndarray, sr: int, gain_db: float | None = None) -> Path:
+    """gain_db: 저장 전에 소리를 키운 양(dB). 옆에 <감정>_<n>.json 으로 적어 두고, 운율 기준선은 원래 크기로 계산한다."""
     d = profile_dir(name) / "clips"
     d.mkdir(parents=True, exist_ok=True)
     n = len(list(d.glob(f"{emotion}_*.wav")))
     p = d / f"{emotion}_{n}.wav"
     sf.write(p, y, sr)
+    side = p.with_suffix(".json")
+    if gain_db:
+        side.write_text(json.dumps({"gain_db": round(float(gain_db), 2)}))
+    elif side.exists():
+        side.unlink()
     return p
+
+
+def clip_gain_db(path) -> float:
+    """등록 녹음을 저장할 때 키운 양(dB). 기록이 없으면 0 (크기를 바꾸지 않은 녹음)."""
+    side = Path(path).with_suffix(".json")
+    try:
+        return float(json.loads(side.read_text()).get("gain_db", 0.0)) if side.exists() else 0.0
+    except (ValueError, OSError):
+        return 0.0
+
+
+def prosody_stats(paths: list, text: str = "") -> dict:
+    """등록 녹음들의 운율 평균 (감정 판단 기준선).
+    음량은 '키우기 전 원래 크기'로 되돌린다: 등록 녹음은 저장할 때 말소리 −18 dBFS 로 키우지만
+    (server.enroll_clip → voice_learn.normalize) 실시간 음성은 마이크 크기 그대로 들어오기 때문.
+    안 되돌리면 평소처럼 말해도 기준선보다 약 15 dB 작게 잡혀 '작고 힘없음 = 슬픔'으로 읽힌다
+    (2026-12-05 이현서 앱 마이크 녹음 20개: 평온 5개 중 4개 → 1개)."""
+    import librosa
+    from . import voice_learn
+    ys = [librosa.load(p, sr=config.SAMPLE_RATE)[0] for p in paths]
+    pros = [P.extract(y, text=text) for y in ys]
+    gains = [clip_gain_db(p) for p in paths]
+    for p, y, g in zip(paths, ys, gains):
+        if not g and abs(voice_learn.quality(y)["speech_db"] - voice_learn.TARGET_DB) < 0.5:
+            print(f"[profile] 주의: {Path(p).name} 는 크기를 맞춰 저장됐는데 원래 크기 기록이 없어요 "
+                  f"→ 감정 판단 기준 음량이 틀릴 수 있어요. 다시 녹음하면 고쳐져요.", flush=True)
+    st = {k: float(np.mean([getattr(p, k) or 0 for p in pros]))
+          for k in ("f0_mean_st", "f0_std_st", "f0_range_st", "f0_mean_hz",
+                    "energy_db", "energy_std_db", "speech_rate")}
+    st["energy_db"] -= float(np.mean(gains))
+    return st
 
 
 def build(name: str, with_en_baseline: bool = True, neutral_refs: list[str] | None = None) -> dict:
@@ -114,13 +151,8 @@ def build(name: str, with_en_baseline: bool = True, neutral_refs: list[str] | No
         np.save(d / f"gpt_latent_{emo}.npy", gpt)
         if use_refs or not neutral_refs:  # 고음질 참조가 있으면 음색은 그것만 사용
             spk_all.append(spk)
-        # 운율 통계: 대본 텍스트를 알기 때문에 말 속도까지 계산 가능
-        ys = [librosa.load(p, sr=config.SAMPLE_RATE)[0] for p in paths]
-        txt = ENROLL_SCRIPT.get(emo, {}).get("text", "")
-        pros = [P.extract(y, text=txt) for y in ys]
-        stats[emo] = {k: float(np.mean([getattr(p, k) or 0 for p in pros]))
-                      for k in ("f0_mean_st", "f0_std_st", "f0_range_st", "f0_mean_hz",
-                                "energy_db", "energy_std_db", "speech_rate")}
+        # 운율 통계: 대본 텍스트를 알기 때문에 말 속도까지 계산 가능 (음량은 키우기 전 원래 크기로)
+        stats[emo] = prosody_stats(paths, ENROLL_SCRIPT.get(emo, {}).get("text", ""))
     spk = np.mean(spk_all, axis=0)
     np.save(d / "speaker_embedding.npy", spk)
 

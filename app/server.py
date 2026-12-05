@@ -107,8 +107,10 @@ async def enroll_clip(name: str = Form(...), emotion: str = Form(...), file: Upl
     bad = voice_learn.enroll_problem(y, sr)          # 너무 작거나 시끄러우면 다시 녹음 (누가 어디서 녹음하든 같은 기준)
     if bad:
         return JSONResponse({"error": bad, "quality": voice_learn.quality(y, sr)}, 400)
+    raw_db = voice_learn.quality(y, sr)["speech_db"]
     y = voice_learn.normalize(y, sr)                 # 휴대폰마다 다른 녹음 크기를 맞춤 (작은 녹음은 흉내·학습이 무너짐)
-    p = prof.save_clip(name, emotion, y, sr)
+    gain_db = voice_learn.quality(y, sr)["speech_db"] - raw_db
+    p = prof.save_clip(name, emotion, y, sr, gain_db=gain_db)  # 키운 양을 적어 둠 → 감정 기준선은 원래 크기로
     pr = P.extract(y, sr, text=prof.ENROLL_SCRIPT[emotion]["text"])
     return {"saved": p.name, "seconds": round(len(y) / sr, 1), "prosody": pr.to_dict()}
 
