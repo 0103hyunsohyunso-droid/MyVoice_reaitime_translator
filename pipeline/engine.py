@@ -18,6 +18,9 @@ from . import config, emotion, metrics, stt, translate, tts
 from . import prosody as P
 from .profile import Profile
 
+CTX_N = 4             # 감정 판단에 같이 넘기는 바로 앞의 말 개수
+CTX_GAP_S = 180.0     # 이보다 오래 말이 없으면 새 대화로 보고 문맥을 비움
+
 
 class _Lap:
     def __init__(self):
@@ -36,6 +39,17 @@ class _Lap:
 class Engine:
     def __init__(self):
         self._profiles: dict[str, Profile] = {}
+        self._ctx: dict[str, list[tuple[float, str]]] = {}   # 목소리 이름 → [(시각, 한국어 문장)] 최근 대화
+
+    def context(self, name: str) -> list[str]:
+        now = time.time()
+        h = [(t, x) for t, x in self._ctx.get(name, []) if now - t < CTX_GAP_S]   # 오래된 말은 문맥에서 뺌
+        self._ctx[name] = h
+        return [x for _, x in h]
+
+    def remember(self, name: str, text: str) -> None:
+        self._ctx.setdefault(name, []).append((time.time(), text))
+        self._ctx[name] = self._ctx[name][-CTX_N:]
 
     def warmup(self):
         """서버 시작 때 한 번: 모델 로드 + 첫 호출 때만 느린 부분(JIT 컴파일 등)을 미리 실행."""
@@ -97,12 +111,18 @@ class Engine:
         if not text:
             return None
         pros = P.extract(y, text=text)
-        d = P.delta(pros, prof.baseline)
+        # 기본(시험용) 목소리의 기준선은 그 목소리 주인 것 → 말하는 사람과 비교하면 음높이·크기 차이가 감정으로 읽힘.
+        # 그래서 운율 변화는 0(평소)으로 두고 감정은 목소리 모델 + 문장·문맥으로만 판단한다.
+        d = P.delta(pros, pros.to_dict() if getattr(prof, "preset", False) else prof.baseline)
         ac_scores = emotion.classify(y, d)
         lap("prosody_ms")
-        tr = translate.translate(text, emotion=emotion.top(ac_scores)[0])
+        ctx = self.context(prof.name)
+        tr = translate.translate(text, emotion=emotion.top(ac_scores)[0], context=ctx)
         lap("translate_ms")
-        scores = emotion.fuse(ac_scores, tr["text_emotion"])
+        self.remember(prof.name, text)
+        # 감정: 문장·문맥 점수(LLM, 없으면 감정 단어)에 큰 비중 (emotion.fuse 설명 참고)
+        txt_scores = tr.get("text_scores") or emotion.text_cues(text, ctx)
+        scores = emotion.fuse(ac_scores, tr["text_emotion"], text_scores=txt_scores)
         if emotion_override in config.EMOTIONS:
             scores = {k: 1.0 if k == emotion_override else 0.0 for k in config.EMOTIONS}
         emo, conf = emotion.top(scores)
@@ -111,6 +131,8 @@ class Engine:
             "translator": translate.last_engine,
             "emotion": emo, "confidence": round(conf, 3), "scores": scores,
             "acoustic_scores": ac_scores, "text_emotion": tr["text_emotion"],
+            "text_scores": txt_scores, "text_weight": emotion.text_weight(txt_scores) if txt_scores else 0.0,
+            "context_n": len(ctx),
             "prosody": pros.to_dict(), "delta": d,
         }
 

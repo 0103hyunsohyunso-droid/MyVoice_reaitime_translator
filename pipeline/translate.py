@@ -1,7 +1,11 @@
-"""번역 (LLM API). 감정 정보를 함께 넘겨 '말투까지' 번역하게 한다.
+"""번역 (LLM API). LLM 이 '문장 뜻 + 앞서 한 말'로 감정을 먼저 판단하고, 그 말투로 번역한다.
 
-반환: {"translation": str, "text_emotion": str}
-  text_emotion 은 LLM이 문장 내용에서 읽은 감정 → emotion.fuse()에서 음성 감정과 합친다.
+반환: {"translation": str, "text_emotion": str, "text_scores": {감정: 확률} 또는 None}
+  text_scores 는 LLM이 '문장 뜻 + 앞서 한 말(context)'에서 읽은 감정 점수 → emotion.fuse()에서 음성 감정과 합친다.
+  (2026-12-05 사용자 요청: 감정은 목소리보다 문장·문맥에 훨씬 더 무게를 둔다. 같은 호출이라 지연은 그대로)
+  목소리 감정 힌트는 프롬프트에 넣지 않는다 (12-05 사용자 요청). 예전에는 "목소리가 ○○하게 들림"을 같이 넣고
+  '문장 판단 때는 무시하라'고 했지만, 같은 문장에 힌트만 바꾸면 35개 중 5개에서 문장 판단이 힌트를 따라갔다
+  → 약한 목소리 판단(이 사람은 평온을 슬픔으로 읽음)이 문장 점수에 한 번 더 섞임.
 """
 from __future__ import annotations
 
@@ -14,37 +18,59 @@ from . import config
 LANG_NAME = {"ko": "Korean", "en": "English", "ja": "Japanese", "zh": "Chinese",
              "es": "Spanish", "fr": "French", "de": "German"}
 
-PROMPT = """You are a real-time speech interpreter. Translate the speaker's {src} utterance into natural, spoken {tgt}.
-Rules:
+PROMPT = """You are a real-time speech interpreter for a {src} speaker.
+First, judge the speaker's emotion from the MEANING of the utterance in the context of what they said just before.
+  Use the context: a plain sentence can be sad or angry because of what came before
+  (e.g. "it's fine" right after "my dog died" is sad).
+  Give probabilities over {emotions} that sum to 1. Use "neutral" only when the words and context carry no emotion.
+Then translate the utterance into natural, spoken {tgt}, in the tone of the emotion you judged:
 - Keep it conversational, as the speaker would actually say it out loud. Keep length similar.
-- Preserve the speaker's emotional tone. Acoustic analysis says the speaker sounds: {emotion}.
-  Reflect it with word choice and punctuation (e.g. "!" for excitement, laughter like "haha" if present).
+- Reflect the tone with word choice and punctuation (e.g. "!" for excitement, laughter like "haha" if present).
 - Keep names as-is; romanize Korean names as one word without hyphens (e.g. Hyunseo, Juhong).
 - Do NOT use ellipses ("...") or filler; write it so it flows when read aloud.
-- Also judge the emotion conveyed by the TEXT alone: one of {emotions}.
-Return JSON only: {{"translation": "...", "text_emotion": "..."}}
-
+Return JSON only, emotion first: {{"text_scores": {{{score_keys}}}, "translation": "..."}}
+{context}
 Utterance: {text}"""
 
 _client = None
 
 
-def _prompt(text, emotion, src, tgt):
+def _prompt(text, emotion=None, src=config.SRC_LANG, tgt=config.TGT_LANG, context=None):
+    """emotion(목소리 감정)은 받기만 하고 프롬프트에 넣지 않는다 (위 설명). 예전 호출과 맞추려고 인자만 남김."""
+    ctx = ""
+    if context:
+        ctx = "\nWhat the same speaker said just before (oldest first):\n" + "\n".join(f"- {c}" for c in context) + "\n"
     return PROMPT.format(src=LANG_NAME.get(src, src), tgt=LANG_NAME.get(tgt, tgt),
-                         emotion=emotion, emotions=", ".join(config.EMOTIONS), text=text)
+                         emotions=", ".join(config.EMOTIONS), score_keys=", ".join(f'"{k}": 0.0' for k in config.EMOTIONS),
+                         context=ctx, text=text)
+
+
+def _scores(d) -> dict | None:
+    """LLM 이 준 감정 점수 → 4개 감정 확률 (합 1). 이상하면 None."""
+    if not isinstance(d, dict):
+        return None
+    try:
+        s = {k: max(0.0, float(d.get(k, 0.0))) for k in config.EMOTIONS}
+    except (TypeError, ValueError):
+        return None
+    t = sum(s.values())
+    return {k: round(v / t, 3) for k, v in s.items()} if t > 0 else None
 
 
 def _parse(raw: str, text: str) -> dict:
     raw = raw.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
     try:
         d = json.loads(raw)
-        return {"translation": str(d.get("translation", "")).strip(),
-                "text_emotion": str(d.get("text_emotion", "")).strip().lower() or None}
+        sc = _scores(d.get("text_scores"))
+        lab = str(d.get("text_emotion", "")).strip().lower() or (max(sc, key=sc.get) if sc else None)
+        return {"translation": str(d.get("translation", "")).strip(), "text_emotion": lab, "text_scores": sc}
     except Exception:
-        return {"translation": raw or text, "text_emotion": None}
+        return {"translation": raw or text, "text_emotion": None, "text_scores": None}
 
 
-GEMINI_FALLBACKS = ["gemini-flash-lite-latest", "gemini-flash-latest"]
+# 12-05: 'gemini-flash-lite-latest' 같은 별명은 v1beta 에만 있다 (v1 로 부르면 404 → 늘 로컬 번역 → 문장 감정이 빠짐).
+# 그래서 v1beta 로 부르고, 별명이 사라져도 되게 이름이 정해진 모델을 뒤에 둔다.
+GEMINI_FALLBACKS = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"]
 _good_model = None
 _good = None         # (모델, 설정 번호) — 마지막으로 성공한 조합
 _pool = None
@@ -98,9 +124,9 @@ def _gemini(prompt: str) -> str:
     if _client is None:
         http_ms = max(10000, config.GEMINI_TIMEOUT_MS)
         try:  # 자동 재시도 끄기 (재시도가 지연의 주범)
-            opts = types.HttpOptions(timeout=http_ms, retry_options=types.HttpRetryOptions(attempts=1))
+            opts = types.HttpOptions(timeout=http_ms, api_version="v1beta", retry_options=types.HttpRetryOptions(attempts=1))
         except Exception:
-            opts = types.HttpOptions(timeout=http_ms)
+            opts = types.HttpOptions(timeout=http_ms, api_version="v1beta")
         _client = genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=opts)
         _pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="gemini")
     cfgs = _gemini_configs(types)
@@ -146,18 +172,21 @@ def _openai(prompt: str) -> str:
 
 
 def translate(text: str, emotion: str = "neutral",
-              src: str = config.SRC_LANG, tgt: str = config.TGT_LANG) -> dict:
-    """1순위 Gemini(감정까지 반영) → 3초 안에 답이 없으면 GPU 로컬 번역.
-    Gemini가 실패하면 GEMINI_COOLDOWN_S 동안은 기다리지 않고 바로 로컬로 간다."""
+              src: str = config.SRC_LANG, tgt: str = config.TGT_LANG, context: list[str] | None = None) -> dict:
+    """1순위 Gemini(문장·문맥으로 감정 판단 + 그 말투로 번역) → 3초 안에 답이 없으면 GPU 로컬 번역.
+    Gemini가 실패하면 GEMINI_COOLDOWN_S 동안은 기다리지 않고 바로 로컬로 간다.
+    context = 같은 사람이 바로 앞에 한 말들 (오래된 것부터). 감정 판단에만 쓴다.
+    emotion(목소리 감정)은 더는 Gemini 에 넘기지 않는다 (모듈 설명 참고). 예전 호출과 맞추려고 인자만 남김."""
     global _gemini_down_until, last_engine
+    none = {"text_emotion": None, "text_scores": None}
     if not text.strip():
-        return {"translation": "", "text_emotion": None}
+        return {"translation": "", **none}
     if config.TRANSLATOR == "echo":  # 테스트용: 번역 없이 그대로
-        return {"translation": text, "text_emotion": None}
+        return {"translation": text, **none}
     if config.TRANSLATOR == "local":
         last_engine = "local"
-        return {"translation": _local_translate(text), "text_emotion": None}
-    p = _prompt(text, emotion, src, tgt)
+        return {"translation": _local_translate(text), **none}
+    p = _prompt(text, emotion, src, tgt, context)
     if config.TRANSLATOR == "openai":
         last_engine = "openai"
         return _parse(_openai(p), text)
@@ -170,4 +199,4 @@ def translate(text: str, emotion: str = "neutral",
             print("[translate] Gemini 실패 → 로컬 번역 사용:", str(e)[:200])
             _gemini_down_until = time.time() + config.GEMINI_COOLDOWN_S
     last_engine = "local"
-    return {"translation": _local_translate(text), "text_emotion": None}
+    return {"translation": _local_translate(text), **none}

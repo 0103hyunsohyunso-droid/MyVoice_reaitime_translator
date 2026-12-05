@@ -164,6 +164,29 @@ def test_text_prep_and_rate():
     assert P.count_syllables("I will make time", "en") == 4
 
 
+def test_text_context_emotion_weighting():
+    """문장이 감정을 분명히 말하면 문장을 더 믿고(최대 80%), 밋밋하면 거의 반반 (12-05)."""
+    from pipeline import translate
+    ac_angry = {"neutral": .05, "happy": .03, "sad": .02, "angry": .9}     # 아주 확실히 화난 목소리
+    ac_bit_angry = {"neutral": .2, "happy": .1, "sad": .1, "angry": .6}   # 조금 화난 듯한 목소리
+    sad_text = {"neutral": .05, "happy": 0, "sad": .9, "angry": .05}
+    plain_text = {"neutral": .9, "happy": .03, "sad": .03, "angry": .04}
+    assert emotion.top(emotion.fuse(ac_angry, text_scores=sad_text))[0] == "sad"          # 감정 문장이 이김
+    assert emotion.top(emotion.fuse(ac_angry, text_scores=plain_text))[0] == "angry"      # 아주 확실한 목소리는 밋밋한 문장을 이김
+    assert emotion.top(emotion.fuse(ac_bit_angry, text_scores=plain_text))[0] == "neutral"  # 애매한 목소리는 못 이김
+    assert emotion.text_weight(sad_text) > 0.7 > 0.5 > emotion.text_weight(plain_text) > 0.4
+    assert emotion.fuse(ac_angry) == ac_angry                                          # 문장 정보 없음
+    # 감정 단어 대비책
+    assert emotion.top(emotion.text_cues("결국 떨어졌어"))[0] == "sad"
+    assert emotion.text_cues("회의는 세 시에 시작해요") is None
+    # LLM 응답 읽기 + 문맥이 프롬프트에 들어감
+    r = translate._parse('{"translation": "It\'s fine.", "text_scores": {"neutral": 1, "sad": 3}}', "괜찮아")
+    assert r["text_emotion"] == "sad" and abs(sum(r["text_scores"].values()) - 1) < 1e-6
+    assert translate._parse("not json", "x")["text_scores"] is None
+    pr = translate._prompt("괜찮아", "neutral", "ko", "en", context=["강아지가 죽었어"])
+    assert "강아지가 죽었어" in pr and "괜찮아" in pr
+
+
 def test_enroll_loudness_restored_for_baseline(tmp_path):
     """등록 녹음은 −18 dBFS 로 키워 저장하지만 감정 기준선 음량은 원래 크기로 (12-05: 안 그러면
     새 사용자의 평소 말이 기준선보다 약 15 dB 작게 잡혀 '슬픔'으로 읽힘)."""
@@ -190,3 +213,16 @@ def test_enroll_loudness_restored_for_baseline(tmp_path):
     # 크기를 안 바꾼 녹음(make_profile 등)은 기록 없이 그대로
     p2 = profile.save_clip("크기", "happy", quiet, SR)
     assert profile.clip_gain_db(p2) == 0.0 and not p2.with_suffix(".json").exists()
+
+
+def test_translate_prompt_has_no_voice_hint():
+    """Gemini 는 목소리 감정 힌트 없이 문장·문맥만 보고 감정을 먼저 판단한다 (12-05: 힌트가 문장 판단에 섞였음)."""
+    from pipeline import translate
+    pa = translate._prompt("회의는 세 시예요", "angry", "ko", "en", context=["또 늦었어?"])
+    ps = translate._prompt("회의는 세 시예요", "sad", "ko", "en", context=["또 늦었어?"])
+    assert pa == ps                                          # 목소리 감정이 바뀌어도 Gemini 가 받는 글은 똑같음
+    assert "Acoustic" not in pa and "sounds:" not in pa
+    assert pa.index('"text_scores"') < pa.index('"translation"')   # 감정 판단을 먼저 쓰게 함
+    assert "또 늦었어?" in pa and "회의는 세 시예요" in pa
+    r = translate._parse('{"text_scores": {"angry": 2, "neutral": 1}, "translation": "The meeting is at three."}', "x")
+    assert r["text_emotion"] == "angry" and r["translation"].startswith("The meeting")
