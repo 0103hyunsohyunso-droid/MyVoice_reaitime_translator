@@ -9,7 +9,7 @@ import { EMO, EMOS, emoName } from "../emo.js";
 import { sfx } from "../sfx.js";
 import { icon } from "../icons.js";
 import { avColor, esc, h, sheet, sign, toast } from "../ui.js";
-import { voiceSheet } from "./voices.js";
+import { tuneLeft, voiceLabel, voiceSheet } from "./voices.js";
 
 const SKIP_MS = 300; // 시작 효과음이 마이크로 들어가지 않게 처음 0.3초는 보내지 않는다
 
@@ -22,9 +22,11 @@ const player = new Player();
 const simPlayer = new PcmPlayer();
 const S = { conn: null, sampleConn: null, stopMic: null, live: false, starting: false, cur: null, turns: new Map(), status: "idle",
   sim: false, simTurn: null, simId: 100000, simLoudAt: 0 };
-const isSim = () => state.mode !== "turn";
+const isSim = () => state.plain || state.mode !== "turn";   // 평문 모드는 동시통역만 (문장 단위는 감정 넣는 XTTS)
 const playing = () => (S.sim ? simPlayer.isPlaying() : player.isPlaying());
 let root = null, ctxRef = null, lvl = 0, raf = 0, lastCfg = "";
+// 지금 목소리를 서버가 아직 맞추는 중인지 ('목소리 만들기' 뒤 약 4분). 다 맞추기 전에는 통역을 시작하지 않는다
+let tune = { name: "", ready: true, timer: 0 };
 
 const STATUS = {
   idle: "눌러서 시작", connecting: "연결하는 중…", listening: "듣고 있어요", speaking: "말하는 중…",
@@ -38,6 +40,7 @@ export function render(view, ctx) {
   if (!root) root = build();
   view.appendChild(root);
   sync();
+  checkTune();
   document.body.classList.add("has-dock");
   requestAnimationFrame(() => scrollEnd(false));
 }
@@ -57,6 +60,7 @@ function build() {
       <button class="icon-btn" data-act="settings" aria-label="설정">${icon("gear")}</button>
     </header>
     <div class="banner-slot"></div>
+    <div class="tune-slot"></div>
     <div class="live-empty">
       <div class="hello" aria-hidden="true">
         <span class="hb ko">안녕하세요!</span>
@@ -79,7 +83,7 @@ function build() {
     </div>
   </div>`);
   el.addEventListener("click", onClick);
-  subscribe(() => { sync(); sendConfig(); });
+  subscribe(() => { sync(); sendConfig(); if (state.profile !== tune.name) checkTune(); });
   return el;
 }
 
@@ -90,6 +94,7 @@ function onClick(e) {
   if (act === "mic") toggle();
   else if (act === "mode") {
     if (S.live || S.starting) return toast("통역을 멈춘 뒤에 방식을 바꿀 수 있어요");
+    if (state.plain) return toast("평문 모드에서는 동시통역만 써요. 설정에서 평문 모드를 끄면 바꿀 수 있어요");
     update({ mode: isSim() ? "turn" : "sim" });
     toast(isSim() ? "동시통역: 말하는 도중에 내 목소리 영어가 함께 나와요" : "문장 단위: 말을 마치면 감정까지 담아 영어로 말해요");
   } else if (act === "settings") ctxRef.go("settings");
@@ -110,17 +115,20 @@ function onClick(e) {
 function sync() {
   if (!root) return;
   const has = !!state.profile;
+  // 왼쪽 위 = 지금 통역에 쓰는 목소리 (목소리 고르기 시트의 동그라미·이름과 같게). 사용자 이름은 설정에 있다.
+  const pv = (ctxRef?.profiles || []).find((p) => p.name === state.profile);
   const av = root.querySelector(".avatar");
-  av.textContent = [...(state.name || "?")][0];
-  av.style.setProperty("--av", avColor(state.name));
-  root.querySelector(".who-name").textContent = state.name;
-  root.querySelector(".who-voice").textContent = `목소리 ${state.profile || "없음"} · 한국어 → 영어`;
+  av.innerHTML = !has ? "?" : pv?.preset ? icon("speaker") : esc([...state.profile][0]);
+  av.style.setProperty("--av", avColor(state.profile || state.name));
+  root.querySelector(".who-name").textContent = has ? voiceLabel(state.profile, ctxRef?.profiles) : "목소리 없음";
+  const kind = !has ? "목소리를 골라 주세요" : pv?.preset ? "기본 목소리" : state.profile === state.voice ? "내 녹음" : "지금 목소리";
+  root.querySelector(".who-voice").textContent = `${kind} · 한국어 → 영어`;
   root.querySelector(".live-empty").hidden = S.turns.size > 0;
   const sim = isSim();
   root.classList.toggle("sim", sim);
   const pill = root.querySelector(".mode-pill");
   pill.classList.toggle("turn", !sim);
-  pill.innerHTML = sim ? `${icon("wave")}동시통역` : `${icon("timer")}문장 단위`;
+  pill.innerHTML = sim ? `${icon("wave")}${state.plain ? "평문 동시통역" : "동시통역"}` : `${icon("timer")}문장 단위`;
   root.querySelector(".how").innerHTML = sim
     ? "말하는 <b>도중에</b> <b>내 목소리</b> 영어가 함께 나와요."
     : "말을 마치고 잠깐 멈추면 <b>내 목소리</b>로 영어가 나와요.";
@@ -139,7 +147,45 @@ function sync() {
   mic.innerHTML = icon(S.live ? "stop" : "mic");
   mic.setAttribute("aria-label", S.live ? "통역 정지" : "통역 시작");
   mic.disabled = !has;
+  mic.classList.toggle("wait", has && !tuneReady());
   document.body.classList.toggle("is-live", S.live);
+}
+
+// ---------- 목소리 맞추는 중 ----------
+const tuneReady = () => tune.ready || tune.name !== state.profile;
+
+async function checkTune() {
+  const name = state.profile;
+  clearTimeout(tune.timer);
+  if (!name) {
+    tune = { name, ready: true, timer: 0 };
+    return paintTune();
+  }
+  let t;
+  try { t = await api().voiceReady(name); } catch { t = { ready: true }; }   // 이 기능이 없는 예전 서버는 그냥 씀
+  if (name !== state.profile) return;                                         // 그 사이 목소리를 바꿈
+  const waited = tune.name === name && !tune.ready;
+  tune = { name, ready: !!t.ready, info: t, timer: 0 };
+  paintTune();
+  if (!t.ready) {
+    if (root?.isConnected) tune.timer = setTimeout(checkTune, 4000);         // 이 화면에 있을 때만 다시 물어봄
+  } else if (waited) {
+    toast("목소리를 다 맞췄어요! 이제 통역할 수 있어요");
+    sfx("complete");
+  }
+}
+
+function paintTune() {
+  if (!root) return;
+  const busy = !tuneReady();
+  const t = tune.info || {};
+  const pct = Math.max(4, Math.min(95, Math.round((100 * (t.elapsed_s || 0)) / (t.expected_s || 240))));
+  root.querySelector(".tune-slot").innerHTML = busy ? `<div class="tune-banner" role="status">
+      <span class="banner-ico">${icon("wave")}</span>
+      <div class="banner-text"><b>목소리를 맞추는 중이에요</b><small>${tuneLeft(t)} · 다 맞추면 통역할 수 있어요</small>
+        <div class="progress"><i style="width:${pct}%"></i></div></div>
+    </div>` : "";
+  sync();
 }
 
 function setStatus(k) {
@@ -168,6 +214,7 @@ async function toggle() {
   if (S.live) return stop();
   if (S.starting) return; // 연결·마이크 켜는 중에는 다시 누르지 않게
   if (!state.profile) return toast("먼저 목소리를 등록해 주세요", "error");
+  if (!tuneReady()) return toast(`아직 목소리를 맞추는 중이에요. ${tuneLeft(tune.info || {})}`);
   S.starting = true;
   try { await (isSim() ? startSim() : start()); } finally { S.starting = false; }
 }

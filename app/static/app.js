@@ -67,7 +67,8 @@ async function loadProfiles(select) {
   const list = await (await fetch("/api/profiles")).json();
   const sel = $("#profileSel");
   sel.innerHTML = list.length ? "" : '<option value="">(등록된 프로필 없음)</option>';
-  list.forEach((p) => sel.add(new Option(`${p.name} · ${p.emotions.map((e) => EMO_KO[e] || e).join("/")}`, p.name)));
+  list.forEach((p) => sel.add(new Option(p.preset ? `[기본] ${p.label || p.name} · 공개 녹음 ${p.train_minutes || "?"}분 학습`
+    : `${p.name} · ${p.emotions.map((e) => EMO_KO[e] || e).join("/")}`, p.name)));
   if (select) sel.value = select;
   sendConfig();
 }

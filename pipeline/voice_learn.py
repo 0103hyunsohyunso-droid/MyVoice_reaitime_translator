@@ -461,9 +461,40 @@ def start_enroll_tune(name: str) -> bool:
     if pr is not None and pr.poll() is None:
         print(f"[learn] '{name}' 학습 중이라 등록 녹음 참조 조절은 건너뜀", flush=True)
         return False
+    with _lock:                                    # 앱이 바로 '맞추는 중'을 보게 (학습 프로세스가 켜지기 전부터)
+        st = _read(name)
+        st["enroll_tune"] = {"status": "queued", "started": time.time(), "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+        _write(name, st)
     log = _spawn(name, "--mode", "enroll")
     print(f"[learn] '{name}' 등록 녹음으로 참조 조절 시작 (기록: {log.name})", flush=True)
     return True
+
+
+# 등록 녹음 참조 조절(목소리 맞추기)에 걸리는 시간: 12-05 세 사람 187~205초 + 학습 프로세스 켜기 약 30초
+TUNE_EXPECT_S = 240
+TUNE_STALE_S = 15 * 60                             # 이보다 오래 '맞추는 중'이면 멈춘 걸로 봄 (서버를 다시 켠 경우 등)
+
+
+def tune_state(name: str) -> dict:
+    """'목소리 만들기' 뒤 실시간 목소리 맞추기 상태. ready=False 면 아직 맞추는 중 → 앱이 통역을 막고 기다리게 한다
+    (12-06 사용자: 다 맞추기 전에 쓰면 남 목소리 수준이라 처음 써 본 사람은 '엄청 못한다'고 느낌).
+    맞추기를 안 했거나(예전 프로필·기본 목소리·GPU 없음) 끝났거나(조절 적용·그대로·실패) 멈췄으면 ready=True."""
+    t = _read(name).get("enroll_tune") or {}
+    s = t.get("status")
+    if s not in ("queued", "tuning"):
+        return {"ready": True, "status": s or "none"}
+    started = t.get("started")
+    if started is None:                            # 예전 형식: 시각 글자만 있음
+        try:
+            started = time.mktime(time.strptime(t.get("at", ""), "%Y-%m-%d %H:%M:%S"))
+        except ValueError:
+            started = 0.0
+    el = time.time() - started
+    pr = _train_procs.get(name)
+    if (pr is not None and pr.poll() is not None) or el > TUNE_STALE_S:
+        return {"ready": True, "status": "stopped"}  # 결과를 못 남기고 끝남 → 맞추기 전 목소리로 쓰게
+    return {"ready": False, "status": s, "elapsed_s": round(el), "expected_s": TUNE_EXPECT_S,
+            "left_s": max(10, round(TUNE_EXPECT_S - el))}
 
 
 # ---------- 3) 상태·지우기 ----------

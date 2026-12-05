@@ -68,6 +68,7 @@ export const demo = {
     return { seconds: 42, clips: 9, status: "idle", next_s: 60, trained_s: 0, last: null, max_s: 600 };
   },
   async learnDelete() { await sleep(120); return { ok: true }; },
+  async voiceReady() { return { ready: true, status: "none" }; },
 
   // 동시통역은 진짜 서버(Gemini + 내 목소리 변환)가 있어야 해서 데모에서는 안내만 한다
   connectSim() {

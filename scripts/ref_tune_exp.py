@@ -5,6 +5,10 @@
   python scripts/ref_tune_exp.py --summary                                      # 저장된 결과로 표만 다시
   python scripts/ref_tune_exp.py --spk zeroth_137,zeroth_126,zeroth_118 --listen /root/listen
       # 사람 귀 확인용: 실제 목소리 + base·ft·tune 변환 소리(영어 2문장)를 wav 로 (확인 끝나면 지울 것)
+  python scripts/ref_tune_exp.py --spk panel --methods base,tune,ft,fttune --tag panel20
+      # 여러 사람 시험대 (12-05): 한국어 10명(Zeroth test) + 영어 10명(EARS 나이·성별 고르게, VCTK 억양, Expresso)
+      #   평온한 말투 녹음만 씀 (EARS 평소 낭독·자유 발화, Expresso default). 결과: logs/ref_tune/panel20/
+      #   왜: 1순위가 '사람마다 평온한 목소리를 똑같이 흉내'(12-05 사용자) → 바꿀 때마다 모두에게 나아졌는지 확인
 
 왜: scripts/param_probe.py 에서 Seed-VC 의 목소리를 정하는 건 '목소리 지문'(style, 192개)이 아니라
     참조 스펙트로그램(mel_ref)이었다 (다른 사람 쪽으로 당김: 지문만 9%, 참조 스펙트로그램 82%).
@@ -49,7 +53,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-BANK = ROOT / "data" / "bank" / "zeroth"
+BANK_ROOT = ROOT / "data" / "bank"
+BANK = BANK_ROOT / "zeroth"
 SRC_DIR = ROOT / "out" / "s2st" / "gemini_live"
 EVAL_SRC = sorted(SRC_DIR.glob("T1_*.wav"))[:5]          # 채점용 영어 (vc_train 과 같음)
 OPT_SRC = sorted(SRC_DIR.glob("T1_*.wav"))[5:10]         # 맞추기·고르기용 영어 (채점과 겹치지 않게)
@@ -59,19 +64,58 @@ SR = 22050
 TUNE_S = 60.0
 REF_S = 25.0
 METHODS = ("base", "tune", "dsp", "ft", "fttune", "near", "near_dsp", "near_tune")
+HELD_MAX_S = 360.0       # 채점용은 사람당 최대 6분 (Zeroth 와 같은 수준, 긴 영어 자료도 시간이 같게)
+
+# 여러 사람 시험대: 화자 → 설명. 맞추기·채점 모두 평온한 말투 녹음만 (NEUTRAL_STYLES)
+PANEL = {
+    **{f"zeroth_{i}": "한국어" for i in (104, 105, 112, 118, 121, 126, 132, 137, 147, 149)},
+    "ears_p004": "영어 남 18-25", "ears_p003": "영어 여 26-35", "ears_p007": "영어 남 36-45",
+    "ears_p002": "영어 여 46-55", "ears_p065": "영어 남 56-65", "ears_p021": "영어 여 66-75",
+    "vctk_p237": "영어 남 22 스코틀랜드", "vctk_p248": "영어 여 23 인도", "vctk_p311": "영어 남 21 미국",
+    "expresso_ex02": "영어 여 (Expresso)",
+}
+NEUTRAL_STYLES = {"", "rainbow", "sentences", "default"}     # EARS 낭독(평소 읽기만, clips_of) · Expresso 평소
+_neutral_cache: dict = {}
+
+
+def spk_dir(name: str) -> Path:
+    """'zeroth_105' · 'ears_p004' · 'expresso_ex02' → data/bank/<자료>/<화자>."""
+    return BANK_ROOT / name.split("_")[0] / name
+
+
+def clips_of(spk: Path) -> list[Path]:
+    """화자의 평온한 말투 녹음 (wav·flac). clips.csv 가 있는 자료는 style·emotion 으로 거름."""
+    files = sorted([*spk.glob("*.wav"), *spk.glob("*.flac")])
+    csvp = spk.parent / "clips.csv"
+    if not csvp.exists():
+        return files
+    if csvp not in _neutral_cache:
+        import csv
+        _neutral_cache[csvp] = {r["file"] for r in csv.DictReader(open(csvp, encoding="utf-8"))
+                                if r["style"] in NEUTRAL_STYLES and r["emotion"] in ("", "default", "neutral")}
+    ok = _neutral_cache[csvp]
+    out = [f for f in files if f"{spk.name}/{f.name}" in ok]
+    if spk.parent.name == "ears":     # EARS 낭독은 같은 글을 속삭임·빠르게·높게… 로도 읽음 → 평소(regular)·자유 발화만
+        out = [f for f in out if "_regular" in f.stem] + [f for f in files if f.stem.startswith("freeform_speech")]
+    return out
 
 
 # ---------------------------------------------------------------- 데이터
 def split_clips(spk: Path):
     import soundfile as sf
-    clips = sorted(spk.glob("*.wav"))
+    clips = clips_of(spk)
     tune, tot = [], 0.0
     for c in clips:
         if tot >= TUNE_S:
             break
         tune.append(c)
         tot += sf.info(c).duration
-    held = [c for c in clips if c not in tune]
+    held, ht = [], 0.0
+    for c in clips:
+        if c in tune or ht >= HELD_MAX_S:
+            continue
+        held.append(c)
+        ht += sf.info(c).duration
     return tune, held, tot
 
 
@@ -376,11 +420,15 @@ def run_speaker(lab: Lab, spk: Path, methods, out_dir: Path, log):
     ref = make_ref(tune, work / "ref.wav")
 
     def embs(clips):
+        """녹음마다 임베딩. 15초 넘는 녹음(EARS 자유 발화는 몇 분)은 10초 조각마다 — WavLM 은 길이 제곱만큼
+        GPU 메모리를 써서 긴 녹음을 통째로 넣으면 넘침 (12-05 ears_p004 에서 3.5 GB 더 달라다 멈춤)."""
         out = {"ecapa": [], "wavlm": []}
         for c in clips:
             y, _ = librosa.load(c, sr=16000)
-            out["ecapa"].append(unit(SV.emb_ecapa(y)))
-            out["wavlm"].append(unit(SV.emb_wavlm(y)))
+            parts = [y] if len(y) <= 15 * 16000 else [y[i:i + 10 * 16000] for i in range(0, len(y) - 3 * 16000, 10 * 16000)]
+            for q in parts:
+                out["ecapa"].append(unit(SV.emb_ecapa(q)))
+                out["wavlm"].append(unit(SV.emb_wavlm(q)))
         return out
     eh, et = embs(held), embs(tune)
     cent = {k: unit(np.mean(eh[k], 0)) for k in eh}
@@ -469,7 +517,7 @@ def run_speaker(lab: Lab, spk: Path, methods, out_dir: Path, log):
 
 # ---------------------------------------------------------------- 사람 귀 확인용 소리
 def listen(lab: Lab, spk: Path, out_root: Path, log, n_sent: int = 2):
-    """실제 목소리(채점용 녹음 중 하나) + base · ft · tune 변환 결과(채점용 영어 n_sent 문장 이어 붙임)."""
+    """실제 목소리(채점용 녹음 중 하나) + base · tune · ft · fttune 변환 결과(채점용 영어 n_sent 문장 이어 붙임)."""
     import librosa
     import soundfile as sf
     from pipeline.vc_stream import StreamVC, load_dit
@@ -509,8 +557,14 @@ def listen(lab: Lab, spk: Path, out_root: Path, log, n_sent: int = 2):
     try:
         ck = run_dir / "ft_model.pth"
         dit = load_dit(str(ck), str(run_dir / "config_dit_mel_seed_uvit_xlsr_tiny.yml"), lab.dev)
-        save("ft", StreamVC(str(ck), lab.base_cfg, ref, params=lab.p, models=(dit, *lab.shared[1:])))
-        del dit
+        fvc = StreamVC(str(ck), lab.base_cfg, ref, params=lab.p, models=(dit, *lab.shared[1:]))
+        save("ft", fvc)
+        for m in dit.values():
+            m.requires_grad_(False)
+        fvc.set_reference(ref)
+        lab.tune(fvc, cent_tune, log)                 # 학습 + 참조 조절 (12-05 시험대에서 WavLM 이 가장 높았음)
+        save("fttune", fvc)
+        del fvc, dit
     finally:
         shutil.rmtree(run_dir, ignore_errors=True)
         shutil.rmtree(data, ignore_errors=True)
@@ -520,7 +574,8 @@ def listen(lab: Lab, spk: Path, out_root: Path, log, n_sent: int = 2):
 
 # ---------------------------------------------------------------- 요약 표
 def summarize(out_dir: Path, log):
-    rs = [json.loads(p.read_text()) for p in sorted(out_dir.glob("zeroth_*.json"))]
+    rs = [json.loads(p.read_text()) for p in sorted(out_dir.glob("*.json"))
+          if p.stem not in ("summary", "speakers_all")]
     if not rs:
         log("결과 없음")
         return
@@ -580,6 +635,20 @@ def summarize(out_dir: Path, log):
     srcw = [r["src_wer"] for r in rs if "src_wer" in r]
     if srcw:
         lines.append(f"| 기준: 변환 전 영어의 단어 오류율 | | | | | {srcw[0]}% | | |")
+    # 사람마다 (시험대): 어떤 사람에게 어떤 방법이 나았는지, 두 잣대가 같은 말을 하는지
+    if len(rs) > 1:
+        lines += ["", "| 화자 | 설명 | " + " | ".join(f"{m} ECAPA/WavLM" for m in names) + " |",
+                  "|---|---|" + "---|" * len(names)]
+        for r in rs:
+            cells = [f"{r['methods'][m]['ecapa']}/{r['methods'][m]['wavlm']}" if m in r["methods"] else "-" for m in names]
+            lines.append(f"| {r['spk']} | {PANEL.get(r['spk'], '')} | " + " | ".join(cells) + " |")
+        groups = {}
+        for r in rs:
+            g = PANEL.get(r["spk"], "기타").split()[0]
+            groups.setdefault(g, []).append(r)
+        summ["groups"] = {g: {m: {k: round(float(np.mean([r["methods"][m][k] for r in rr if m in r["methods"]])), 1)
+                                  for k in ("ecapa", "wavlm")} for m in names if any(m in r["methods"] for r in rr)}
+                          for g, rr in groups.items()}
     summ["table_md"] = "\n".join(lines)
     (out_dir / "summary.json").write_text(json.dumps(summ, ensure_ascii=False, indent=1), encoding="utf-8")
     (out_dir / "speakers_all.json").write_text(json.dumps(rs, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -588,7 +657,7 @@ def summarize(out_dir: Path, log):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--spk", default="test", help="test | dev:N | zeroth_105,zeroth_126")
+    ap.add_argument("--spk", default="test", help="test | dev:N | panel | zeroth_105,ears_p004")
     ap.add_argument("--methods", default=",".join(METHODS))
     ap.add_argument("--tag", default="", help="결과 하위 폴더 (설정 고르기용)")
     ap.add_argument("--iters", type=int, default=120)
@@ -629,6 +698,8 @@ def main():
     elif a.spk.startswith("dev:"):
         tr = sorted(s for s, v in meta.items() if v["split"] == "train" and v["clips"] >= 30)
         spks = [tr[i] for i in np.random.default_rng(7).choice(len(tr), int(a.spk[4:]), replace=False)]
+    elif a.spk == "panel":
+        spks = list(PANEL)
     else:
         spks = a.spk.split(",")
     methods = [m for m in a.methods.split(",") if m]
@@ -637,13 +708,13 @@ def main():
     lab = Lab(a)
     if a.listen:
         for s in spks:
-            listen(lab, BANK / s, Path(a.listen), log)
+            listen(lab, spk_dir(s), Path(a.listen), log)
         shutil.rmtree(TMP, ignore_errors=True)
         log(f"[listen] 끝 → {a.listen} (확인 끝나면 지울 것)")
         return
     for s in spks:
         t0 = time.time()
-        run_speaker(lab, BANK / s, methods, out_dir, log)
+        run_speaker(lab, spk_dir(s), methods, out_dir, log)
         log(f"[{s}] 끝 ({time.time() - t0:.0f}초)")
     summarize(out_dir, log)
 

@@ -76,9 +76,25 @@ def _profile_ref(name: str) -> str:
                                   if p.stem.rsplit("_", 1)[0] in config.EMOTIONS else 9, p.name))
     if not clips:
         raise FileNotFoundError(f"'{name}' 목소리의 등록 녹음이 없어요. 앱에서 먼저 녹음해 주세요.")
+    # 녹음 품질 검사(voice_learn.enroll_problem, 녹음 받을 때와 같은 기준)를 통과한 녹음만 참조로 쓴다.
+    # 검사가 생기기 전에 만든 프로필은 시끄러운 녹음이 남아 있을 수 있음: 12-05 test1 (잡음 대비 6~9 dB,
+    # 음높이 약 74 Hz) → 변환하면 '영화 악당' 같은 목소리. 쓸 녹음이 없으면 변환하지 않고 다시 녹음을 부탁한다.
+    from pipeline import voice_learn as VL
+    bad = {}
+    for c in clips:
+        y, sr = librosa.load(c, sr=None)
+        why = VL.enroll_problem(y, sr)
+        if why:
+            bad[c] = why
+    good = [c for c in clips if c not in bad]
+    if not good:
+        raise FileNotFoundError(f"'{name}' 목소리의 등록 녹음 상태가 나빠서 변환하면 이상하게 들려요. "
+                                f"{next(iter(bad.values()))} (목소리 만들기에서 다시 녹음)")
+    if bad:
+        print(f"[live] '{name}' 품질 검사에서 뺀 등록 녹음: {', '.join(c.name for c in bad)}", flush=True)
     # 평온 녹음만 쓴다: 12-04 측정(학습 없는 기본 모델, 10문장) 평온만 31.1% > 감정 4개 이어 붙임 24.9%
-    neutral = [c for c in clips if c.stem.startswith("neutral_")]
-    clips = neutral or clips
+    neutral = [c for c in good if c.stem.startswith("neutral_")]
+    clips = neutral or good
     out = d / "vc_ref.wav"
     if out.exists() and out.stat().st_mtime >= max(c.stat().st_mtime for c in clips):
         return str(out)
@@ -120,6 +136,16 @@ def _voice(profile: str) -> tuple[str, str, str, str, str | None]:
     return ck, cfg, _profile_ref(profile), "학습 없이 흉내", None
 
 
+def learn_target(profile: str | None, learn: str | None) -> str | None:
+    """이번 연결에서 목소리를 모아 학습할 프로필 (없으면 None).
+    쓸수록 닮아 가기: 앱 설정에서 동의한 사람만 (?learn=1). 전용 학습 모델이 있는 목소리(FT_PROFILES)와
+    기본(시험용) 목소리는 모으지 않는다 — 기본 목소리를 고른 사람은 그 목소리 주인이 아니니까 (12-05)."""
+    from pipeline import profile as prof
+    if learn != "1" or not profile or profile in FT_PROFILES or prof.is_preset(profile):
+        return None
+    return profile
+
+
 def forget(profile: str) -> None:
     """그 사람의 학습 모델을 메모리에서 내림 (모은 목소리 지우기 후)."""
     from pipeline import profile as prof
@@ -157,11 +183,15 @@ def new_vc(profile: str | None = None):
     # 기본값 = 2026-12-04 실험(scripts/vc_stream_bench.py, 같은 무작위값으로 짝지어 비교)에서 고른 설정:
     #   0.24초 조각 · 반복 15 · 앞쪽 문맥 2초 → 목소리 유사도 78.0% (0.18초·반복10·문맥0.5초는 67.8%)
     #   참조 음성 전부 사용(실시간 GUI 기본 3초 → 25초 한도) · 보코더 클리핑 해제 후 0.7배
+    #   말 시작 터짐 막기 0 dB (12-06 scripts/onset_check.py: 첫 낱말이 원본보다 큰 정도 영어 평균 +10.7 → +5.3 dB,
+    #   닮은 정도 그대로, 사용자가 듣고 "확실히 줄었다"). MYVOICE_VC_ONSET_CAP=off 로 끔
+    cap = os.getenv("MYVOICE_VC_ONSET_CAP", "0")
     p = VCParams(block_time=float(os.getenv("MYVOICE_VC_BLOCK", "0.24")),
                  diffusion_steps=int(os.getenv("MYVOICE_VC_STEPS", "15")),
                  max_prompt_length=float(os.getenv("MYVOICE_VC_PROMPT", str(REF_MAX_S))),
                  extra_time=float(os.getenv("MYVOICE_VC_CTX", "2.0")),
-                 out_gain=float(os.getenv("MYVOICE_VC_GAIN", "0.7")))
+                 out_gain=float(os.getenv("MYVOICE_VC_GAIN", "0.7")),
+                 env_cap_db=None if cap == "off" else float(cap))
     ck, cfg, ref, kind, tune = _voice(profile)
     with _load_lock, _gpu_lock:
         vc = StreamVC(ck, cfg, ref, params=p, models=_get_models(ck, cfg))
@@ -215,6 +245,14 @@ async def ws_live(sock: WebSocket):
         await sock.send_text(json.dumps(m, ensure_ascii=False))
 
     profile = sock.query_params.get("profile") or None
+    if profile:                                   # 목소리를 다 맞추기 전에는 안 씀 (맞추기 전은 남 목소리 수준)
+        from pipeline import voice_learn
+        ts = voice_learn.tune_state(profile)
+        if not ts["ready"]:
+            await say(type="error", code="tuning", left_s=ts["left_s"],
+                      message=f"아직 목소리를 맞추는 중이에요. 약 {max(1, round(ts['left_s'] / 60))}분 뒤에 쓸 수 있어요")
+            await sock.close()
+            return
     try:
         vc, kind = await asyncio.to_thread(new_vc, profile)
     except FileNotFoundError as e:
@@ -230,8 +268,7 @@ async def ws_live(sock: WebSocket):
     # 말이 처음 들리기 전의 무음은 Gemini 에 안 보냄 (앞 무음이 있으면 통역 시작이 늦고 들쭉날쭉해짐, 12-04 실측)
     #   12-04 실측 (앞 무음 1초, 10문장×3회): 거르기 끔 성공 16/30 · 중앙 −78 ms → 켬 27/30 · 중앙 −653 ms
     gate = sock.query_params.get("gate", os.getenv("MYVOICE_LIVE_GATE", "1")) == "1"
-    # 쓸수록 닮아 가기: 앱 설정에서 동의한 사람만 (?learn=1). 전용 학습 모델이 있는 목소리는 모으지 않음
-    learn_name = profile if (sock.query_params.get("learn") == "1" and profile and profile not in FT_PROFILES) else None
+    learn_name = learn_target(profile, sock.query_params.get("learn"))
     col = None
     if learn_name:
         from pipeline import voice_learn

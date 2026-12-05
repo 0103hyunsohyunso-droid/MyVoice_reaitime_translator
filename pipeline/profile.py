@@ -5,6 +5,9 @@ profiles/<이름>/
   gpt_latent_<감정>.npy        감정별 스타일 벡터
   prosody.json                 감정별 운율 통계 + 기준선(neutral) + 영어 출력 기준선
   clips/<감정>_<n>.wav         원본 등록 음성
+  preset.json                  (기본 목소리만) 공개 음성 자료로 만든 시험용 목소리 — 출처·학습 분량·'진짜 목소리' 파일
+                               scripts/make_preset_voice.py 가 만든다. 이 목소리는 누가 골라도 사용자 목소리를 모으거나
+                               등록 녹음을 덮어쓰지 않는다 (server, app.live.learn_target)
 """
 from __future__ import annotations
 
@@ -65,13 +68,47 @@ def profile_dir(name: str) -> Path:
     return d
 
 
+PRESET_KEYS = ("label", "source", "license", "train_minutes", "data_minutes")
+
+
+def preset_info(name: str) -> dict | None:
+    """기본(시험용) 목소리면 preset.json 내용, 아니면 None."""
+    f = profile_dir(name) / "preset.json"
+    try:
+        meta = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+    except (ValueError, OSError):
+        return None
+    return meta if isinstance(meta, dict) and meta.get("preset") else None
+
+
+def is_preset(name: str | None) -> bool:
+    return bool(name) and preset_info(name) is not None
+
+
+def preset_sample(name: str) -> Path | None:
+    """기본 목소리의 '진짜 목소리' 녹음 (학습에 안 쓴 그 사람의 실제 녹음). 없으면 None."""
+    meta = preset_info(name)
+    if not meta:
+        return None
+    f = profile_dir(name) / Path(str(meta.get("sample") or "sample.wav")).name
+    return f if f.exists() else None
+
+
 def list_profiles() -> list[dict]:
+    """서버의 목소리 목록 (이름순). 기본 목소리는 preset: true + 출처·학습 분량·진짜 목소리 유무.
+    순서는 그대로 둔다 — 예전 웹 화면(app/static)은 첫 번째 목소리를 자동으로 고르기 때문 (앱이 기본 목소리를 맨 앞에 보여 줌)."""
     out = []
     if config.PROFILE_DIR.exists():
         for d in sorted(config.PROFILE_DIR.iterdir()):
             if (d / "speaker_embedding.npy").exists():
                 pj = json.loads((d / "prosody.json").read_text()) if (d / "prosody.json").exists() else {}
-                out.append({"name": unicodedata.normalize("NFC", d.name), "emotions": pj.get("emotions", [])})
+                name = unicodedata.normalize("NFC", d.name)
+                row = {"name": name, "emotions": pj.get("emotions", [])}
+                meta = preset_info(name)
+                if meta:
+                    row.update(preset=True, sample=preset_sample(name) is not None,
+                               **{k: meta[k] for k in PRESET_KEYS if k in meta})
+                out.append(row)
     return out
 
 
@@ -181,6 +218,7 @@ class Profile:
         self.en_baseline = meta.get("en_baseline")
         self.stats = meta["stats"]
         self.xtts_ft = meta.get("xtts_ft")   # 이 프로필 벡터를 계산할 때 쓴 파인튜닝 가중치 (None = 기본 XTTS)
+        self.preset = (d / "preset.json").exists() and is_preset(name)  # 기본 목소리: 운율 기준선이 말하는 사람 것이 아님
         self.stream_gain = 1.0
         wavp = d / "en_baseline.wav"
         if wavp.exists():  # 최신 측정 방식으로 영어 기준선 다시 계산 (말 속도·음량)

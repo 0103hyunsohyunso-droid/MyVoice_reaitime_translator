@@ -1,0 +1,2682 @@
+[
+ {
+  "spk": "ears_p002",
+  "methods": {
+   "base": {
+    "ecapa": 34.2,
+    "wavlm": 93.8,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 62.1,
+    "wavlm": 90.9,
+    "wer": 2.9,
+    "prep_s": 60.6,
+    "insample_before": 33.0,
+    "insample_after": 85.8,
+    "mel_change_db": 3.27,
+    "style_change_rel": 0.106,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.344,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.768,
+      "mel_rms_db": 3.04
+     },
+     {
+      "it": 40,
+      "cos": 0.802,
+      "mel_rms_db": 3.3
+     },
+     {
+      "it": 60,
+      "cos": 0.828,
+      "mel_rms_db": 3.24
+     },
+     {
+      "it": 80,
+      "cos": 0.75,
+      "mel_rms_db": 3.22
+     },
+     {
+      "it": 100,
+      "cos": 0.855,
+      "mel_rms_db": 3.22
+     },
+     {
+      "it": 119,
+      "cos": 0.842,
+      "mel_rms_db": 3.27
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 48.5,
+    "wavlm": 94.7,
+    "wer": 2.9,
+    "prep_s": 97.4,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 64.7,
+    "wavlm": 94.6,
+    "wer": 2.9,
+    "prep_s": 141.0,
+    "insample_before": 54.6,
+    "insample_after": 85.1,
+    "mel_change_db": 2.98,
+    "style_change_rel": 0.084,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.5,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.802,
+      "mel_rms_db": 2.65
+     },
+     {
+      "it": 40,
+      "cos": 0.811,
+      "mel_rms_db": 2.85
+     },
+     {
+      "it": 60,
+      "cos": 0.84,
+      "mel_rms_db": 2.79
+     },
+     {
+      "it": 80,
+      "cos": 0.772,
+      "mel_rms_db": 2.89
+     },
+     {
+      "it": 100,
+      "cos": 0.862,
+      "mel_rms_db": 2.86
+     },
+     {
+      "it": 119,
+      "cos": 0.868,
+      "mel_rms_db": 2.98
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 62.9,
+  "n_tune": 5,
+  "n_held": 16,
+  "held_s": 377.8,
+  "anchors": {
+   "self_real": {
+    "ecapa": 84.4,
+    "wavlm": 97.6
+   },
+   "source_unconverted": {
+    "ecapa": 6.1,
+    "wavlm": 92.6
+   },
+   "stranger_converted": {
+    "ecapa": 8.3,
+    "wavlm": 66.7
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "ears_p003",
+  "methods": {
+   "base": {
+    "ecapa": 48.6,
+    "wavlm": 90.3,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 76.8,
+    "wavlm": 94.9,
+    "wer": 2.9,
+    "prep_s": 43.5,
+    "insample_before": 44.9,
+    "insample_after": 85.6,
+    "mel_change_db": 2.88,
+    "style_change_rel": 0.089,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.451,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.848,
+      "mel_rms_db": 2.73
+     },
+     {
+      "it": 40,
+      "cos": 0.828,
+      "mel_rms_db": 2.69
+     },
+     {
+      "it": 60,
+      "cos": 0.842,
+      "mel_rms_db": 2.75
+     },
+     {
+      "it": 80,
+      "cos": 0.785,
+      "mel_rms_db": 2.9
+     },
+     {
+      "it": 100,
+      "cos": 0.873,
+      "mel_rms_db": 2.84
+     },
+     {
+      "it": 119,
+      "cos": 0.864,
+      "mel_rms_db": 2.88
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 64.5,
+    "wavlm": 93.6,
+    "wer": 5.7,
+    "prep_s": 127.7,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 79.0,
+    "wavlm": 96.0,
+    "wer": 2.9,
+    "prep_s": 171.0,
+    "insample_before": 66.5,
+    "insample_after": 86.3,
+    "mel_change_db": 2.52,
+    "style_change_rel": 0.071,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.632,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.868,
+      "mel_rms_db": 2.5
+     },
+     {
+      "it": 40,
+      "cos": 0.842,
+      "mel_rms_db": 2.43
+     },
+     {
+      "it": 60,
+      "cos": 0.849,
+      "mel_rms_db": 2.42
+     },
+     {
+      "it": 80,
+      "cos": 0.805,
+      "mel_rms_db": 2.51
+     },
+     {
+      "it": 100,
+      "cos": 0.866,
+      "mel_rms_db": 2.47
+     },
+     {
+      "it": 119,
+      "cos": 0.871,
+      "mel_rms_db": 2.52
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 74.3,
+  "n_tune": 5,
+  "n_held": 16,
+  "held_s": 397.9,
+  "anchors": {
+   "self_real": {
+    "ecapa": 87.6,
+    "wavlm": 98.3
+   },
+   "source_unconverted": {
+    "ecapa": 17.6,
+    "wavlm": 91.1
+   },
+   "stranger_converted": {
+    "ecapa": 13.0,
+    "wavlm": 65.3
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "ears_p004",
+  "methods": {
+   "base": {
+    "ecapa": 41.7,
+    "wavlm": 88.9,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 70.2,
+    "wavlm": 93.7,
+    "wer": 2.9,
+    "prep_s": 43.1,
+    "insample_before": 47.6,
+    "insample_after": 86.0,
+    "mel_change_db": 2.78,
+    "style_change_rel": 0.099,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.435,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.832,
+      "mel_rms_db": 2.86
+     },
+     {
+      "it": 40,
+      "cos": 0.833,
+      "mel_rms_db": 2.75
+     },
+     {
+      "it": 60,
+      "cos": 0.867,
+      "mel_rms_db": 2.78
+     },
+     {
+      "it": 80,
+      "cos": 0.832,
+      "mel_rms_db": 2.74
+     },
+     {
+      "it": 100,
+      "cos": 0.873,
+      "mel_rms_db": 2.84
+     },
+     {
+      "it": 119,
+      "cos": 0.876,
+      "mel_rms_db": 2.78
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 54.9,
+    "wavlm": 91.8,
+    "wer": 5.7,
+    "prep_s": 78.9,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 70.3,
+    "wavlm": 94.7,
+    "wer": 2.9,
+    "prep_s": 122.1,
+    "insample_before": 63.4,
+    "insample_after": 85.8,
+    "mel_change_db": 2.57,
+    "style_change_rel": 0.107,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.624,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.856,
+      "mel_rms_db": 2.44
+     },
+     {
+      "it": 40,
+      "cos": 0.835,
+      "mel_rms_db": 2.42
+     },
+     {
+      "it": 60,
+      "cos": 0.858,
+      "mel_rms_db": 2.49
+     },
+     {
+      "it": 80,
+      "cos": 0.798,
+      "mel_rms_db": 2.51
+     },
+     {
+      "it": 100,
+      "cos": 0.844,
+      "mel_rms_db": 2.61
+     },
+     {
+      "it": 119,
+      "cos": 0.86,
+      "mel_rms_db": 2.57
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 70.2,
+  "n_tune": 5,
+  "n_held": 16,
+  "held_s": 390.6,
+  "anchors": {
+   "self_real": {
+    "ecapa": 88.9,
+    "wavlm": 98.1
+   },
+   "source_unconverted": {
+    "ecapa": 4.5,
+    "wavlm": 60.1
+   },
+   "stranger_converted": {
+    "ecapa": 5.3,
+    "wavlm": 68.2
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "ears_p007",
+  "methods": {
+   "base": {
+    "ecapa": 62.1,
+    "wavlm": 92.9,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 76.8,
+    "wavlm": 95.7,
+    "wer": 5.7,
+    "prep_s": 43.2,
+    "insample_before": 53.0,
+    "insample_after": 84.4,
+    "mel_change_db": 2.71,
+    "style_change_rel": 0.076,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.451,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.806,
+      "mel_rms_db": 2.5
+     },
+     {
+      "it": 40,
+      "cos": 0.807,
+      "mel_rms_db": 2.45
+     },
+     {
+      "it": 60,
+      "cos": 0.847,
+      "mel_rms_db": 2.6
+     },
+     {
+      "it": 80,
+      "cos": 0.799,
+      "mel_rms_db": 2.6
+     },
+     {
+      "it": 100,
+      "cos": 0.855,
+      "mel_rms_db": 2.67
+     },
+     {
+      "it": 119,
+      "cos": 0.876,
+      "mel_rms_db": 2.71
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 69.1,
+    "wavlm": 93.4,
+    "wer": 2.9,
+    "prep_s": 72.9,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 78.1,
+    "wavlm": 94.6,
+    "wer": 5.7,
+    "prep_s": 116.6,
+    "insample_before": 66.2,
+    "insample_after": 84.4,
+    "mel_change_db": 2.48,
+    "style_change_rel": 0.07,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.585,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.838,
+      "mel_rms_db": 2.38
+     },
+     {
+      "it": 40,
+      "cos": 0.827,
+      "mel_rms_db": 2.29
+     },
+     {
+      "it": 60,
+      "cos": 0.863,
+      "mel_rms_db": 2.33
+     },
+     {
+      "it": 80,
+      "cos": 0.767,
+      "mel_rms_db": 2.42
+     },
+     {
+      "it": 100,
+      "cos": 0.85,
+      "mel_rms_db": 2.42
+     },
+     {
+      "it": 119,
+      "cos": 0.868,
+      "mel_rms_db": 2.48
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 60.7,
+  "n_tune": 5,
+  "n_held": 16,
+  "held_s": 392.4,
+  "anchors": {
+   "self_real": {
+    "ecapa": 90.0,
+    "wavlm": 98.5
+   },
+   "source_unconverted": {
+    "ecapa": 9.4,
+    "wavlm": 67.3
+   },
+   "stranger_converted": {
+    "ecapa": 11.6,
+    "wavlm": 71.4
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "ears_p021",
+  "methods": {
+   "base": {
+    "ecapa": 56.8,
+    "wavlm": 95.5,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 75.3,
+    "wavlm": 95.6,
+    "wer": 5.7,
+    "prep_s": 43.4,
+    "insample_before": 55.8,
+    "insample_after": 84.3,
+    "mel_change_db": 2.72,
+    "style_change_rel": 0.077,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.542,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.83,
+      "mel_rms_db": 2.58
+     },
+     {
+      "it": 40,
+      "cos": 0.822,
+      "mel_rms_db": 2.7
+     },
+     {
+      "it": 60,
+      "cos": 0.832,
+      "mel_rms_db": 2.68
+     },
+     {
+      "it": 80,
+      "cos": 0.82,
+      "mel_rms_db": 2.71
+     },
+     {
+      "it": 100,
+      "cos": 0.857,
+      "mel_rms_db": 2.67
+     },
+     {
+      "it": 119,
+      "cos": 0.854,
+      "mel_rms_db": 2.72
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 59.7,
+    "wavlm": 96.3,
+    "wer": 5.7,
+    "prep_s": 116.2,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 73.5,
+    "wavlm": 96.8,
+    "wer": 5.7,
+    "prep_s": 159.8,
+    "insample_before": 65.9,
+    "insample_after": 84.1,
+    "mel_change_db": 2.46,
+    "style_change_rel": 0.078,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.677,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.839,
+      "mel_rms_db": 2.27
+     },
+     {
+      "it": 40,
+      "cos": 0.832,
+      "mel_rms_db": 2.32
+     },
+     {
+      "it": 60,
+      "cos": 0.84,
+      "mel_rms_db": 2.5
+     },
+     {
+      "it": 80,
+      "cos": 0.811,
+      "mel_rms_db": 2.6
+     },
+     {
+      "it": 100,
+      "cos": 0.862,
+      "mel_rms_db": 2.51
+     },
+     {
+      "it": 119,
+      "cos": 0.849,
+      "mel_rms_db": 2.46
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 74.0,
+  "n_tune": 5,
+  "n_held": 16,
+  "held_s": 390.4,
+  "anchors": {
+   "self_real": {
+    "ecapa": 85.2,
+    "wavlm": 98.2
+   },
+   "source_unconverted": {
+    "ecapa": 19.2,
+    "wavlm": 85.4
+   },
+   "stranger_converted": {
+    "ecapa": 18.0,
+    "wavlm": 72.9
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "ears_p065",
+  "methods": {
+   "base": {
+    "ecapa": 59.2,
+    "wavlm": 95.5,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 76.9,
+    "wavlm": 96.4,
+    "wer": 2.9,
+    "prep_s": 43.6,
+    "insample_before": 48.8,
+    "insample_after": 82.3,
+    "mel_change_db": 2.97,
+    "style_change_rel": 0.089,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.459,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.805,
+      "mel_rms_db": 2.82
+     },
+     {
+      "it": 40,
+      "cos": 0.829,
+      "mel_rms_db": 2.83
+     },
+     {
+      "it": 60,
+      "cos": 0.831,
+      "mel_rms_db": 2.87
+     },
+     {
+      "it": 80,
+      "cos": 0.776,
+      "mel_rms_db": 2.95
+     },
+     {
+      "it": 100,
+      "cos": 0.857,
+      "mel_rms_db": 2.99
+     },
+     {
+      "it": 119,
+      "cos": 0.841,
+      "mel_rms_db": 2.97
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 65.0,
+    "wavlm": 96.7,
+    "wer": 2.9,
+    "prep_s": 154.7,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 76.4,
+    "wavlm": 97.4,
+    "wer": 8.6,
+    "prep_s": 198.1,
+    "insample_before": 63.6,
+    "insample_after": 83.9,
+    "mel_change_db": 2.52,
+    "style_change_rel": 0.099,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.624,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.847,
+      "mel_rms_db": 2.33
+     },
+     {
+      "it": 40,
+      "cos": 0.831,
+      "mel_rms_db": 2.44
+     },
+     {
+      "it": 60,
+      "cos": 0.836,
+      "mel_rms_db": 2.47
+     },
+     {
+      "it": 80,
+      "cos": 0.805,
+      "mel_rms_db": 2.5
+     },
+     {
+      "it": 100,
+      "cos": 0.859,
+      "mel_rms_db": 2.51
+     },
+     {
+      "it": 119,
+      "cos": 0.856,
+      "mel_rms_db": 2.52
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 64.2,
+  "n_tune": 4,
+  "n_held": 17,
+  "held_s": 471.9,
+  "anchors": {
+   "self_real": {
+    "ecapa": 88.0,
+    "wavlm": 98.5
+   },
+   "source_unconverted": {
+    "ecapa": 13.2,
+    "wavlm": 43.1
+   },
+   "stranger_converted": {
+    "ecapa": 15.0,
+    "wavlm": 56.0
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "expresso_ex02",
+  "methods": {
+   "base": {
+    "ecapa": 56.9,
+    "wavlm": 93.1,
+    "wer": 6.6,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 76.3,
+    "wavlm": 95.3,
+    "wer": 6.6,
+    "prep_s": 43.6,
+    "insample_before": 53.7,
+    "insample_after": 82.7,
+    "mel_change_db": 2.79,
+    "style_change_rel": 0.091,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.622,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.862,
+      "mel_rms_db": 2.58
+     },
+     {
+      "it": 40,
+      "cos": 0.822,
+      "mel_rms_db": 2.66
+     },
+     {
+      "it": 60,
+      "cos": 0.816,
+      "mel_rms_db": 2.7
+     },
+     {
+      "it": 80,
+      "cos": 0.811,
+      "mel_rms_db": 2.77
+     },
+     {
+      "it": 100,
+      "cos": 0.848,
+      "mel_rms_db": 2.69
+     },
+     {
+      "it": 119,
+      "cos": 0.86,
+      "mel_rms_db": 2.79
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 62.8,
+    "wavlm": 94.3,
+    "wer": 0.0,
+    "prep_s": 48.6,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 77.2,
+    "wavlm": 95.4,
+    "wer": 1.5,
+    "prep_s": 92.3,
+    "insample_before": 58.8,
+    "insample_after": 80.6,
+    "mel_change_db": 2.61,
+    "style_change_rel": 0.069,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.636,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.851,
+      "mel_rms_db": 2.42
+     },
+     {
+      "it": 40,
+      "cos": 0.803,
+      "mel_rms_db": 2.58
+     },
+     {
+      "it": 60,
+      "cos": 0.77,
+      "mel_rms_db": 2.63
+     },
+     {
+      "it": 80,
+      "cos": 0.783,
+      "mel_rms_db": 2.62
+     },
+     {
+      "it": 100,
+      "cos": 0.832,
+      "mel_rms_db": 2.65
+     },
+     {
+      "it": 119,
+      "cos": 0.836,
+      "mel_rms_db": 2.61
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 60.9,
+  "n_tune": 20,
+  "n_held": 127,
+  "held_s": 361.5,
+  "anchors": {
+   "self_real": {
+    "ecapa": 74.3,
+    "wavlm": 95.1
+   },
+   "source_unconverted": {
+    "ecapa": 23.4,
+    "wavlm": 89.8
+   },
+   "stranger_converted": {
+    "ecapa": 15.8,
+    "wavlm": 61.0
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "vctk_p237",
+  "methods": {
+   "base": {
+    "ecapa": 59.1,
+    "wavlm": 92.9,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 74.9,
+    "wavlm": 94.8,
+    "wer": 5.9,
+    "prep_s": 43.3,
+    "insample_before": 61.7,
+    "insample_after": 87.4,
+    "mel_change_db": 2.39,
+    "style_change_rel": 0.098,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.487,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.875,
+      "mel_rms_db": 2.4
+     },
+     {
+      "it": 40,
+      "cos": 0.865,
+      "mel_rms_db": 2.28
+     },
+     {
+      "it": 60,
+      "cos": 0.88,
+      "mel_rms_db": 2.36
+     },
+     {
+      "it": 80,
+      "cos": 0.829,
+      "mel_rms_db": 2.4
+     },
+     {
+      "it": 100,
+      "cos": 0.887,
+      "mel_rms_db": 2.43
+     },
+     {
+      "it": 119,
+      "cos": 0.883,
+      "mel_rms_db": 2.39
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 68.0,
+    "wavlm": 95.8,
+    "wer": 2.9,
+    "prep_s": 85.2,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 71.6,
+    "wavlm": 96.0,
+    "wer": 5.9,
+    "prep_s": 128.7,
+    "insample_before": 77.2,
+    "insample_after": 88.4,
+    "mel_change_db": 1.99,
+    "style_change_rel": 0.071,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.709,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.886,
+      "mel_rms_db": 1.94
+     },
+     {
+      "it": 40,
+      "cos": 0.883,
+      "mel_rms_db": 1.83
+     },
+     {
+      "it": 60,
+      "cos": 0.898,
+      "mel_rms_db": 1.88
+     },
+     {
+      "it": 80,
+      "cos": 0.823,
+      "mel_rms_db": 1.93
+     },
+     {
+      "it": 100,
+      "cos": 0.887,
+      "mel_rms_db": 1.99
+     },
+     {
+      "it": 119,
+      "cos": 0.895,
+      "mel_rms_db": 1.99
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 63.5,
+  "n_tune": 12,
+  "n_held": 99,
+  "held_s": 362.0,
+  "anchors": {
+   "self_real": {
+    "ecapa": 82.9,
+    "wavlm": 96.2
+   },
+   "source_unconverted": {
+    "ecapa": 10.5,
+    "wavlm": 22.0
+   },
+   "stranger_converted": {
+    "ecapa": 12.4,
+    "wavlm": 44.3
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "vctk_p248",
+  "methods": {
+   "base": {
+    "ecapa": 43.8,
+    "wavlm": 85.1,
+    "wer": 4.4,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 68.8,
+    "wavlm": 92.1,
+    "wer": 5.9,
+    "prep_s": 43.5,
+    "insample_before": 44.8,
+    "insample_after": 83.5,
+    "mel_change_db": 2.94,
+    "style_change_rel": 0.132,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.468,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.842,
+      "mel_rms_db": 2.61
+     },
+     {
+      "it": 40,
+      "cos": 0.84,
+      "mel_rms_db": 2.82
+     },
+     {
+      "it": 60,
+      "cos": 0.844,
+      "mel_rms_db": 2.88
+     },
+     {
+      "it": 80,
+      "cos": 0.764,
+      "mel_rms_db": 2.8
+     },
+     {
+      "it": 100,
+      "cos": 0.872,
+      "mel_rms_db": 2.88
+     },
+     {
+      "it": 119,
+      "cos": 0.852,
+      "mel_rms_db": 2.94
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 52.4,
+    "wavlm": 88.6,
+    "wer": 5.6,
+    "prep_s": 61.1,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 65.5,
+    "wavlm": 92.0,
+    "wer": 5.9,
+    "prep_s": 137.8,
+    "insample_before": 52.2,
+    "insample_after": 80.6,
+    "mel_change_db": 2.89,
+    "style_change_rel": 0.116,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.559,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.826,
+      "mel_rms_db": 2.46
+     },
+     {
+      "it": 40,
+      "cos": 0.817,
+      "mel_rms_db": 2.82
+     },
+     {
+      "it": 60,
+      "cos": 0.805,
+      "mel_rms_db": 2.89
+     },
+     {
+      "it": 80,
+      "cos": 0.765,
+      "mel_rms_db": 2.92
+     },
+     {
+      "it": 100,
+      "cos": 0.832,
+      "mel_rms_db": 2.86
+     },
+     {
+      "it": 119,
+      "cos": 0.81,
+      "mel_rms_db": 2.89
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 62.0,
+  "n_tune": 10,
+  "n_held": 89,
+  "held_s": 361.7,
+  "anchors": {
+   "self_real": {
+    "ecapa": 79.3,
+    "wavlm": 96.4
+   },
+   "source_unconverted": {
+    "ecapa": 1.9,
+    "wavlm": 70.0
+   },
+   "stranger_converted": {
+    "ecapa": 10.9,
+    "wavlm": 64.3
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "vctk_p311",
+  "methods": {
+   "base": {
+    "ecapa": 60.3,
+    "wavlm": 87.4,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 73.5,
+    "wavlm": 90.5,
+    "wer": 2.9,
+    "prep_s": 43.4,
+    "insample_before": 67.5,
+    "insample_after": 88.0,
+    "mel_change_db": 2.46,
+    "style_change_rel": 0.083,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.6,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.896,
+      "mel_rms_db": 2.19
+     },
+     {
+      "it": 40,
+      "cos": 0.878,
+      "mel_rms_db": 2.22
+     },
+     {
+      "it": 60,
+      "cos": 0.895,
+      "mel_rms_db": 2.26
+     },
+     {
+      "it": 80,
+      "cos": 0.821,
+      "mel_rms_db": 2.35
+     },
+     {
+      "it": 100,
+      "cos": 0.896,
+      "mel_rms_db": 2.43
+     },
+     {
+      "it": 119,
+      "cos": 0.906,
+      "mel_rms_db": 2.46
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 71.8,
+    "wavlm": 91.9,
+    "wer": 2.9,
+    "prep_s": 53.6,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 75.7,
+    "wavlm": 92.3,
+    "wer": 2.9,
+    "prep_s": 97.3,
+    "insample_before": 76.4,
+    "insample_after": 86.6,
+    "mel_change_db": 2.01,
+    "style_change_rel": 0.069,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.7,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.88,
+      "mel_rms_db": 1.89
+     },
+     {
+      "it": 40,
+      "cos": 0.891,
+      "mel_rms_db": 1.89
+     },
+     {
+      "it": 60,
+      "cos": 0.887,
+      "mel_rms_db": 1.95
+     },
+     {
+      "it": 80,
+      "cos": 0.77,
+      "mel_rms_db": 2.04
+     },
+     {
+      "it": 100,
+      "cos": 0.898,
+      "mel_rms_db": 2.09
+     },
+     {
+      "it": 119,
+      "cos": 0.897,
+      "mel_rms_db": 2.01
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 63.4,
+  "n_tune": 11,
+  "n_held": 101,
+  "held_s": 360.0,
+  "anchors": {
+   "self_real": {
+    "ecapa": 83.8,
+    "wavlm": 94.5
+   },
+   "source_unconverted": {
+    "ecapa": 1.3,
+    "wavlm": 57.8
+   },
+   "stranger_converted": {
+    "ecapa": 8.0,
+    "wavlm": 63.3
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "zeroth_104",
+  "methods": {
+   "base": {
+    "ecapa": 41.4,
+    "wavlm": 80.2,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 68.4,
+    "wavlm": 89.6,
+    "wer": 2.9,
+    "prep_s": 43.1,
+    "insample_before": 44.7,
+    "insample_after": 81.1,
+    "mel_change_db": 3.62,
+    "style_change_rel": 0.114,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.38,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.725,
+      "mel_rms_db": 2.94
+     },
+     {
+      "it": 40,
+      "cos": 0.802,
+      "mel_rms_db": 3.18
+     },
+     {
+      "it": 60,
+      "cos": 0.821,
+      "mel_rms_db": 3.38
+     },
+     {
+      "it": 80,
+      "cos": 0.769,
+      "mel_rms_db": 3.49
+     },
+     {
+      "it": 100,
+      "cos": 0.825,
+      "mel_rms_db": 3.53
+     },
+     {
+      "it": 119,
+      "cos": 0.809,
+      "mel_rms_db": 3.62
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 47.7,
+    "wavlm": 82.4,
+    "wer": 0.0,
+    "prep_s": 60.7,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 65.5,
+    "wavlm": 89.8,
+    "wer": 2.9,
+    "prep_s": 103.8,
+    "insample_before": 46.6,
+    "insample_after": 75.6,
+    "mel_change_db": 3.57,
+    "style_change_rel": 0.126,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.385,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.695,
+      "mel_rms_db": 2.83
+     },
+     {
+      "it": 40,
+      "cos": 0.704,
+      "mel_rms_db": 3.03
+     },
+     {
+      "it": 60,
+      "cos": 0.755,
+      "mel_rms_db": 3.31
+     },
+     {
+      "it": 80,
+      "cos": 0.661,
+      "mel_rms_db": 3.49
+     },
+     {
+      "it": 100,
+      "cos": 0.781,
+      "mel_rms_db": 3.65
+     },
+     {
+      "it": 119,
+      "cos": 0.752,
+      "mel_rms_db": 3.57
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 67.0,
+  "n_tune": 7,
+  "n_held": 35,
+  "held_s": 356.8,
+  "anchors": {
+   "self_real": {
+    "ecapa": 86.4,
+    "wavlm": 97.8
+   },
+   "source_unconverted": {
+    "ecapa": 2.3,
+    "wavlm": 29.4
+   },
+   "stranger_converted": {
+    "ecapa": 8.6,
+    "wavlm": 50.6
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "zeroth_105",
+  "methods": {
+   "base": {
+    "ecapa": 32.3,
+    "wavlm": 75.4,
+    "wer": 0.0,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 64.3,
+    "wavlm": 87.2,
+    "wer": 0.0,
+    "prep_s": 43.0,
+    "insample_before": 35.1,
+    "insample_after": 80.8,
+    "mel_change_db": 3.48,
+    "style_change_rel": 0.121,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.334,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.75,
+      "mel_rms_db": 3.0
+     },
+     {
+      "it": 40,
+      "cos": 0.799,
+      "mel_rms_db": 3.24
+     },
+     {
+      "it": 60,
+      "cos": 0.811,
+      "mel_rms_db": 3.42
+     },
+     {
+      "it": 80,
+      "cos": 0.761,
+      "mel_rms_db": 3.5
+     },
+     {
+      "it": 100,
+      "cos": 0.879,
+      "mel_rms_db": 3.49
+     },
+     {
+      "it": 119,
+      "cos": 0.815,
+      "mel_rms_db": 3.48
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 37.8,
+    "wavlm": 82.8,
+    "wer": 0.0,
+    "prep_s": 79.1,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 65.4,
+    "wavlm": 90.8,
+    "wer": 0.0,
+    "prep_s": 122.3,
+    "insample_before": 40.6,
+    "insample_after": 78.3,
+    "mel_change_db": 3.39,
+    "style_change_rel": 0.145,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.422,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.743,
+      "mel_rms_db": 2.94
+     },
+     {
+      "it": 40,
+      "cos": 0.756,
+      "mel_rms_db": 3.3
+     },
+     {
+      "it": 60,
+      "cos": 0.793,
+      "mel_rms_db": 3.37
+     },
+     {
+      "it": 80,
+      "cos": 0.684,
+      "mel_rms_db": 3.45
+     },
+     {
+      "it": 100,
+      "cos": 0.851,
+      "mel_rms_db": 3.41
+     },
+     {
+      "it": 119,
+      "cos": 0.79,
+      "mel_rms_db": 3.39
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 64.2,
+  "n_tune": 5,
+  "n_held": 33,
+  "held_s": 359.6,
+  "anchors": {
+   "self_real": {
+    "ecapa": 91.8,
+    "wavlm": 98.7
+   },
+   "source_unconverted": {
+    "ecapa": 6.1,
+    "wavlm": 75.5
+   },
+   "stranger_converted": {
+    "ecapa": 9.8,
+    "wavlm": 53.5
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "zeroth_112",
+  "methods": {
+   "base": {
+    "ecapa": 44.4,
+    "wavlm": 79.7,
+    "wer": 0.0,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 62.8,
+    "wavlm": 91.6,
+    "wer": 5.7,
+    "prep_s": 43.1,
+    "insample_before": 48.6,
+    "insample_after": 82.3,
+    "mel_change_db": 3.2,
+    "style_change_rel": 0.084,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.423,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.757,
+      "mel_rms_db": 2.75
+     },
+     {
+      "it": 40,
+      "cos": 0.838,
+      "mel_rms_db": 2.9
+     },
+     {
+      "it": 60,
+      "cos": 0.86,
+      "mel_rms_db": 3.05
+     },
+     {
+      "it": 80,
+      "cos": 0.816,
+      "mel_rms_db": 3.13
+     },
+     {
+      "it": 100,
+      "cos": 0.868,
+      "mel_rms_db": 3.19
+     },
+     {
+      "it": 119,
+      "cos": 0.85,
+      "mel_rms_db": 3.2
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 49.4,
+    "wavlm": 88.9,
+    "wer": 0.0,
+    "prep_s": 79.0,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 63.1,
+    "wavlm": 93.2,
+    "wer": 2.9,
+    "prep_s": 122.5,
+    "insample_before": 55.1,
+    "insample_after": 83.5,
+    "mel_change_db": 2.92,
+    "style_change_rel": 0.097,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.488,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.794,
+      "mel_rms_db": 2.67
+     },
+     {
+      "it": 40,
+      "cos": 0.859,
+      "mel_rms_db": 2.66
+     },
+     {
+      "it": 60,
+      "cos": 0.867,
+      "mel_rms_db": 2.8
+     },
+     {
+      "it": 80,
+      "cos": 0.842,
+      "mel_rms_db": 2.87
+     },
+     {
+      "it": 100,
+      "cos": 0.867,
+      "mel_rms_db": 2.83
+     },
+     {
+      "it": 119,
+      "cos": 0.852,
+      "mel_rms_db": 2.92
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 66.4,
+  "n_tune": 6,
+  "n_held": 20,
+  "held_s": 207.1,
+  "anchors": {
+   "self_real": {
+    "ecapa": 88.0,
+    "wavlm": 98.7
+   },
+   "source_unconverted": {
+    "ecapa": 6.9,
+    "wavlm": 25.9
+   },
+   "stranger_converted": {
+    "ecapa": 11.4,
+    "wavlm": 49.2
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "zeroth_118",
+  "methods": {
+   "base": {
+    "ecapa": 37.0,
+    "wavlm": 78.1,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 58.3,
+    "wavlm": 90.3,
+    "wer": 5.7,
+    "prep_s": 58.5,
+    "insample_before": 43.7,
+    "insample_after": 84.9,
+    "mel_change_db": 3.17,
+    "style_change_rel": 0.106,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.391,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.776,
+      "mel_rms_db": 2.75
+     },
+     {
+      "it": 40,
+      "cos": 0.856,
+      "mel_rms_db": 2.84
+     },
+     {
+      "it": 60,
+      "cos": 0.858,
+      "mel_rms_db": 3.01
+     },
+     {
+      "it": 80,
+      "cos": 0.806,
+      "mel_rms_db": 3.08
+     },
+     {
+      "it": 100,
+      "cos": 0.867,
+      "mel_rms_db": 3.06
+     },
+     {
+      "it": 119,
+      "cos": 0.855,
+      "mel_rms_db": 3.17
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 48.3,
+    "wavlm": 83.6,
+    "wer": 2.9,
+    "prep_s": 58.8,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 61.9,
+    "wavlm": 90.8,
+    "wer": 5.7,
+    "prep_s": 101.9,
+    "insample_before": 51.6,
+    "insample_after": 81.7,
+    "mel_change_db": 2.93,
+    "style_change_rel": 0.118,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.464,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.742,
+      "mel_rms_db": 2.63
+     },
+     {
+      "it": 40,
+      "cos": 0.852,
+      "mel_rms_db": 2.72
+     },
+     {
+      "it": 60,
+      "cos": 0.836,
+      "mel_rms_db": 2.8
+     },
+     {
+      "it": 80,
+      "cos": 0.764,
+      "mel_rms_db": 2.89
+     },
+     {
+      "it": 100,
+      "cos": 0.845,
+      "mel_rms_db": 2.9
+     },
+     {
+      "it": 119,
+      "cos": 0.802,
+      "mel_rms_db": 2.93
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 63.4,
+  "n_tune": 7,
+  "n_held": 38,
+  "held_s": 356.8,
+  "anchors": {
+   "self_real": {
+    "ecapa": 91.1,
+    "wavlm": 98.7
+   },
+   "source_unconverted": {
+    "ecapa": 5.1,
+    "wavlm": 35.5
+   },
+   "stranger_converted": {
+    "ecapa": 9.9,
+    "wavlm": 55.0
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "zeroth_121",
+  "methods": {
+   "base": {
+    "ecapa": 37.1,
+    "wavlm": 89.2,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 67.3,
+    "wavlm": 95.2,
+    "wer": 5.1,
+    "prep_s": 43.1,
+    "insample_before": 36.4,
+    "insample_after": 82.8,
+    "mel_change_db": 3.46,
+    "style_change_rel": 0.119,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.34,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.788,
+      "mel_rms_db": 3.09
+     },
+     {
+      "it": 40,
+      "cos": 0.813,
+      "mel_rms_db": 3.31
+     },
+     {
+      "it": 60,
+      "cos": 0.825,
+      "mel_rms_db": 3.19
+     },
+     {
+      "it": 80,
+      "cos": 0.7,
+      "mel_rms_db": 3.22
+     },
+     {
+      "it": 100,
+      "cos": 0.872,
+      "mel_rms_db": 3.24
+     },
+     {
+      "it": 119,
+      "cos": 0.84,
+      "mel_rms_db": 3.46
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 41.6,
+    "wavlm": 91.3,
+    "wer": 2.9,
+    "prep_s": 61.4,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 67.1,
+    "wavlm": 95.3,
+    "wer": 2.9,
+    "prep_s": 104.6,
+    "insample_before": 42.9,
+    "insample_after": 78.8,
+    "mel_change_db": 3.47,
+    "style_change_rel": 0.158,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.409,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.773,
+      "mel_rms_db": 2.97
+     },
+     {
+      "it": 40,
+      "cos": 0.773,
+      "mel_rms_db": 3.33
+     },
+     {
+      "it": 60,
+      "cos": 0.767,
+      "mel_rms_db": 3.25
+     },
+     {
+      "it": 80,
+      "cos": 0.646,
+      "mel_rms_db": 3.28
+     },
+     {
+      "it": 100,
+      "cos": 0.812,
+      "mel_rms_db": 3.42
+     },
+     {
+      "it": 119,
+      "cos": 0.801,
+      "mel_rms_db": 3.47
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 62.5,
+  "n_tune": 8,
+  "n_held": 42,
+  "held_s": 361.0,
+  "anchors": {
+   "self_real": {
+    "ecapa": 86.5,
+    "wavlm": 98.7
+   },
+   "source_unconverted": {
+    "ecapa": 4.7,
+    "wavlm": 74.6
+   },
+   "stranger_converted": {
+    "ecapa": 7.7,
+    "wavlm": 61.3
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "zeroth_126",
+  "methods": {
+   "base": {
+    "ecapa": 35.2,
+    "wavlm": 86.0,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 65.3,
+    "wavlm": 92.8,
+    "wer": 2.9,
+    "prep_s": 43.5,
+    "insample_before": 35.8,
+    "insample_after": 82.5,
+    "mel_change_db": 3.37,
+    "style_change_rel": 0.113,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.353,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.764,
+      "mel_rms_db": 2.94
+     },
+     {
+      "it": 40,
+      "cos": 0.782,
+      "mel_rms_db": 3.15
+     },
+     {
+      "it": 60,
+      "cos": 0.837,
+      "mel_rms_db": 3.18
+     },
+     {
+      "it": 80,
+      "cos": 0.767,
+      "mel_rms_db": 3.27
+     },
+     {
+      "it": 100,
+      "cos": 0.87,
+      "mel_rms_db": 3.33
+     },
+     {
+      "it": 119,
+      "cos": 0.851,
+      "mel_rms_db": 3.37
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 45.2,
+    "wavlm": 88.1,
+    "wer": 2.9,
+    "prep_s": 86.1,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 65.7,
+    "wavlm": 93.0,
+    "wer": 5.7,
+    "prep_s": 129.3,
+    "insample_before": 41.9,
+    "insample_after": 77.3,
+    "mel_change_db": 3.39,
+    "style_change_rel": 0.127,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.461,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.715,
+      "mel_rms_db": 2.79
+     },
+     {
+      "it": 40,
+      "cos": 0.756,
+      "mel_rms_db": 3.04
+     },
+     {
+      "it": 60,
+      "cos": 0.79,
+      "mel_rms_db": 3.13
+     },
+     {
+      "it": 80,
+      "cos": 0.717,
+      "mel_rms_db": 3.13
+     },
+     {
+      "it": 100,
+      "cos": 0.816,
+      "mel_rms_db": 3.36
+     },
+     {
+      "it": 119,
+      "cos": 0.762,
+      "mel_rms_db": 3.39
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 62.8,
+  "n_tune": 6,
+  "n_held": 33,
+  "held_s": 343.5,
+  "anchors": {
+   "self_real": {
+    "ecapa": 86.7,
+    "wavlm": 98.2
+   },
+   "source_unconverted": {
+    "ecapa": 7.4,
+    "wavlm": 76.1
+   },
+   "stranger_converted": {
+    "ecapa": 11.9,
+    "wavlm": 61.0
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "zeroth_132",
+  "methods": {
+   "base": {
+    "ecapa": 35.3,
+    "wavlm": 86.7,
+    "wer": 5.7,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 64.6,
+    "wavlm": 93.5,
+    "wer": 5.7,
+    "prep_s": 43.3,
+    "insample_before": 32.8,
+    "insample_after": 84.2,
+    "mel_change_db": 3.3,
+    "style_change_rel": 0.105,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.373,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.804,
+      "mel_rms_db": 2.95
+     },
+     {
+      "it": 40,
+      "cos": 0.823,
+      "mel_rms_db": 3.14
+     },
+     {
+      "it": 60,
+      "cos": 0.835,
+      "mel_rms_db": 3.23
+     },
+     {
+      "it": 80,
+      "cos": 0.772,
+      "mel_rms_db": 3.33
+     },
+     {
+      "it": 100,
+      "cos": 0.872,
+      "mel_rms_db": 3.32
+     },
+     {
+      "it": 119,
+      "cos": 0.847,
+      "mel_rms_db": 3.3
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 46.8,
+    "wavlm": 88.8,
+    "wer": 2.9,
+    "prep_s": 62.6,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 67.4,
+    "wavlm": 93.1,
+    "wer": 2.9,
+    "prep_s": 106.0,
+    "insample_before": 42.6,
+    "insample_after": 78.5,
+    "mel_change_db": 3.23,
+    "style_change_rel": 0.104,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.463,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.789,
+      "mel_rms_db": 2.83
+     },
+     {
+      "it": 40,
+      "cos": 0.79,
+      "mel_rms_db": 3.05
+     },
+     {
+      "it": 60,
+      "cos": 0.769,
+      "mel_rms_db": 3.1
+     },
+     {
+      "it": 80,
+      "cos": 0.666,
+      "mel_rms_db": 3.17
+     },
+     {
+      "it": 100,
+      "cos": 0.827,
+      "mel_rms_db": 3.2
+     },
+     {
+      "it": 119,
+      "cos": 0.819,
+      "mel_rms_db": 3.23
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 61.6,
+  "n_tune": 7,
+  "n_held": 29,
+  "held_s": 247.3,
+  "anchors": {
+   "self_real": {
+    "ecapa": 89.2,
+    "wavlm": 98.7
+   },
+   "source_unconverted": {
+    "ecapa": 4.1,
+    "wavlm": 73.2
+   },
+   "stranger_converted": {
+    "ecapa": 7.7,
+    "wavlm": 63.3
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "zeroth_137",
+  "methods": {
+   "base": {
+    "ecapa": 46.3,
+    "wavlm": 88.3,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 71.1,
+    "wavlm": 93.6,
+    "wer": 2.9,
+    "prep_s": 43.3,
+    "insample_before": 47.9,
+    "insample_after": 83.0,
+    "mel_change_db": 2.94,
+    "style_change_rel": 0.089,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.463,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.826,
+      "mel_rms_db": 2.78
+     },
+     {
+      "it": 40,
+      "cos": 0.851,
+      "mel_rms_db": 2.91
+     },
+     {
+      "it": 60,
+      "cos": 0.871,
+      "mel_rms_db": 2.91
+     },
+     {
+      "it": 80,
+      "cos": 0.794,
+      "mel_rms_db": 2.91
+     },
+     {
+      "it": 100,
+      "cos": 0.887,
+      "mel_rms_db": 2.94
+     },
+     {
+      "it": 119,
+      "cos": 0.871,
+      "mel_rms_db": 2.94
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 54.0,
+    "wavlm": 89.9,
+    "wer": 2.9,
+    "prep_s": 62.4,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 68.7,
+    "wavlm": 93.0,
+    "wer": 2.9,
+    "prep_s": 106.2,
+    "insample_before": 58.5,
+    "insample_after": 80.5,
+    "mel_change_db": 2.89,
+    "style_change_rel": 0.088,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.586,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.801,
+      "mel_rms_db": 2.51
+     },
+     {
+      "it": 40,
+      "cos": 0.822,
+      "mel_rms_db": 2.69
+     },
+     {
+      "it": 60,
+      "cos": 0.818,
+      "mel_rms_db": 2.75
+     },
+     {
+      "it": 80,
+      "cos": 0.736,
+      "mel_rms_db": 2.8
+     },
+     {
+      "it": 100,
+      "cos": 0.865,
+      "mel_rms_db": 2.92
+     },
+     {
+      "it": 119,
+      "cos": 0.844,
+      "mel_rms_db": 2.89
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 61.5,
+  "n_tune": 7,
+  "n_held": 16,
+  "held_s": 146.4,
+  "anchors": {
+   "self_real": {
+    "ecapa": 91.2,
+    "wavlm": 98.5
+   },
+   "source_unconverted": {
+    "ecapa": 6.5,
+    "wavlm": 71.5
+   },
+   "stranger_converted": {
+    "ecapa": 13.9,
+    "wavlm": 62.2
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "zeroth_147",
+  "methods": {
+   "base": {
+    "ecapa": 42.9,
+    "wavlm": 88.9,
+    "wer": 5.7,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 65.8,
+    "wavlm": 92.7,
+    "wer": 5.7,
+    "prep_s": 43.9,
+    "insample_before": 41.3,
+    "insample_after": 80.8,
+    "mel_change_db": 3.24,
+    "style_change_rel": 0.118,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.385,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.759,
+      "mel_rms_db": 2.69
+     },
+     {
+      "it": 40,
+      "cos": 0.817,
+      "mel_rms_db": 2.83
+     },
+     {
+      "it": 60,
+      "cos": 0.855,
+      "mel_rms_db": 3.0
+     },
+     {
+      "it": 80,
+      "cos": 0.717,
+      "mel_rms_db": 3.16
+     },
+     {
+      "it": 100,
+      "cos": 0.859,
+      "mel_rms_db": 3.29
+     },
+     {
+      "it": 119,
+      "cos": 0.826,
+      "mel_rms_db": 3.24
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 43.7,
+    "wavlm": 87.9,
+    "wer": 5.7,
+    "prep_s": 97.4,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 64.1,
+    "wavlm": 90.2,
+    "wer": 5.7,
+    "prep_s": 141.2,
+    "insample_before": 44.8,
+    "insample_after": 73.1,
+    "mel_change_db": 3.07,
+    "style_change_rel": 0.09,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.406,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.723,
+      "mel_rms_db": 2.49
+     },
+     {
+      "it": 40,
+      "cos": 0.789,
+      "mel_rms_db": 2.73
+     },
+     {
+      "it": 60,
+      "cos": 0.803,
+      "mel_rms_db": 2.9
+     },
+     {
+      "it": 80,
+      "cos": 0.59,
+      "mel_rms_db": 3.01
+     },
+     {
+      "it": 100,
+      "cos": 0.822,
+      "mel_rms_db": 3.05
+     },
+     {
+      "it": 119,
+      "cos": 0.764,
+      "mel_rms_db": 3.07
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 71.0,
+  "n_tune": 7,
+  "n_held": 37,
+  "held_s": 359.2,
+  "anchors": {
+   "self_real": {
+    "ecapa": 85.5,
+    "wavlm": 98.7
+   },
+   "source_unconverted": {
+    "ecapa": -1.3,
+    "wavlm": 77.9
+   },
+   "stranger_converted": {
+    "ecapa": 4.4,
+    "wavlm": 61.7
+   }
+  },
+  "src_wer": 2.9
+ },
+ {
+  "spk": "zeroth_149",
+  "methods": {
+   "base": {
+    "ecapa": 35.1,
+    "wavlm": 79.2,
+    "wer": 2.9,
+    "prep_s": 0.0,
+    "store_mb": 1.1
+   },
+   "tune": {
+    "ecapa": 61.2,
+    "wavlm": 89.1,
+    "wer": 2.9,
+    "prep_s": 43.7,
+    "insample_before": 41.5,
+    "insample_after": 85.5,
+    "mel_change_db": 3.2,
+    "style_change_rel": 0.112,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.4,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.801,
+      "mel_rms_db": 3.0
+     },
+     {
+      "it": 40,
+      "cos": 0.857,
+      "mel_rms_db": 3.05
+     },
+     {
+      "it": 60,
+      "cos": 0.879,
+      "mel_rms_db": 3.03
+     },
+     {
+      "it": 80,
+      "cos": 0.85,
+      "mel_rms_db": 3.17
+     },
+     {
+      "it": 100,
+      "cos": 0.881,
+      "mel_rms_db": 3.0
+     },
+     {
+      "it": 119,
+      "cos": 0.869,
+      "mel_rms_db": 3.2
+     }
+    ],
+    "store_mb": 1.45
+   },
+   "ft": {
+    "ecapa": 45.0,
+    "wavlm": 82.5,
+    "wer": 2.9,
+    "prep_s": 93.6,
+    "store_mb": 114.8
+   },
+   "fttune": {
+    "ecapa": 63.4,
+    "wavlm": 89.3,
+    "wer": 2.9,
+    "prep_s": 137.4,
+    "insample_before": 50.9,
+    "insample_after": 83.4,
+    "mel_change_db": 3.21,
+    "style_change_rel": 0.155,
+    "hist": [
+     {
+      "it": 0,
+      "cos": 0.475,
+      "mel_rms_db": 0.43
+     },
+     {
+      "it": 20,
+      "cos": 0.807,
+      "mel_rms_db": 2.76
+     },
+     {
+      "it": 40,
+      "cos": 0.829,
+      "mel_rms_db": 2.87
+     },
+     {
+      "it": 60,
+      "cos": 0.845,
+      "mel_rms_db": 2.88
+     },
+     {
+      "it": 80,
+      "cos": 0.819,
+      "mel_rms_db": 3.01
+     },
+     {
+      "it": 100,
+      "cos": 0.861,
+      "mel_rms_db": 3.01
+     },
+     {
+      "it": 119,
+      "cos": 0.85,
+      "mel_rms_db": 3.21
+     }
+    ],
+    "store_mb": 115.14
+   }
+  },
+  "tune_s": 66.4,
+  "n_tune": 9,
+  "n_held": 19,
+  "held_s": 143.2,
+  "anchors": {
+   "self_real": {
+    "ecapa": 87.2,
+    "wavlm": 98.3
+   },
+   "source_unconverted": {
+    "ecapa": 4.0,
+    "wavlm": 34.0
+   },
+   "stranger_converted": {
+    "ecapa": 6.3,
+    "wavlm": 55.0
+   }
+  },
+  "src_wer": 2.9
+ }
+]

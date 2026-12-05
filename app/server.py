@@ -49,7 +49,18 @@ def mobile_root():
     return RedirectResponse("/app/")
 
 
-app.mount("/app", StaticFiles(directory=MOBILE, html=True), name="mobile")
+class _FreshStatic(StaticFiles):
+    """앱 화면 파일: 브라우저가 열 때마다 바뀌었는지 서버에 확인하게 한다 (안 바뀌었으면 304 라 빠름).
+    이 헤더가 없으면 Chrome 이 파일 날짜만 보고 '며칠은 그대로 써도 된다'고 짐작해 옛 파일을 섞어 쓴다.
+    그러면 새 파일이 옛 파일에 없는 이름을 찾다가 시작 화면에서 멈춤 (12-05 사용자 Chrome 에서 실제로 겪음)."""
+
+    async def get_response(self, path, scope):
+        r = await super().get_response(path, scope)
+        r.headers["Cache-Control"] = "no-cache"
+        return r
+
+
+app.mount("/app", _FreshStatic(directory=MOBILE, html=True), name="mobile")
 app.include_router(live.router)   # 실시간 번역기 (B 경로): /ws/live
 
 _engine = None
@@ -92,13 +103,31 @@ def script():
 
 @app.get("/api/profiles")
 def profiles():
-    return prof.list_profiles()
+    rows = prof.list_profiles()
+    for r in rows:                                   # 목소리 맞추는 중이면 표시 (앱 목소리 고르기에서 '맞추는 중')
+        if not r.get("preset") and not voice_learn.tune_state(r["name"])["ready"]:
+            r["tuning"] = True
+    return rows
+
+
+PRESET_BUSY = "기본 목소리 이름이라 쓸 수 없어요. 다른 이름으로 해 주세요"
+
+
+@app.get("/api/profiles/{name}/sample")
+def profile_sample(name: str):
+    """기본(시험용) 목소리의 '진짜 목소리' — 학습에 안 쓴 그 사람의 실제 녹음. 사용자 목소리는 내주지 않는다."""
+    f = prof.preset_sample(name)
+    if f is None:
+        return JSONResponse({"error": "들려줄 녹음이 없어요"}, 404)
+    return FileResponse(f, media_type="audio/wav")
 
 
 @app.post("/api/enroll/clip")
 async def enroll_clip(name: str = Form(...), emotion: str = Form(...), file: UploadFile = File(...)):
     if emotion not in config.EMOTIONS:
         return JSONResponse({"error": "unknown emotion"}, 400)
+    if prof.is_preset(name):                         # 기본 목소리 폴더에 다른 사람 녹음이 섞이지 않게
+        return JSONResponse({"error": PRESET_BUSY}, 400)
     y, sr = sf.read(io.BytesIO(await file.read()), dtype="float32")
     if y.ndim > 1:
         y = y.mean(1)
@@ -117,6 +146,8 @@ async def enroll_clip(name: str = Form(...), emotion: str = Form(...), file: Upl
 
 @app.post("/api/enroll/build")
 async def enroll_build(name: str = Form(...)):
+    if prof.is_preset(name):
+        return JSONResponse({"error": PRESET_BUSY}, 400)
     try:
         async with gpu_lock:
             meta = await asyncio.to_thread(prof.build, name)
@@ -132,6 +163,12 @@ async def enroll_build(name: str = Form(...)):
         return JSONResponse({"error": str(e)}, 400)
 
 
+@app.get("/api/voice/ready")
+def voice_ready(profile: str):
+    """'목소리 만들기' 뒤 실시간 목소리를 다 맞췄는지 (약 4분). ready=False 면 left_s 초쯤 남음."""
+    return voice_learn.tune_state(profile)
+
+
 # ---------- 쓸수록 닮아 가는 목소리 (동시통역 중 모은 내 목소리로 자동 학습, pipeline/voice_learn.py) ----------
 @app.get("/api/voice/learn")
 async def voice_learn_status(profile: str):
@@ -141,6 +178,8 @@ async def voice_learn_status(profile: str):
 @app.delete("/api/voice/learn")
 async def voice_learn_delete(profile: str):
     """모은 목소리·학습 결과 전부 지우기 (등록 녹음은 남김). 다음 연결부터 등록 녹음으로 흉내."""
+    if prof.is_preset(profile):                      # 기본 목소리의 학습 결과는 지우지 않음 (모은 적도 없음)
+        return JSONResponse({"error": "기본 목소리는 지울 게 없어요"}, 400)
     r = await asyncio.to_thread(voice_learn.delete, profile)
     live.forget(profile)
     return r

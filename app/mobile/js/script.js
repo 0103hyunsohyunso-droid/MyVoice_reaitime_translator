@@ -23,9 +23,23 @@ export const FALLBACK_SCRIPT = {
   },
 };
 
+// 평문 모드의 두 번째 평온 대본 (감정이 실리지 않는 일상 문장). 서버에는 평온 녹음으로 저장된다.
+// 평온 녹음이 길수록 동시통역 목소리의 참조·조절 목표가 넉넉해진다 (참조는 최대 25초).
+export const PLAIN_EXTRA = "오늘은 날씨가 맑고 바람이 조금 불어요. 아침에 커피를 한 잔 마시고, 오전에는 밀린 메일에 답장을 했습니다. " +
+  "점심을 먹은 뒤에는 다음 주 일정을 정리했고, 저녁에는 가족과 함께 동네를 천천히 걸을 생각입니다.";
+
 // 녹음 단계: 감정마다 한 번. 평온은 감정 판단의 기준선이라 꼭 필요하고, 나머지는 건너뛸 수 있다.
-export function recordSteps(script) {
+// plain(평문 모드): 감정 대본 없이 평온 대본 두 개 (두 번째는 건너뛸 수 있음)
+export function recordSteps(script, plain = false) {
   const s = script && script.neutral ? script : FALLBACK_SCRIPT;
+  if (plain) {
+    const guide = "평소에 말하듯 편하게 · 10~20초면 충분해요";
+    return [
+      { id: "neutral", emotion: "neutral", required: true, title: "평소 말투로 읽어 주세요", guide, text: s.neutral.text },
+      { id: "neutral2", emotion: "neutral", required: false, title: "한 번 더, 평소 말투로 읽어 주세요",
+        guide: "녹음이 길수록 더 닮아요 · 건너뛰어도 돼요", text: PLAIN_EXTRA },
+    ];
+  }
   return EMOS.filter((e) => s[e]?.text).map((e) => {
     const tone = ((s[e].label || "").match(/\((.+)\)/) || [])[1] || "";
     return {

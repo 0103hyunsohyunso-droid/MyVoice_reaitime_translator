@@ -1,5 +1,6 @@
 // 1차 녹음: 감정별 서버 대본(평온 → 기쁨 → 슬픔 → 화남)을 보여 주고 녹음 → 들어보기 → 제출(서버 저장)
 // → 다 하면 목소리 프로필 만들기(서버) → 통역으로. 평온은 꼭 필요하고 나머지 감정은 건너뛸 수 있다.
+// 평문 모드(state.plain): 감정 대본 없이 평온 대본 두 개 (script.js recordSteps).
 import { state, update, safeName, freeKey } from "../store.js";
 import { api } from "../api.js";
 import { remember } from "../account.js";
@@ -9,7 +10,7 @@ import { EMO, EMOS, emoName } from "../emo.js";
 import { sfx } from "../sfx.js";
 import { icon } from "../icons.js";
 import { confetti, esc, toast } from "../ui.js";
-import { voiceSheet } from "./voices.js";
+import { tuneLeft, voiceSheet } from "./voices.js";
 
 const TARGET_S = 15;  // 진행 막대 한 칸이 거의 차는 길이 (권장 10~20초)
 const MIN_S = 3;      // 서버가 받는 최소 길이
@@ -18,7 +19,7 @@ const QUIET = 0.01;   // 가장 큰 소리가 이보다 작으면(최대 음량�
 const BARS = 24;
 
 let cleanup = null;
-let hooks = null;     // 화면 확인용 (?rec=rec|ready|ok|bad|building|done|fail)
+let hooks = null;     // 화면 확인용 (?rec=rec|ready|ok|bad|building|tuning|done|fail)
 
 export function leave() {
   cleanup?.();
@@ -45,7 +46,7 @@ const handled = (v) => v > 0 || v === -1; // 저장했거나(초) 건너뜀(-1)
 
 export function render(view, ctx) {
   const key = voiceKey(ctx);
-  const steps = recordSteps(ctx.script);
+  const steps = recordSteps(ctx.script, state.plain);   // 평문 모드면 평온 대본 두 개만
   const done = state.recorded[key] || {};
   const idx = steps.findIndex((r) => !handled(done[r.id]));
   if (idx < 0) return renderBuild(view, ctx, key);
@@ -306,6 +307,7 @@ function renderStep(view, ctx, key, steps, idx) {
     bad() { fake = true; seconds = 12.4; mode = "ready"; failure("서버에 연결할 수 없어요"); },
     building: () => renderBuild(view, ctx, key, "building"),
     done: () => renderBuild(view, ctx, key, "done"),
+    tuning: () => renderBuild(view, ctx, key, "tuning"),
     fail: () => renderBuild(view, ctx, key, "fail"),
   };
 }
@@ -360,6 +362,35 @@ function renderBuild(view, ctx, key, pv) {
     sfx("wrong");
   }
 
+  // 목소리 맞추기(서버, 약 4분)가 끝나야 '준비 완료'. 그 전에 쓰면 남 목소리 수준이라 (12-06 사용자 요청)
+  async function waitTune(emotions) {
+    const bar = q(".flow-body .progress");
+    let shown = false;
+    while (root.isConnected) {
+      let t;
+      try { t = await api().voiceReady(key); } catch { t = { ready: true }; }   // 이 기능이 없는 예전 서버는 바로 준비
+      if (!root.isConnected) return;
+      if (t.ready) {
+        bar.classList.add("indet");
+        bar.firstElementChild.style.width = "";
+        return built(emotions);
+      }
+      if (!shown) {
+        shown = true;
+        badge.className = "big-badge c-blue pulse";
+        badge.innerHTML = icon("wave");
+        title.textContent = "목소리를 맞추는 중이에요";
+        bar.classList.remove("indet");
+        foot.hidden = false;
+        foot.innerHTML = `<button class="btn ghost block" data-act="browse">기다리는 동안 둘러보기</button>`;
+      }
+      const pct = Math.min(95, Math.round((100 * t.elapsed_s) / (t.expected_s || 240)));
+      bar.firstElementChild.style.width = `${Math.max(4, pct)}%`;
+      sub.innerHTML = `내 목소리와 더 닮게 맞추고 있어요.<br><b>${tuneLeft(t)}</b> · 다 맞추면 바로 통역할 수 있어요.`;
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  }
+
   async function run() {
     badge.className = "big-badge c-blue pulse";
     badge.innerHTML = icon("wave");
@@ -373,7 +404,7 @@ function renderBuild(view, ctx, key, pv) {
       const done = state.recorded[key] || {};
       update({ profile: key, voice: key });
       remember({ profile: key, voice: key });
-      if (root.isConnected) built(r?.emotions || EMOS.filter((e) => done[e] > 0));
+      if (root.isConnected) await waitTune(r?.emotions || EMOS.filter((e) => done[e] > 0));
     } catch (e) {
       if (root.isConnected) failed(e.message || String(e));
     }
@@ -381,7 +412,7 @@ function renderBuild(view, ctx, key, pv) {
 
   root.addEventListener("click", (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act;
-    if (act === "go") ctx.go("live");
+    if (act === "go" || act === "browse") ctx.go("live");
     else if (act === "again") run();
     else if (act === "pick") voiceSheet(ctx);
     else if (act === "rerecord") {
@@ -396,5 +427,6 @@ function renderBuild(view, ctx, key, pv) {
   if (pv === "done") return built(["neutral", "happy", "sad", "angry"]);
   if (pv === "fail") return failed("평온한(neutral) 등록 음성은 꼭 필요합니다 (감정 판단의 기준선)");
   if (pv === "building") return;
+  if (pv === "tuning") return waitTune(["neutral", "happy", "sad", "angry"]);
   run();
 }

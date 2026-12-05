@@ -58,6 +58,8 @@ const real = {
 
   // 쓸수록 닮아 가는 목소리 (서버 pipeline/voice_learn.py): 모은 양·학습 상태 / 모은 목소리 지우기
   learnStatus: (profile) => call("/api/voice/learn?profile=" + encodeURIComponent(profile)),
+  // '목소리 만들기' 뒤 실시간 목소리를 다 맞췄는지 (약 4분): { ready, status, elapsed_s, expected_s, left_s }
+  voiceReady: (profile) => call("/api/voice/ready?profile=" + encodeURIComponent(profile)),
   learnDelete: (profile) => call("/api/voice/learn?profile=" + encodeURIComponent(profile), { method: "DELETE" }),
 
   // 실시간 통역 WebSocket.  보내기: 16 kHz Int16 PCM(바이너리) / 설정 JSON

@@ -8,7 +8,13 @@
                  + 등록 녹음 중 평온(크기 맞춤)
   2. 기본 Seed-VC 에서 500단계 학습 (4090 에서 약 1분. 실험: 깨끗한 한국어 1분 → 42.0% → 65.4%)
      환경변수 MYVOICE_TRAIN_FT=0 이면 이 학습은 건너뜀 (참조 조절만)
-  3. 공정한 비교: '그 사람이 앱으로 녹음한 목소리'(모은 목소리)의 ECAPA 평균에 얼마나 가까운지로 채점
+  3. 공정한 비교: '그 사람이 앱으로 녹음한 목소리'(모은 목소리) 평균에 얼마나 가까운지를 두 잣대로 채점
+     ECAPA = 참조 조절이 높이도록 맞추는 잣대 / WavLM = 아무 후보도 맞추지 않은 잣대 (12-05)
+     고르기(_pick): WavLM 이 가장 높은 후보, 단 WavLM 차이가 WAVLM_TIE 안이면 ECAPA 가 높은 쪽.
+       왜: 참조 조절은 ECAPA 를 직접 높이므로 ECAPA 만으로 고르면 늘 유리하다 (점수 부풀리기 위험).
+       12-05 시험용 목소리: ECAPA 57.6 → 78.9 인데 WavLM 92.8 → 92.9 (그대로).
+       12-05 여러 사람 시험대(scripts/ref_tune_exp.py --spk panel, 한국어 10명)에선 두 잣대가 같은 방향:
+       참조 조절이 흉내보다 ECAPA +26 · WavLM +8 (10명 모두)
      모은 목소리 5개 중 1개는 학습·참조·조절에 쓰지 않고 채점에만 씀 (10개 미만이면 전부로 채점)
      - 같은 영어 문장 N개(Gemini 영어 소리)를 후보마다 실시간 방식 그대로 변환, 같은 무작위값
      - 후보: 지금 쓰는 설정 · 기본 모델+모은 목소리 참조 · 그 참조를 조절한 것(pipeline.ref_tune, 약 45초)
@@ -47,6 +53,16 @@ EVAL_SRC = config.ROOT / "out" / "s2st" / "gemini_live"     # 채점용 영어 �
 N_EVAL = 5
 REF_S = 20.0
 TUNE_ENROLL = "tune_enroll.pt"                              # 등록 녹음으로 조절한 값 (profiles/<이름>/)
+WAVLM_TIE = 0.5      # 이 차이(코사인×100) 안의 WavLM 은 같은 점수로 보고 ECAPA 로 가름 (시험대에서 문장 5개 흔들림 수준)
+
+
+def _pick(cands: list[dict]) -> dict:
+    """채점한 후보 중 고르기: 아무도 맞추지 않은 잣대(WavLM)가 먼저, 비슷하면(WAVLM_TIE 안) ECAPA."""
+    if any(c.get("score_wavlm") is None for c in cands):          # WavLM 을 못 잰 경우 (옛 방식)
+        return max(cands, key=lambda c: c["score"])
+    top = max(c["score_wavlm"] for c in cands)
+    near = [c for c in cands if c["score_wavlm"] >= top - WAVLM_TIE]
+    return max(near, key=lambda c: (c["score"], c["score_wavlm"]))
 
 
 def _base() -> tuple[str, str]:
@@ -96,12 +112,13 @@ def _make_ref(clips: list[Path], out: Path) -> str:
     return str(out)
 
 
-def _score(cands: list[dict], target: np.ndarray) -> None:
-    """후보마다 같은 영어 문장 N개를 실시간 방식으로 변환 → 모은 목소리 평균과의 ECAPA 코사인 평균."""
+def _score(cands: list[dict], targets: dict) -> None:
+    """후보마다 같은 영어 문장 N개를 실시간 방식으로 변환 → 목표 목소리 평균과의 코사인 평균 (×100).
+    targets = _centroids(...) = {"ecapa": 평균, "wavlm": 평균}. c["score"] = ECAPA, c["score_wavlm"] = WavLM."""
     import librosa
     import soundfile as sf
     import torch
-    from .speaker_verify import emb_ecapa
+    from .speaker_verify import emb_ecapa, emb_wavlm
     from .vc_stream import StreamVC, VCParams, load_dit
     srcs = sorted(EVAL_SRC.glob("T1_*.wav"))[:N_EVAL]
     if not srcs:
@@ -124,16 +141,21 @@ def _score(cands: list[dict], target: np.ndarray) -> None:
             from . import ref_tune
             if not ref_tune.load(vc, c["tune"], c["ref"]):
                 c["tune"] = None
-        cos = []
+        cos, cosw = [], []
         for s in srcs:
             torch.manual_seed(0)
             y, sr = sf.read(s, dtype="float32")
             vc.reset()
             out = np.concatenate([vc.push(y[i:i + sr // 10], sr) for i in range(0, len(y), sr // 10)] + [vc.flush()])
-            e = emb_ecapa(librosa.resample(out, orig_sr=vc.sr, target_sr=VL.SR))
-            cos.append(float(e @ target / (np.linalg.norm(e) + 1e-9)))
+            o16 = librosa.resample(out, orig_sr=vc.sr, target_sr=VL.SR)
+            e = emb_ecapa(o16)
+            cos.append(float(e @ targets["ecapa"] / (np.linalg.norm(e) + 1e-9)))
+            w = emb_wavlm(o16)
+            cosw.append(float(w @ targets["wavlm"] / (np.linalg.norm(w) + 1e-9)))
         c["score"] = round(float(np.mean(cos)) * 100, 1)
-        print(f"[train] 후보 {c['name']}: 점수 {c['score']} (모은 목소리와의 코사인×100, 문장 {len(cos)}개)", flush=True)
+        c["score_wavlm"] = round(float(np.mean(cosw)) * 100, 1)
+        print(f"[train] 후보 {c['name']}: 점수 ECAPA {c['score']} · WavLM {c['score_wavlm']} "
+              f"(목표 목소리와의 코사인×100, 문장 {len(cos)}개)", flush=True)
         del vc
         torch.cuda.empty_cache()
 
@@ -143,6 +165,21 @@ def _centroid(clips: list[Path]) -> np.ndarray:
     from .speaker_verify import emb_ecapa
     e = np.mean([emb_ecapa(librosa.load(c, sr=VL.SR)[0]) for c in clips], 0)
     return e / np.linalg.norm(e)
+
+
+def _centroids(clips: list[Path]) -> dict:
+    """채점 목표: 녹음들의 ECAPA·WavLM 평균 (길이 1). 15초 넘는 녹음은 10초 조각마다 (WavLM 메모리)."""
+    import librosa
+    from .speaker_verify import emb_ecapa, emb_wavlm
+    es, ws = [], []
+    for c in clips:
+        y = librosa.load(c, sr=VL.SR)[0]
+        for q in ([y] if len(y) <= 15 * VL.SR else [y[i:i + 10 * VL.SR] for i in range(0, len(y) - 3 * VL.SR, 10 * VL.SR)]):
+            e, w = emb_ecapa(q), emb_wavlm(q)
+            es.append(e / np.linalg.norm(e))
+            ws.append(w / np.linalg.norm(w))
+    out = {"ecapa": np.mean(es, 0), "wavlm": np.mean(ws, 0)}
+    return {k: v / np.linalg.norm(v) for k, v in out.items()}
 
 
 def _set_status(name: str, **kw) -> None:
@@ -159,19 +196,27 @@ def enroll(name: str) -> None:
     d = prof.profile_dir(name)
     out, tmp = d / TUNE_ENROLL, d / (TUNE_ENROLL + ".new")
     t0 = time.time()
-    _set_status(name, enroll_tune={"status": "tuning", "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+    with VL._lock:                                          # 앱에 보이는 '맞추는 중' 시작 시각은 서버가 적은 그대로
+        prev = VL._read(name).get("enroll_tune") or {}
+    started = prev.get("started") if prev.get("status") == "queued" else None
+    _set_status(name, enroll_tune={"status": "tuning", "started": started or t0, "at": time.strftime("%Y-%m-%d %H:%M:%S")})
     try:
+        import librosa
         clips = sorted((d / "clips").glob("*.wav"))
+        # 목표(닮을 목소리)도 참조와 같은 품질 검사를 통과한 녹음만: 검사 전에 만든 프로필엔 시끄러운 옛 녹음이
+        # 남아 있을 수 있음 (12-05 test1: 잡음 대비 6~9 dB 녹음 4개가 목표에 섞여 조절이 그쪽으로 끌려감)
+        clips = [c for c in clips if not VL.enroll_problem(*librosa.load(c, sr=None))]
         if not clips:
-            raise FileNotFoundError("등록 녹음이 없어요")
+            raise FileNotFoundError("품질 검사를 통과한 등록 녹음이 없어요")
         ref = _profile_ref(name)
-        target = _centroid(clips)
+        targets = _centroids(clips)
         base_ck, base_cfg = _base()
         cands = [{"name": "학습 없이 흉내", "ckpt": base_ck, "cfg": base_cfg, "ref": ref},
-                 {"name": "참조 조절", "ckpt": base_ck, "cfg": base_cfg, "ref": ref, "tune": str(tmp), "tune_target": target}]
+                 {"name": "참조 조절", "ckpt": base_ck, "cfg": base_cfg, "ref": ref, "tune": str(tmp),
+                  "tune_target": targets["ecapa"]}]
         print(f"[tune] '{name}' 등록 녹음 {len(clips)}개로 참조 조절 시작", flush=True)
-        _score(cands, target)
-        won = cands[1]["score"] > cands[0]["score"]
+        _score(cands, targets)
+        won = _pick(cands) is cands[1]
         if won:
             tmp.replace(out)
         else:
@@ -179,10 +224,12 @@ def enroll(name: str) -> None:
             out.unlink(missing_ok=True)                     # 예전 녹음으로 조절한 값도 이제 안 맞음
         _set_status(name, enroll_tune={"status": "tuned" if won else "kept",
                                        "scores": {c["name"]: c["score"] for c in cands},
+                                       "scores_wavlm": {c["name"]: c.get("score_wavlm") for c in cands},
                                        "info": cands[1].get("tune_info"), "took_s": round(time.time() - t0),
                                        "at": time.strftime("%Y-%m-%d %H:%M:%S")})
         print(f"[tune] '{name}' {'참조 조절 적용' if won else '조절이 더 낫지 않아서 그대로'} "
-              f"({cands[0]['score']} → {cands[1]['score']}) · 총 {time.time() - t0:.0f}초", flush=True)
+              f"(ECAPA {cands[0]['score']} → {cands[1]['score']} · WavLM {cands[0].get('score_wavlm')} → "
+              f"{cands[1].get('score_wavlm')}) · 총 {time.time() - t0:.0f}초", flush=True)
     except Exception as e:
         import traceback
         traceback.print_exc()
@@ -234,9 +281,13 @@ def daily(name: str, steps: int, do_ft: bool) -> None:
                      "ref": cur["ref"], "tune": cur.get("tune") if cur.get("tune") and Path(cur["tune"]).exists() else None}
         else:                                                          # 앱이 지금 쓰는 것과 같음 (app.live._voice)
             te = d / TUNE_ENROLL
-            first = {"name": "등록 녹음 참조" + (" (조절)" if te.exists() else ""), "ckpt": base_ck, "cfg": base_cfg,
-                     "ref": _profile_ref(name), "tune": str(te) if te.exists() else None}
-        cands = [first,
+            try:
+                first = {"name": "등록 녹음 참조" + (" (조절)" if te.exists() else ""), "ckpt": base_ck, "cfg": base_cfg,
+                         "ref": _profile_ref(name), "tune": str(te) if te.exists() else None}
+            except FileNotFoundError as e:                             # 등록 녹음이 품질 검사를 못 넘음 → 모은 목소리 후보끼리만
+                print(f"[train] 등록 녹음 후보는 뺌: {e}", flush=True)
+                first = None
+        cands = [*([first] if first else []),
                  {"name": "학습 없이 흉내 (모은 목소리 참조)", "ckpt": base_ck, "cfg": base_cfg, "ref": ref_daily},
                  {"name": "참조 조절 (모은 목소리)", "ckpt": base_ck, "cfg": base_cfg, "ref": ref_daily,
                   "tune": str(tune_new), "tune_target": _centroid(fit)}]
@@ -246,9 +297,9 @@ def daily(name: str, steps: int, do_ft: bool) -> None:
                    "cfg": str(run_dir / "config_dit_mel_seed_uvit_xlsr_tiny.yml"), "ref": ref_daily}
             cands.append(new)
 
-        target = _centroid(held or daily_clips)      # 같은 마이크로 모은 내 목소리 (학습에 안 쓴 것)
-        _score(cands, target)
-        best = max(cands, key=lambda c: c["score"])
+        targets = _centroids(held or daily_clips)    # 같은 마이크로 모은 내 목소리 (학습에 안 쓴 것)
+        _score(cands, targets)
+        best = _pick(cands)
 
         if best is new:
             dst = sd / f"ft_{stamp}.pth"
@@ -263,17 +314,20 @@ def daily(name: str, steps: int, do_ft: bool) -> None:
         if best.get("ckpt") == base_ck:
             best = {**best, "ckpt": None, "cfg": None}            # 기본 모델 = 학습 없이 흉내
         vj.write_text(json.dumps({"ckpt": best["ckpt"], "cfg": best["cfg"], "ref": best["ref"], "tune": best.get("tune"),
-                                  "score": best["score"], "kind": best["name"], "source": "daily",
+                                  "score": best["score"], "score_wavlm": best.get("score_wavlm"),
+                                  "kind": best["name"], "source": "daily",
                                   "at": time.strftime("%Y-%m-%d %H:%M:%S")},
                                  ensure_ascii=False, indent=1), encoding="utf-8")
         keep = {str(best["ref"]), str(best.get("tune"))}
         for f in [*sd.glob("ref_daily*.wav"), *sd.glob("tune_*.pt")]:  # 진 후보의 참조·조절값은 지움
             if str(f) not in keep:
                 f.unlink()
-        _set_status(name, status="kept" if best["name"] == cands[0]["name"] else "trained", trained_s=used_s,
-                    last={"scores": {c["name"]: c["score"] for c in cands}, "chosen": best["name"],
+        _set_status(name, status="kept" if first and best["name"] == first["name"] else "trained", trained_s=used_s,
+                    last={"scores": {c["name"]: c["score"] for c in cands},
+                          "scores_wavlm": {c["name"]: c.get("score_wavlm") for c in cands}, "chosen": best["name"],
                           "seconds_used": used_s, "took_s": round(time.time() - t0)})
-        print(f"[train] '{name}' 선택: {best['name']} (점수 {best['score']}) · 총 {time.time() - t0:.0f}초", flush=True)
+        print(f"[train] '{name}' 선택: {best['name']} (ECAPA {best['score']} · WavLM {best.get('score_wavlm')}) "
+              f"· 총 {time.time() - t0:.0f}초", flush=True)
     except Exception as e:
         import traceback
         traceback.print_exc()

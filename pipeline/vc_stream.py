@@ -39,6 +39,15 @@ class VCParams:
     fp16: bool = True
     silence_rms: float = 1e-3         # 이보다 조용하면 변환하지 않고 무음 (GPU 아끼기 + 잡음 방지)
     out_gain: float = 1.0             # 출력 소리 크기 배율. 1이 아니면 보코더의 0.99 자르기(클리핑)를 풀고 이 배율로 줄임
+    # 말 시작 터짐 막기 (12-06): 말이 끊겼다 다시 시작할 때 첫 낱말(0.2~0.5초)이 원본보다 8~20 dB 크게 나와 '팍' 터진다.
+    # 특히 조용히 시작하는 's'·'sh' 같은 소리를 모음만큼 크게 냄 (엄마 목소리 시험 5문장 모두. 발음 인식기 크기 맞춤·
+    # 미리 보기 길이 0.4초까지 바꿔도 그대로 → 모델 버릇). 출력 20 ms 칸 크기가 '원본 크기 × 평소 출력/원본 비' 보다
+    # 무음 뒤 env_onset_s 초 동안은 env_cap_db, 그 밖에서는 env_body_cap_db 넘게 크면 줄인다.
+    # 원본 크기는 앞뒤 40·20 ms 중 가장 큰 값 (시점이 조금 어긋나도 말 시작을 지우지 않게). None 이면 끔.
+    env_cap_db: float | None = None
+    env_body_cap_db: float | None = None
+    env_onset_s: float = 0.8
+    env_prior_db: float = -2.0        # 평소 출력/원본 크기 비를 아직 모를 때(연결 첫 말) 쓰는 값 (out_gain 전, 엄마 목소리 시험 6문장 −4~0 dB)
 
 
 def _stub_dac() -> None:
@@ -204,6 +213,10 @@ class StreamVC:
         self.sr_in = None
         self.proc_ms: list[float] = []             # 조각마다 걸린 계산 시간
         self.n_silent = 0
+        self.env_body: list[float] = []            # 말 시작 터짐 막기: 말 시작이 아닌 칸의 출력/원본 크기 비 (최근 10초)
+        self.env_g = 1.0                           # 직전 칸의 줄임 배율
+        self.env_age = 0                           # 무음(또는 연결 시작) 뒤 지난 칸 수 (20 ms 단위)
+        self.n_capped = 0                          # 줄인 칸 수 (확인용)
 
     # ---------- 변환 ----------
     def _infer(self):
@@ -241,6 +254,8 @@ class StreamVC:
         span = 320 * (self.ret_len + self.skip_tail)
         if float(self.in16[-span:].square().mean().sqrt()) < self.p.silence_rms:
             self.sola.zero_()
+            self.env_g = 1.0
+            self.env_age = 0
             self.n_silent += 1
             self.proc_ms.append((time.perf_counter() - t0) * 1000)
             return np.zeros(self.block, np.float32)
@@ -256,12 +271,46 @@ class StreamVC:
             wav[: self.sola_buf] = wav[: self.sola_buf] * self.fade_in + self.sola * self.fade_out
             self.sola[:] = wav[self.block: self.block + self.sola_buf]
             out = wav[: self.block].cpu().numpy().astype(np.float32)
+        if self.p.env_cap_db is not None:
+            out = self._env_cap(out, self.in16[-(span + 640):].cpu().numpy())
         if self.p.out_gain != 1.0:
             out = np.clip(out * self.p.out_gain, -1.0, 1.0)
         if self.device.type == "cuda":
             torch.cuda.synchronize()
         self.proc_ms.append((time.perf_counter() - t0) * 1000)
         return out
+
+    def _env_cap(self, out: np.ndarray, ext: np.ndarray) -> np.ndarray:
+        """출력 20 ms 칸이 '원본 크기 × 평소 비' 보다 (무음 뒤 env_onset_s 초 동안) env_cap_db · (그 밖) env_body_cap_db
+        넘게 크면 줄인다. ext = 이번 출력에 해당하는 16 kHz 원본 + 앞 2칸 + 뒤 미리 보기.
+        줄일 때는 바로(많아야 24 dB), 풀 때는 칸마다 3 dB."""
+        fo, fi = self.zc, 320
+        m = len(ext) // fi
+        ir = np.sqrt((ext[: m * fi].reshape(m, fi) ** 2).mean(1)) + 1e-9
+        n = min(len(out) // fo, m - 2)
+        if n <= 0:
+            return out
+        irs = np.array([ir[j: j + 4].max() for j in range(n)])       # 원본 칸 j+2 의 앞 2칸·뒤 1칸 중 최대
+        orms = np.sqrt((out[: n * fo].reshape(n, fo) ** 2).mean(1)) + 1e-9
+        age = self.env_age + np.arange(n)
+        self.env_age += n
+        onset = age < int(self.p.env_onset_s * 50)
+        body = ~onset & (irs > 3e-3) & (orms > 3e-3)
+        self.env_body = (self.env_body + list(orms[body] / irs[body]))[-500:]
+        k = float(np.median(self.env_body)) if len(self.env_body) >= 25 else 10 ** (self.p.env_prior_db / 20)
+        bc = self.p.env_body_cap_db
+        lim = np.where(onset, self.p.env_cap_db, 99.0 if bc is None else bc)
+        g = np.clip(irs * k * 10 ** (lim / 20) / orms, 10 ** (-24 / 20), 1.0)
+        gs = np.empty(n)
+        prev = g0 = self.env_g
+        for j in range(n):
+            prev = min(g[j], prev * 1.41)
+            gs[j] = prev
+        self.env_g = prev
+        self.n_capped += int((gs < 0.99).sum())
+        centers = np.concatenate([[0.0], (np.arange(n) + 0.5) * fo])   # 조각 첫 샘플은 직전 조각 끝 배율에서 이어서
+        gain = np.interp(np.arange(len(out)), centers, np.concatenate([[g0], gs]))
+        return (out * gain).astype(np.float32)
 
     def push(self, x: np.ndarray, sr_in: int) -> np.ndarray:
         """입력 소리를 넣으면, 조각이 찰 때마다 변환해서 지금까지 나온 출력(self.sr)을 돌려준다."""

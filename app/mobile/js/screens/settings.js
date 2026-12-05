@@ -69,15 +69,16 @@ export function render(view, ctx) {
 
       <section class="group">
         <h2>통역 옵션</h2>
-        ${toggle("transfer", "감정·운율 반영", "끄면 평온한 목소리로만 말해요. 효과를 비교하는 실험용이에요.", state.transfer)}
+        ${toggle("plain", "평문 모드 (시험)", "감정 기능을 끄고, 녹음은 평온한 대본만 해요. 통역은 동시통역만 써요. 감정 때문에 목소리가 달라지는지 확인하는 시험이에요.", state.plain)}
+        ${state.plain ? "" : toggle("transfer", "감정·운율 반영", "끄면 평온한 목소리로만 말해요. 효과를 비교하는 실험용이에요.", state.transfer)}
         ${toggle("stream", "바로바로 재생", "만들어지는 대로 조금씩 재생해서 첫 소리가 빨라요.", state.stream)}
         ${toggle("evaluate", "평가 지표 계산", "목소리 닮은 정도와 감정 전달을 기록해요. 대신 조금 느려져요.", state.evaluate)}
-        <div class="card">
+        ${state.plain ? "" : `<div class="card">
           <b>감정 직접 고르기</b>
           <p class="hint tight">인식이 틀릴 때 시연용으로 고정해요.</p>
           <div class="seg">${["", ...EMOS].map((e) => `
             <button class="seg-btn ${state.emotion === e ? "on" : ""} ${e ? "c-" + EMO[e].color : ""}" data-emo="${e}">${e ? emoName(e) : "자동"}</button>`).join("")}</div>
-        </div>
+        </div>`}
       </section>
 
       <section class="group">
@@ -204,10 +205,17 @@ export function render(view, ctx) {
   });
 
   for (const k of ["transfer", "stream", "evaluate"]) {
-    q("#" + k).onchange = (e) => update({ [k]: e.target.checked });
+    const box = q("#" + k);
+    if (box) box.onchange = (e) => update({ [k]: e.target.checked });
   }
+  q("#plain").onchange = (e) => {
+    update({ plain: e.target.checked });
+    toast(e.target.checked ? "평문 모드: 평온 대본만 녹음하고 동시통역만 써요" : "평문 모드를 껐어요. 감정 기능을 다시 써요");
+    ctx.go("settings");                               // 감정 옵션을 숨기거나 다시 보이게 새로 그림
+  };
   q("#sound").onchange = (e) => { update({ sound: e.target.checked }); sfx("correct"); };
-  q(".seg").onclick = (e) => {
+  const seg = q(".seg");
+  if (seg) seg.onclick = (e) => {
     const b = e.target.closest("[data-emo]");
     if (!b) return;
     update({ emotion: b.dataset.emo });

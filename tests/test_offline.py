@@ -164,6 +164,28 @@ def test_text_prep_and_rate():
     assert P.count_syllables("I will make time", "en") == 4
 
 
+def test_profile_ref_rejects_noisy_enrollment(tmp_path):
+    """검사 전에 만든 시끄러운 등록 녹음(12-05 test1)으로는 변환하지 않고 다시 녹음을 부탁한다."""
+    import pytest
+    from app import live
+    config.PROFILE_DIR = tmp_path
+    sr = 16000
+    t = np.arange(int(sr * 6)) / sr
+    voice = (0.3 * np.sin(2 * np.pi * 200 * t) * (np.sin(2 * np.pi * 2 * t) > 0)).astype(np.float32)   # 말·쉼 반복
+    rng = np.random.default_rng(0)
+    clean = voice + 1e-4 * rng.standard_normal(len(t)).astype(np.float32)
+    noisy = voice + 0.1 * rng.standard_normal(len(t)).astype(np.float32)
+    d = tmp_path / "noisy" / "clips"
+    d.mkdir(parents=True)
+    sf.write(d / "neutral_0.wav", noisy, sr)
+    with pytest.raises(FileNotFoundError, match="다시 녹음"):
+        live._profile_ref("noisy")
+    sf.write(d / "happy_0.wav", clean, sr)                 # 깨끗한 녹음이 하나라도 있으면 그것만 씀
+    out = live._profile_ref("noisy")
+    y, _ = sf.read(out)
+    assert 4.0 < len(y) / 22050 < 7.0
+
+
 def test_text_context_emotion_weighting():
     """문장이 감정을 분명히 말하면 문장을 더 믿고(최대 80%), 밋밋하면 거의 반반 (12-05)."""
     from pipeline import translate
@@ -226,3 +248,103 @@ def test_translate_prompt_has_no_voice_hint():
     assert "또 늦었어?" in pa and "회의는 세 시예요" in pa
     r = translate._parse('{"text_scores": {"angry": 2, "neutral": 1}, "translation": "The meeting is at three."}', "x")
     assert r["text_emotion"] == "angry" and r["translation"].startswith("The meeting")
+
+
+def test_preset_voice_listed_and_never_learned(tmp_path):
+    """기본(시험용) 목소리: 목록에 표시 + '진짜 목소리' 녹음 제공. 골라도 학습하지 않고, 등록·지우기로 망가지지 않는다 (12-05)."""
+    from app import live
+    from app import server as S
+    from fastapi.testclient import TestClient
+    from pipeline import profile
+    config.PROFILE_DIR = tmp_path
+    base = {"f0_mean_st": 30.0, "f0_std_st": 2.0, "energy_db": -30.0, "speech_rate": 4.0}
+    for name in ("나", "시험용"):
+        d = tmp_path / name
+        d.mkdir()
+        np.save(d / "speaker_embedding.npy", np.zeros(4))
+        (d / "prosody.json").write_text(json.dumps({"emotions": ["neutral"], "baseline": base, "stats": {"neutral": base}}))
+    d = tmp_path / "시험용"
+    (d / "preset.json").write_text(json.dumps({"preset": True, "label": "시험용 목소리", "train_minutes": 24.3,
+                                               "source": "Expresso (CC BY-NC 4.0)", "sample": "sample.wav"}))
+    sf.write(d / "sample.wav", voice(110, 2.0), SR)
+    sf.write(tmp_path / "나" / "sample.wav", voice(200, 2.0), SR)   # 사용자 폴더의 파일은 내주면 안 됨
+
+    ps = {p["name"]: p for p in profile.list_profiles()}
+    assert ps["시험용"]["preset"] and ps["시험용"]["sample"] and ps["시험용"]["train_minutes"] == 24.3
+    assert not ps["나"].get("preset") and "label" not in ps["나"]
+    assert profile.Profile("시험용").preset and not profile.Profile("나").preset
+
+    c = TestClient(S.app)
+    r = c.get("/api/profiles/시험용/sample")
+    assert r.status_code == 200 and r.headers["content-type"] == "audio/wav" and len(r.content) > 1000
+    assert c.get("/api/profiles/나/sample").status_code == 404
+    assert c.get("/api/profiles/../나/sample").status_code == 404
+    b = io.BytesIO(); sf.write(b, voice(150, 4.0), SR, format="WAV")
+    r = c.post("/api/enroll/clip", data={"name": "시험용", "emotion": "neutral"},
+               files={"file": ("a.wav", b.getvalue(), "audio/wav")})
+    assert r.status_code == 400 and not (d / "clips").exists()       # 기본 목소리에 다른 사람 녹음이 섞이지 않음
+    assert c.post("/api/enroll/build", data={"name": "시험용"}).status_code == 400
+    assert c.delete("/api/voice/learn", params={"profile": "시험용"}).status_code == 400
+    assert (d / "preset.json").exists()
+
+    assert live.learn_target("시험용", "1") is None                  # 골라도 내 목소리를 모으지 않음
+    assert live.learn_target("나", "1") == "나"
+    assert live.learn_target("나", None) is None and live.learn_target(None, "1") is None
+    assert live.learn_target(live.FT_PROFILES[0], "1") is None
+
+    # 문장 단위 통역(A 경로): 기본 목소리 주인의 음높이·크기와 비교하지 않음 → 운율 변화 0 (평소)
+    from pipeline import engine as E
+    orig = (E.stt.transcribe, E.emotion.classify, config.TRANSLATOR)
+    E.stt.transcribe = lambda y: "안녕하세요 반가워요"
+    E.emotion.classify = lambda y, d: {k: 0.25 for k in config.EMOTIONS}
+    config.TRANSLATOR = "echo"
+    try:
+        eng, lap = E.Engine(), (lambda k: None)
+        y = voice(220, 3.0, amp=0.3)                                   # 기준선(30 st, −30 dB)과 크게 다른 목소리
+        d_pre = eng._front(y, eng.profile("시험용"), lap, None)["delta"]
+        d_me = eng._front(y, eng.profile("나"), lap, None)["delta"]
+    finally:
+        E.stt.transcribe, E.emotion.classify, config.TRANSLATOR = orig
+    assert d_pre["pitch_st"] == 0 and d_pre["energy_db"] == 0 and d_pre["rate"] == 1.0
+    assert abs(d_me["pitch_st"]) > 3                                 # 내 목소리는 그대로 내 기준선과 비교
+
+
+def test_vc_train_pick_prefers_unoptimized_judge():
+    """학습 후 설정 고르기: 참조 조절은 ECAPA 를 직접 높이므로 아무도 맞추지 않은 WavLM 이 먼저 (12-05)."""
+    from pipeline.vc_train import WAVLM_TIE, _pick
+    a = {"name": "흉내", "score": 57.6, "score_wavlm": 92.8}
+    b = {"name": "참조 조절", "score": 78.9, "score_wavlm": 92.9}
+    c = {"name": "학습", "score": 60.0, "score_wavlm": 94.0}
+    assert _pick([a, b])["name"] == "참조 조절"                  # WavLM 이 비슷하면 ECAPA 로
+    assert _pick([a, b, c])["name"] == "학습"                     # WavLM 이 확실히 높으면 ECAPA 가 낮아도
+    d = {"name": "부풀림", "score": 90.0, "score_wavlm": 92.8 - WAVLM_TIE - 0.1}
+    assert _pick([a, d])["name"] == "흉내"                        # ECAPA 만 오르고 WavLM 은 떨어지면 안 고름
+    assert _pick([{"name": "x", "score": 1.0}, {"name": "y", "score": 2.0}])["name"] == "y"   # WavLM 없으면 예전대로
+
+
+def test_voice_waits_until_tuned(tmp_path):
+    """'목소리 만들기' 뒤 목소리를 다 맞추기(약 4분) 전에는 쓰지 않는다: 상태 API·목록 표시·동시통역 연결 거절 (12-06).
+    맞추기를 안 했거나 끝났거나 멈춘(오래됨) 목소리는 그냥 쓴다."""
+    import time
+    from app import server as S
+    from fastapi.testclient import TestClient
+    from pipeline import voice_learn
+    config.PROFILE_DIR = tmp_path
+    d = tmp_path / "새사람"
+    d.mkdir()
+    np.save(d / "speaker_embedding.npy", np.zeros(4))
+    j = voice_learn._paths("새사람")[1]
+    c = TestClient(S.app)
+    assert c.get("/api/voice/ready", params={"profile": "새사람"}).json()["ready"]          # 맞추기 안 함
+    j.write_text(json.dumps({"enroll_tune": {"status": "queued", "started": time.time() - 60}}))
+    r = c.get("/api/voice/ready", params={"profile": "새사람"}).json()
+    assert not r["ready"] and 150 <= r["left_s"] <= 190
+    assert {p["name"]: p for p in c.get("/api/profiles").json()}["새사람"]["tuning"]
+    with c.websocket_connect("/ws/live?profile=새사람") as ws:
+        m = ws.receive_json()
+    assert m["type"] == "error" and m["code"] == "tuning" and "맞추는 중" in m["message"]
+    j.write_text(json.dumps({"enroll_tune": {"status": "tuning", "started": time.time() - 20 * 60}}))
+    assert c.get("/api/voice/ready", params={"profile": "새사람"}).json() == {"ready": True, "status": "stopped"}
+    j.write_text(json.dumps({"enroll_tune": {"status": "tuned"}}))
+    assert c.get("/api/voice/ready", params={"profile": "새사람"}).json()["ready"]
+    assert "tuning" not in {p["name"]: p for p in c.get("/api/profiles").json()}["새사람"]
