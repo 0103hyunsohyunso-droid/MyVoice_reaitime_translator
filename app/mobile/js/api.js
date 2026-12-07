@@ -92,10 +92,12 @@ const real = {
   // ready 는 서버가 Gemini 연결 + 목소리 변환 준비를 마쳐야 풀린다 (보통 1~2초).
   connectSim(h) {
     // 고른 목소리(state.profile)로 변환하도록 이름을 같이 보낸다 (서버: 전용 학습 모델 또는 등록 녹음으로 흉내)
-    // learn=1: '쓸수록 닮아 가기'를 켰고, 지금 목소리가 내가 녹음한 프로필일 때만 (남의 프로필에 내 목소리가 섞이지 않게)
+    // learn=1: '쓸수록 닮아 가기'를 켰을 때. 고른 목소리 주인이 한 말만 모은다 (서버 화자 확인)
+    // owner: 계정 주인 목소리 — 다른 사람 목소리(예: 엄마)를 골라 쓸 때 계정 주인이 한 말은 서버가 버림
     const p = new URLSearchParams();
     if (state.profile) p.set("profile", state.profile);
     if (learnOn()) p.set("learn", "1");
+    if (learnOn() && state.voice) p.set("owner", state.voice);
     const q = p.toString() ? "?" + p : "";
     const ws = new WebSocket(serverBase().replace(/^http/, "ws") + "/ws/live" + q);
     ws.binaryType = "arraybuffer";
@@ -127,5 +129,7 @@ const real = {
 
 export const api = () => (state.demo ? demo : real);
 
-// 모으기가 실제로 켜지는지: 스위치 + 지금 쓰는 목소리가 내가 녹음한 것
-export const learnOn = () => !!(state.learn && state.profile && state.profile === state.voice);
+// 모으기를 서버에 요청하는지: 스위치 + 목소리를 골랐음. 고른 목소리가 남의 것(예: 엄마)이어도 모은다 (12-06).
+// 기본(시험용)·전용 학습 목소리는 서버가 안 모으고(app.live.learn_target), 그 목소리 주인이 한 말만 남긴다
+// (화자 확인 + 계정 주인과 비교, pipeline/voice_learn.accept). 동시통역·문장 단위 모두.
+export const learnOn = () => !!(state.learn && state.profile);

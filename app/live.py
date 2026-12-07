@@ -136,10 +136,26 @@ def _voice(profile: str) -> tuple[str, str, str, str, str | None]:
     return ck, cfg, _profile_ref(profile), "학습 없이 흉내", None
 
 
+def voice_ready(profile: str | None, start: bool = False) -> dict:
+    """이 목소리를 지금 쓸 수 있는지. 사용자 목소리는 맞추기(참조 조절)가 끝나야 씀 (pipeline.voice_learn.tune_state,
+    start=True 면 안 했거나 실패·멈춘 목소리를 바로 다시 맞춤). 기본 목소리·전용 학습 목소리는 맞추지 않고 바로 씀."""
+    from pipeline import profile as prof
+    from pipeline import voice_learn
+    if not profile or profile in FT_PROFILES or prof.is_preset(profile):
+        return {"ready": True, "status": "fixed"}
+    return voice_learn.tune_state(profile, start=start)
+
+
+def _tuning_msg(ts: dict) -> str:
+    return ts.get("message") or f"아직 목소리를 맞추는 중이에요. 약 {max(1, round(ts.get('left_s', 240) / 60))}분 뒤에 쓸 수 있어요"
+
+
 def learn_target(profile: str | None, learn: str | None) -> str | None:
     """이번 연결에서 목소리를 모아 학습할 프로필 (없으면 None).
     쓸수록 닮아 가기: 앱 설정에서 동의한 사람만 (?learn=1). 전용 학습 모델이 있는 목소리(FT_PROFILES)와
-    기본(시험용) 목소리는 모으지 않는다 — 기본 목소리를 고른 사람은 그 목소리 주인이 아니니까 (12-05)."""
+    기본(시험용) 목소리는 모으지 않는다 — 기본 목소리를 고른 사람은 그 목소리 주인이 아니니까 (12-05).
+    계정 주인이 다른 사람 목소리(예: 엄마)를 골라도 모은다 (12-06 사용자 요청) — 그 목소리 주인이 한 말만
+    남기는 건 voice_learn.accept 의 화자 확인 + 계정 주인 비교(owner)가 맡는다. 동시통역·문장 단위 모두."""
     from pipeline import profile as prof
     if learn != "1" or not profile or profile in FT_PROFILES or prof.is_preset(profile):
         return None
@@ -176,6 +192,86 @@ def _get_models(ck: str, cfg: str):
     return m
 
 
+def _vc_params():
+    from pipeline.vc_stream import VCParams
+    cap = os.getenv("MYVOICE_VC_ONSET_CAP", "0")
+    return VCParams(block_time=float(os.getenv("MYVOICE_VC_BLOCK", "0.24")),
+                    diffusion_steps=int(os.getenv("MYVOICE_VC_STEPS", "15")),
+                    max_prompt_length=float(os.getenv("MYVOICE_VC_PROMPT", str(REF_MAX_S))),
+                    extra_time=float(os.getenv("MYVOICE_VC_CTX", "2.0")),
+                    out_gain=float(os.getenv("MYVOICE_VC_GAIN", "0.7")),
+                    env_cap_db=None if cap == "off" else float(cap))
+
+
+def quick_tune(name: str, tries: int = 1) -> None:
+    """'목소리 만들기' 직후 서버 안에서 바로 맞추기 (pipeline.voice_learn.start_enroll_tune 이 스레드로 부름).
+    12-07 사용자: 교수님 라이브 데모 — 예전 길(vc_train --mode enroll 프로세스)은 녹음 뒤 약 5분 40초:
+      프로그램 켜기·모델 읽기 약 80초 + 맞추기 약 42초 + 맞추기 전/후 채점(WavLM 등) 약 3분.
+    여기서는 이미 올라가 있는 실시간 모델을 같이 쓰고 채점을 건너뜀 → 목표 지문 + 맞추기만 (약 1분).
+    채점을 빼도 되는 이유: 처음 보는 12명(scripts/demo_check.py) 모두 맞춘 쪽이 WavLM 으로도 더 닮았음 (평균 87.2 → 93.3).
+    대신 연습 문장 닮은 정도(ECAPA)가 맞춘 뒤 오히려 떨어지면 맞추기 전 그대로 둠 (kept).
+    맞추는 동안 실시간 변환과 GPU 자물쇠를 한 번 고칠 때마다(약 0.35초) 나눠 씀."""
+    import librosa
+    from pipeline import profile as prof
+    from pipeline import ref_tune
+    from pipeline import voice_learn as VL
+    from pipeline.speaker_verify import emb_ecapa
+    from pipeline.vc_stream import StreamVC
+    t0 = time.time()
+    d = prof.profile_dir(name)
+    out, tmp = d / "tune_enroll.pt", d / "tune_enroll.pt.new"     # pipeline.vc_train TUNE_ENROLL 과 같은 파일
+
+    def status(**kw):
+        with VL._lock:
+            st = VL._read(name)
+            st["enroll_tune"] = {**kw, "tries": tries, "mode": "quick", "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+            VL._write(name, st)
+
+    with VL._lock:
+        started = (VL._read(name).get("enroll_tune") or {}).get("started") or t0
+    status(status="tuning", started=started)
+    try:
+        clips = [c for c in sorted((d / "clips").glob("*.wav")) if not VL.enroll_problem(*librosa.load(c, sr=None))]
+        if not clips:
+            raise FileNotFoundError("품질 검사를 통과한 등록 녹음이 없어요")
+        es = []                                   # 목표 = 등록 녹음 ECAPA 평균 (vc_train._centroids 와 같은 조각 나눔)
+        for c in clips:
+            y = librosa.load(c, sr=16000)[0]
+            for q in ([y] if len(y) <= 15 * 16000 else [y[i:i + 160000] for i in range(0, len(y) - 48000, 160000)]):
+                e = emb_ecapa(q)
+                es.append(e / np.linalg.norm(e))
+        target = np.mean(es, 0)
+        target /= np.linalg.norm(target)
+        ref = _profile_ref(name)
+        ck, cfg = _seedvc_base()
+        with _load_lock, _gpu_lock:
+            vc = StreamVC(ck, cfg, ref, params=_vc_params(), models=_get_models(ck, cfg))
+            _models[ck] = (vc.model, vc.semantic_fn, vc.vocoder, vc.campplus, vc.to_mel, vc.mel_args)
+        t1 = time.time()
+        info = ref_tune.tune(vc, target, log=lambda m: print(f"[tune] '{name}' {m}", flush=True), lock=_gpu_lock)
+        won = info["after"] > info["before"]
+        if won:
+            ref_tune.save(vc, tmp, ref, info)
+            tmp.replace(out)
+        else:
+            out.unlink(missing_ok=True)           # 예전 녹음으로 맞춘 값도 이제 안 맞음
+        del vc
+        status(status="tuned" if won else "kept", info=info, prep_s=round(t1 - t0, 1), took_s=round(time.time() - t0))
+        print(f"[tune] '{name}' 서버 안 맞추기 {'적용' if won else '안 닮아져서 그대로'} · 준비 {t1 - t0:.0f}초 + "
+              f"맞추기 {info['took_s']:.0f}초 · 연습 문장 {info['before']} → {info['after']}", flush=True)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        tmp.unlink(missing_ok=True)
+        status(status="failed", error=repr(e)[:300])
+    finally:
+        try:
+            import torch
+            torch.cuda.empty_cache()
+        except Exception:
+            pass
+
+
 def new_vc(profile: str | None = None):
     """연결마다 변환 상태 하나 (모델은 같은 가중치끼리 공유). → (StreamVC, 방식)"""
     from pipeline.vc_stream import StreamVC, VCParams
@@ -185,13 +281,7 @@ def new_vc(profile: str | None = None):
     #   참조 음성 전부 사용(실시간 GUI 기본 3초 → 25초 한도) · 보코더 클리핑 해제 후 0.7배
     #   말 시작 터짐 막기 0 dB (12-06 scripts/onset_check.py: 첫 낱말이 원본보다 큰 정도 영어 평균 +10.7 → +5.3 dB,
     #   닮은 정도 그대로, 사용자가 듣고 "확실히 줄었다"). MYVOICE_VC_ONSET_CAP=off 로 끔
-    cap = os.getenv("MYVOICE_VC_ONSET_CAP", "0")
-    p = VCParams(block_time=float(os.getenv("MYVOICE_VC_BLOCK", "0.24")),
-                 diffusion_steps=int(os.getenv("MYVOICE_VC_STEPS", "15")),
-                 max_prompt_length=float(os.getenv("MYVOICE_VC_PROMPT", str(REF_MAX_S))),
-                 extra_time=float(os.getenv("MYVOICE_VC_CTX", "2.0")),
-                 out_gain=float(os.getenv("MYVOICE_VC_GAIN", "0.7")),
-                 env_cap_db=None if cap == "off" else float(cap))
+    p = _vc_params()
     ck, cfg, ref, kind, tune = _voice(profile)
     with _load_lock, _gpu_lock:
         vc = StreamVC(ck, cfg, ref, params=p, models=_get_models(ck, cfg))
@@ -219,6 +309,11 @@ def preload() -> None:
     with _gpu_lock:
         vc.push(np.random.default_rng(0).normal(0, 0.05, 24000).astype(np.float32), 24000)
         vc.flush()
+    try:                                   # 목소리 맞추기(quick_tune)·화자 확인에 쓰는 ECAPA 도 미리 올림
+        from pipeline.speaker_verify import emb_ecapa  # (처음 맞추기가 모델 읽기로 늦어지지 않게, 새 Pod 에선 수십 초)
+        emb_ecapa((np.random.default_rng(0).standard_normal(16000) * 1e-2).astype(np.float32))
+    except Exception as e:
+        print(f"[live] ECAPA 준비 실패: {e!r}", flush=True)
     print(f"[live] 목소리 변환 준비 완료 ({time.monotonic() - t:.1f}초)", flush=True)
 
 
@@ -245,14 +340,12 @@ async def ws_live(sock: WebSocket):
         await sock.send_text(json.dumps(m, ensure_ascii=False))
 
     profile = sock.query_params.get("profile") or None
-    if profile:                                   # 목소리를 다 맞추기 전에는 안 씀 (맞추기 전은 남 목소리 수준)
-        from pipeline import voice_learn
-        ts = voice_learn.tune_state(profile)
-        if not ts["ready"]:
-            await say(type="error", code="tuning", left_s=ts["left_s"],
-                      message=f"아직 목소리를 맞추는 중이에요. 약 {max(1, round(ts['left_s'] / 60))}분 뒤에 쓸 수 있어요")
-            await sock.close()
-            return
+    # 목소리를 다 맞추기 전에는 안 씀 (12-06 사용자: "무조건 맞추고 나서"). 안 했거나 실패·멈췄으면 여기서 다시 맞추기 시작
+    ts = voice_ready(profile, start=True)
+    if not ts["ready"]:
+        await say(type="error", code="tuning", status=ts["status"], left_s=ts.get("left_s"), message=_tuning_msg(ts))
+        await sock.close()
+        return
     try:
         vc, kind = await asyncio.to_thread(new_vc, profile)
     except FileNotFoundError as e:
@@ -263,12 +356,21 @@ async def ws_live(sock: WebSocket):
         await say(type="error", message=f"목소리 변환 준비 실패: {e!r}")
         await sock.close()
         return
+    if ts["status"] == "tuned" and kind == "학습 없이 흉내":   # 맞춘 값을 못 불러옴 (그 뒤 녹음이 바뀜 등)
+        from pipeline import voice_learn                     # → 맞추기 전 목소리로 몰래 쓰지 않고 다시 맞춤
+        print(f"[live] '{profile}' 맞춘 값을 못 써서 다시 맞춤", flush=True)
+        voice_learn.start_enroll_tune(profile)
+        ts = voice_ready(profile)
+        await say(type="error", code="tuning", status=ts["status"], left_s=ts.get("left_s"), message=_tuning_msg(ts))
+        await sock.close()
+        return
 
     audio_q: asyncio.Queue = asyncio.Queue()
     # 말이 처음 들리기 전의 무음은 Gemini 에 안 보냄 (앞 무음이 있으면 통역 시작이 늦고 들쭉날쭉해짐, 12-04 실측)
     #   12-04 실측 (앞 무음 1초, 10문장×3회): 거르기 끔 성공 16/30 · 중앙 −78 ms → 켬 27/30 · 중앙 −653 ms
     gate = sock.query_params.get("gate", os.getenv("MYVOICE_LIVE_GATE", "1")) == "1"
     learn_name = learn_target(profile, sock.query_params.get("learn"))
+    owner = sock.query_params.get("owner") or None   # 계정 주인 목소리: 다른 사람 목소리를 골라 쓰면 주인이 한 말은 안 모음
     col = None
     if learn_name:
         from pipeline import voice_learn
@@ -292,7 +394,7 @@ async def ws_live(sock: WebSocket):
                         b = msg["bytes"]
                         if col is not None:            # 깨끗한 내 목소리 덩어리가 끝날 때마다 저장 (스레드)
                             for y in col.feed(b, time.monotonic()):
-                                asyncio.get_running_loop().run_in_executor(None, voice_learn.accept, learn_name, y)
+                                asyncio.get_running_loop().run_in_executor(None, voice_learn.accept, learn_name, y, owner)
                         if not opened:
                             x = np.frombuffer(b, "<i2").astype(np.float32) / 32768
                             if not len(x) or np.sqrt(np.mean(x ** 2)) < GATE_RMS:
@@ -370,7 +472,7 @@ async def ws_live(sock: WebSocket):
         if col is not None:                       # 들고 있던 말 덩어리 정리 + 에코 판단 기록
             try:
                 for y in col.finish():
-                    asyncio.get_running_loop().run_in_executor(None, voice_learn.accept, learn_name, y)
+                    asyncio.get_running_loop().run_in_executor(None, voice_learn.accept, learn_name, y, owner)
                 print(f"[learn] '{learn_name}' 연결 끝 · 스피커 소리 섞임 판단 {col.echo_info()}", flush=True)
             except Exception as e:
                 print(f"[learn] 연결 끝 정리 실패: {e!r}", flush=True)

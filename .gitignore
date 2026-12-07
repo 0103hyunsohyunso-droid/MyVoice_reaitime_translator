@@ -25,3 +25,5 @@ __pycache__/
 .env
 out/plain_check/
 out/onset_check/
+out/listen_me/
+out/demo_check/

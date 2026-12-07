@@ -112,21 +112,25 @@ class _Diff:
 
 
 def tune(vc, target: np.ndarray, iters: int = 120, lr: float = 0.05, lam: float = 0.5, bs: int = 2, seg: int = 260,
-         steps: int = 6, tune_style: bool = True, seed: int = 0, log=print) -> dict:
+         steps: int = 6, tune_style: bool = True, seed: int = 0, log=print, lock=None) -> dict:
     """vc(StreamVC, 기본 모델 + 그 사람 참조)의 mel_ref·style 을 target(그 사람 ECAPA 평균) 쪽으로 고친다.
-    설정은 실험에서 고른 값 (scripts/ref_tune_exp.py 기본값과 같음)."""
+    설정은 실험에서 고른 값 (scripts/ref_tune_exp.py 기본값과 같음).
+    lock: 실시간 변환과 모델을 같이 쓸 때(서버 안에서 맞추기) 한 번 고칠 때마다 잡는 GPU 자물쇠."""
+    import contextlib
     import torch
+    lock = lock or contextlib.nullcontext()
     if vc.device.type != "cuda":
         raise RuntimeError("참조 조절은 GPU 에서만 돌려요")
     D = _Diff(vc)
     mel0, st0, prompt = vc.mel_ref.detach().float(), vc.style.detach().float(), vc.prompt.detach()
     cent = torch.tensor(np.asarray(target, np.float32) / (np.linalg.norm(target) + 1e-9), device=vc.device)
     srcs = [torch.from_numpy(y).to(vc.device) for y in practice_sources(vc.sr)]
-    conds = [D.cond(y) for y in srcs]
+    with lock:
+        conds = [D.cond(y) for y in srcs]
 
     def fixed_score(mel, st):          # 고정 구간·고정 무작위값: 조절 전후 비교용
         cs = []
-        with torch.no_grad():
+        with torch.no_grad(), lock:
             for i, c in enumerate(conds):
                 L = c.size(1)
                 w_ = c[:, max((L - seg) // 2, 0):][:, :seg]
@@ -153,15 +157,16 @@ def tune(vc, target: np.ndarray, iters: int = 120, lr: float = 0.05, lam: float 
     for it in range(iters):
         opt.zero_grad()
         cos = 0.0
-        for _ in range(bs):            # 구간마다 따로 역전파 (메모리 절약)
-            c = pool[int(rng.integers(len(pool)))]
-            z = torch.randn(1, 80, mel0.size(-1) + c.size(1), device=vc.device)
-            sim = D.emb(D.wave(prompt, c, mel0 + dm, st0 + ds, steps, z)) @ cent
-            (-sim / bs).backward()
-            cos += float(sim) / bs
-        reg = lam * (dm.square().mean() + (ds.square().mean() / s_scale if tune_style else 0.0))
-        reg.backward()
-        opt.step()
+        with lock:
+            for _ in range(bs):            # 구간마다 따로 역전파 (메모리 절약)
+                c = pool[int(rng.integers(len(pool)))]
+                z = torch.randn(1, 80, mel0.size(-1) + c.size(1), device=vc.device)
+                sim = D.emb(D.wave(prompt, c, mel0 + dm, st0 + ds, steps, z)) @ cent
+                (-sim / bs).backward()
+                cos += float(sim) / bs
+            reg = lam * (dm.square().mean() + (ds.square().mean() / s_scale if tune_style else 0.0))
+            reg.backward()
+            opt.step()
         if it % 30 == 0 or it == iters - 1:
             log(f"[tune] {it:3d}/{iters} 연습 코사인 {cos:.3f} · 참조 변화 {float(dm.detach().square().mean().sqrt()) * 20 / np.log(10):.2f} dB")
     torch.cuda.synchronize()

@@ -70,8 +70,9 @@ def _base() -> tuple[str, str]:
     return str(ck), str(SEEDVC_DIR / "configs" / "presets" / "config_dit_mel_seed_uvit_xlsr_tiny.yml")
 
 
-def _train(data_dir: Path, run: str, steps: int) -> Path:
-    """Seed-VC train.py 를 이 프로세스 안에서 실행 (dac 빈 껍데기 처리 포함). → 학습된 가중치 폴더"""
+def _train(data_dir: Path, run: str, steps: int, init: str | None = None) -> Path:
+    """Seed-VC train.py 를 이 프로세스 안에서 실행 (dac 빈 껍데기 처리 포함). → 학습된 가중치 폴더
+    init: 시작 가중치 (없으면 기본 Seed-VC, 예: 나이 든 목소리로 이어 학습한 기본 모델)"""
     from .vc_stream import _stub_dac
     cwd, path0 = os.getcwd(), list(sys.path)
     os.environ.setdefault("HF_HUB_CACHE", str(SEEDVC_DIR / "checkpoints" / "hf_cache"))
@@ -83,6 +84,8 @@ def _train(data_dir: Path, run: str, steps: int) -> Path:
         sys.argv = ["train.py", "--config", "configs/presets/config_dit_mel_seed_uvit_xlsr_tiny.yml",
                     "--dataset-dir", str(data_dir), "--run-name", run, "--batch-size", "2",
                     "--max-steps", str(steps), "--save-every", str(steps), "--num-workers", "0"]
+        if init:
+            sys.argv += ["--pretrained-ckpt", init]
         runpy.run_path("train.py", run_name="__main__")
     finally:
         sys.argv = argv
@@ -199,7 +202,9 @@ def enroll(name: str) -> None:
     with VL._lock:                                          # 앱에 보이는 '맞추는 중' 시작 시각은 서버가 적은 그대로
         prev = VL._read(name).get("enroll_tune") or {}
     started = prev.get("started") if prev.get("status") == "queued" else None
-    _set_status(name, enroll_tune={"status": "tuning", "started": started or t0, "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+    tries = prev.get("tries") or 1                          # 몇 번째 시도인지 (voice_learn.tune_state 가 다시 맞출 때 씀)
+    _set_status(name, enroll_tune={"status": "tuning", "started": started or t0, "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                                   "tries": tries})
     try:
         import librosa
         clips = sorted((d / "clips").glob("*.wav"))
@@ -226,7 +231,7 @@ def enroll(name: str) -> None:
                                        "scores": {c["name"]: c["score"] for c in cands},
                                        "scores_wavlm": {c["name"]: c.get("score_wavlm") for c in cands},
                                        "info": cands[1].get("tune_info"), "took_s": round(time.time() - t0),
-                                       "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+                                       "at": time.strftime("%Y-%m-%d %H:%M:%S"), "tries": tries})
         print(f"[tune] '{name}' {'참조 조절 적용' if won else '조절이 더 낫지 않아서 그대로'} "
               f"(ECAPA {cands[0]['score']} → {cands[1]['score']} · WavLM {cands[0].get('score_wavlm')} → "
               f"{cands[1].get('score_wavlm')}) · 총 {time.time() - t0:.0f}초", flush=True)
@@ -234,7 +239,8 @@ def enroll(name: str) -> None:
         import traceback
         traceback.print_exc()
         tmp.unlink(missing_ok=True)
-        _set_status(name, enroll_tune={"status": "failed", "error": repr(e)[:300], "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+        _set_status(name, enroll_tune={"status": "failed", "error": repr(e)[:300], "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                                       "tries": tries})
 
 
 def daily(name: str, steps: int, do_ft: bool) -> None:

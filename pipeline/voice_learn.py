@@ -48,6 +48,9 @@ SPK_MIN = float(os.getenv("MYVOICE_LEARN_SPK", "0.45"))   # 같은 사람 확인
 # (목소리 은행 115명으로 맞춤: 다른 사람을 받는 비율 약 3% 이하, scripts/spk_calib.py)
 SPK_BY_LEN = ((1.5, SPK_MIN), (3.5, SPK_MIN + 0.05), (1e9, SPK_MIN + 0.10))
 SPK_DAILY_MIN = 5                       # 받아들인 덩어리가 이만큼 모이면 '평소 마이크 지문'도 같이 씀
+# 계정 주인이 다른 사람 목소리(예: 엄마)를 골라 쓸 때 (12-06 사용자 요청): 그 목소리 주인이 말한 것만 모은다.
+# 화자 확인을 통과해도 계정 주인 등록 지문 쪽이 이만큼 가깝지 않으면(가족끼리는 목소리가 비슷할 수 있음) 버림
+OWNER_MARGIN = float(os.getenv("MYVOICE_LEARN_OWNER_MARGIN", "0.05"))
 MAX_TOTAL_S = 600.0                     # 이 이상은 모으지 않음 (10분이면 충분, 실험상 10분 71.1%)
 MILESTONES = [float(x) for x in os.getenv("MYVOICE_LEARN_MILESTONES", "60,180,600").split(",")]
 ENROLL_SNR_MIN = 12.0                   # 목소리 만들기 녹음은 이보다 시끄러우면 다시 녹음 요청
@@ -360,6 +363,61 @@ def _spk_th(sec: float) -> float:
     return next(th for lim, th in SPK_BY_LEN if sec < lim)
 
 
+def _enroll_print(name: str) -> np.ndarray | None:
+    """목소리 만들기 녹음들의 ECAPA 평균 (길이 1). 녹음이 바뀌면 다시 계산. 녹음이 없으면 None."""
+    from .speaker_verify import emb_ecapa
+    d, _ = _paths(name)
+    clips = sorted((d / "clips").glob("*.wav"))
+    if not clips:
+        return None
+    key = (name, max(c.stat().st_mtime for c in clips))
+    if _spk_ref.get(name, (None,))[0] != key:
+        import librosa
+        m = np.mean([emb_ecapa(librosa.load(c, sr=SR)[0]) for c in clips], 0)
+        _spk_ref[name] = (key, m / np.linalg.norm(m))
+    return _spk_ref[name][1]
+
+
+class Floor:
+    """연결 하나의 '조용할 때 크기' — 최근 약 10초 동안 20 ms 칸 크기의 하위 5% (Collector._floor 와 같은 기준).
+    문장 단위 통역(/ws)에서 말 한 마디의 신호대잡음을 잴 때 씀 (말 한 마디 안에는 쉼이 적어서 그것만으론 못 잼)."""
+
+    def __init__(self):
+        self.db: list[float] = []
+        self.buf = np.zeros(0, np.float32)
+
+    def feed(self, x: np.ndarray) -> None:
+        self.buf = np.concatenate([self.buf, np.asarray(x, np.float32)])
+        n = len(self.buf) // Collector.FRAME
+        if n:
+            fr = self.buf[: n * Collector.FRAME].reshape(n, Collector.FRAME).astype(np.float64)
+            self.buf = self.buf[n * Collector.FRAME:]
+            self.db = (self.db + list(10 * np.log10((fr ** 2).mean(1) + 1e-12)))[-500:]
+
+    def value(self) -> float:
+        return float(np.percentile(self.db, 5)) if len(self.db) > 50 else -60.0
+
+
+def turn_pieces(y: np.ndarray, floor: float | None = None) -> list[np.ndarray]:
+    """문장 단위 통역(/ws)의 말 한 마디 → 모을 만한 조각들. 동시통역 Collector._emit 과 같은 기준
+    (1초 이상, 15초가 넘으면 15초씩, 조용할 때보다 SNR_MIN dB 이상 큼). floor: 연결의 조용할 때 크기(Floor.value),
+    없으면 말 한 마디 안에서 잼. 문장 단위는 영어가 나오는 동안 휴대폰이 마이크를 보내지 않아서(live.js)
+    스피커 소리 섞임 판단은 필요 없다."""
+    y = np.asarray(y, np.float32)
+    if floor is None:
+        floor = quality(y)["floor_db"]
+    n = int(MAX_UTT_S * SR)
+    out = []
+    for i in range(0, len(y), n):
+        p = y[i:i + n]
+        if len(p) / SR < MIN_UTT_S:
+            continue
+        sp = quality(p)["speech_db"]
+        if sp - floor >= SNR_MIN and sp >= LEVEL_MIN:
+            out.append(p)
+    return out
+
+
 def _speaker_ok(name: str, y: np.ndarray) -> tuple[bool, float | None, np.ndarray | None]:
     """등록 녹음과 같은 사람인지 (ECAPA). speechbrain 이 없으면 확인을 건너뛴다.
 
@@ -372,18 +430,12 @@ def _speaker_ok(name: str, y: np.ndarray) -> tuple[bool, float | None, np.ndarra
         return True, None, None
     try:
         d, _ = _paths(name)
-        clips = sorted((d / "clips").glob("*.wav"))
-        key = (name, max((c.stat().st_mtime for c in clips), default=0))
-        if _spk_ref.get(name, (None,))[0] != key:
-            import librosa
-            embs = [emb_ecapa(librosa.load(c, sr=SR)[0]) for c in clips]
-            if not embs:
-                return True, None, None
-            m = np.mean(embs, 0)
-            _spk_ref[name] = (key, m / np.linalg.norm(m))
+        ref = _enroll_print(name)
+        if ref is None:
+            return True, None, None
         e = emb_ecapa(y)
         e = e / (np.linalg.norm(e) + 1e-9)
-        cos = float(e @ _spk_ref[name][1])
+        cos = float(e @ ref)
         f = d / "daily_emb.npy"
         if f.exists():
             daily = np.load(f)
@@ -396,13 +448,33 @@ def _speaker_ok(name: str, y: np.ndarray) -> tuple[bool, float | None, np.ndarra
         return True, None, None
 
 
-def accept(name: str, y: np.ndarray) -> None:
-    """(스레드에서) 말 덩어리 하나: 화자 확인 → 크기 맞춰 저장 → 합계 갱신 → 필요하면 학습 시작."""
+def _owner_closer(owner: str, name: str, emb: np.ndarray | None, cos: float | None) -> float | None:
+    """계정 주인이 다른 사람 목소리를 골라 쓸 때: 이 말이 계정 주인 목소리에 (거의) 더 가까우면 그 코사인, 아니면 None."""
+    if emb is None or cos is None or not owner or owner == name:
+        return None
+    try:
+        ref = _enroll_print(owner)
+    except Exception as ex:
+        print(f"[learn] 계정 주인 지문 생략: {ex!r}", flush=True)
+        return None
+    if ref is None:
+        return None
+    c = float(emb @ ref)
+    return round(c, 3) if c > cos - OWNER_MARGIN else None
+
+
+def accept(name: str, y: np.ndarray, owner: str | None = None) -> None:
+    """(스레드에서) 말 덩어리 하나: 화자 확인 → 크기 맞춰 저장 → 합계 갱신 → 필요하면 학습 시작.
+    owner: 계정 주인의 목소리 이름. name 과 다르면(다른 사람 목소리를 골라 씀) 계정 주인이 한 말로 보이는 덩어리는 버림."""
     import soundfile as sf
     ok, cos, emb = _speaker_ok(name, y)
     if not ok:
         print(f"[learn] '{name}' 다른 사람 목소리로 보여 버림 (코사인 {cos}, {len(y) / SR:.1f}초 기준 {_spk_th(len(y) / SR)})",
               flush=True)
+        return
+    oc = _owner_closer(owner, name, emb, cos)
+    if oc is not None:
+        print(f"[learn] '{name}' 계정 주인 '{owner}' 목소리에 더 가까워 버림 ('{name}' {cos} · '{owner}' {oc})", flush=True)
         return
     with _lock:
         st = _read(name)
@@ -451,50 +523,120 @@ def _spawn(name: str, *extra: str) -> Path:
     return log
 
 
-def start_enroll_tune(name: str) -> bool:
-    """'목소리 만들기' 직후: 등록 녹음만으로 참조 조절 (vc_train --mode enroll, 4090 에서 약 1~2분).
+def can_tune() -> bool:
+    """이 서버가 목소리를 맞출 수 있는지 (GPU 있음 + MYVOICE_ENROLL_TUNE 이 0 이 아님).
+    못 맞추는 서버(노트북 시험 등)는 실시간 변환도 못 하므로 예전처럼 맞추기 없이 쓰게 둔다."""
+    if os.getenv("MYVOICE_ENROLL_TUNE", "1") == "0":
+        return False
+    try:
+        import torch
+        return bool(torch.cuda.is_available())
+    except Exception:
+        return False
+
+
+# 서버 안에서 바로 맞추는 함수 (app.live 가 넣어 줌: 이미 올라간 모델을 같이 써서 약 1분).
+# 없으면(학습 프로세스 안 등) 예전처럼 vc_train --mode enroll 프로세스 (모델 읽기 + 맞추기 전/후 채점까지 약 5~6분)
+_quick_runner = None
+
+
+def set_quick_runner(fn) -> None:
+    global _quick_runner
+    _quick_runner = fn
+
+
+class ThreadProc:
+    """서버 안 맞추기 스레드를 학습 프로세스(_train_procs)처럼 보이게: poll() 이 None 이면 아직 도는 중."""
+
+    def __init__(self, th: threading.Thread):
+        self.th = th
+
+    def poll(self):
+        return None if self.th.is_alive() else 0
+
+
+def start_enroll_tune(name: str, tries: int = 1) -> bool:
+    """'목소리 만들기' 직후: 등록 녹음만으로 참조 조절.
+    빠른 길(기본, 12-07): 서버 안에서 바로 (_quick_runner, 4090 약 1분). MYVOICE_QUICK_TUNE=0 이면
+    예전 길: vc_train --mode enroll 프로세스 (모델 읽기 약 80초 + 맞추기 전/후 채점, 12-07 실측 약 5분 40초).
     모은 목소리로 학습한 설정(voice.json)이 있으면 앱은 그쪽을 쓰지만, 그걸 지우면 이 값으로 돌아온다.
-    끄기: MYVOICE_ENROLL_TUNE=0. 이미 그 사람 학습이 돌고 있으면 건너뜀."""
+    끄기: MYVOICE_ENROLL_TUNE=0. 이미 그 사람 학습이 돌고 있으면 건너뜀.
+    tries: 몇 번째 시도인지 (실패·멈춤 뒤 다시 맞출 때 늘어남, TUNE_MAX_TRIES 까지)."""
     if os.getenv("MYVOICE_ENROLL_TUNE", "1") == "0":
         return False
     pr = _train_procs.get(name)
     if pr is not None and pr.poll() is None:
         print(f"[learn] '{name}' 학습 중이라 등록 녹음 참조 조절은 건너뜀", flush=True)
         return False
+    quick = _quick_runner is not None and os.getenv("MYVOICE_QUICK_TUNE", "1") != "0"
     with _lock:                                    # 앱이 바로 '맞추는 중'을 보게 (학습 프로세스가 켜지기 전부터)
         st = _read(name)
-        st["enroll_tune"] = {"status": "queued", "started": time.time(), "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+        st["enroll_tune"] = {"status": "queued", "started": time.time(), "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                             "tries": tries, **({"mode": "quick"} if quick else {})}
         _write(name, st)
+    if quick:
+        th = threading.Thread(target=_quick_runner, args=(name, tries), daemon=True, name=f"tune-{name}")
+        _train_procs[name] = ThreadProc(th)
+        th.start()
+        print(f"[learn] '{name}' 서버 안에서 바로 맞추기 시작 ({tries}번째)", flush=True)
+        return True
     log = _spawn(name, "--mode", "enroll")
-    print(f"[learn] '{name}' 등록 녹음으로 참조 조절 시작 (기록: {log.name})", flush=True)
+    print(f"[learn] '{name}' 등록 녹음으로 참조 조절 시작 ({tries}번째, 기록: {log.name})", flush=True)
     return True
 
 
-# 등록 녹음 참조 조절(목소리 맞추기)에 걸리는 시간: 12-05 세 사람 187~205초 + 학습 프로세스 켜기 약 30초
-TUNE_EXPECT_S = 240
+# 등록 녹음 참조 조절(목소리 맞추기)에 걸리는 시간 (앱의 남은 시간 표시)
+#   예전 길(프로세스): 12-05 세 사람 187~205초 + 켜기 약 30초 → 12-07 새 Pod 실측 341초
+#   빠른 길(서버 안): 맞추기 120번 약 42초 + 목표 지문·참조 만들기
+TUNE_EXPECT_S = int(os.getenv("MYVOICE_TUNE_EXPECT_S", "330"))
+TUNE_EXPECT_QUICK_S = int(os.getenv("MYVOICE_TUNE_EXPECT_QUICK_S", "60"))
 TUNE_STALE_S = 15 * 60                             # 이보다 오래 '맞추는 중'이면 멈춘 걸로 봄 (서버를 다시 켠 경우 등)
+TUNE_MAX_TRIES = 3                                 # 실패·멈춤이 이만큼 되면 그만 → '다시 녹음해 주세요'
+TUNE_DONE = ("tuned", "kept")                      # 맞추기 끝 (조절 적용 · 해 봤더니 맞추기 전이 더 닮아서 그대로)
+TUNE_FAILED_MSG = "목소리를 맞추지 못했어요. '목소리 만들기'에서 다시 녹음해 주세요"
 
 
-def tune_state(name: str) -> dict:
-    """'목소리 만들기' 뒤 실시간 목소리 맞추기 상태. ready=False 면 아직 맞추는 중 → 앱이 통역을 막고 기다리게 한다
-    (12-06 사용자: 다 맞추기 전에 쓰면 남 목소리 수준이라 처음 써 본 사람은 '엄청 못한다'고 느낌).
-    맞추기를 안 했거나(예전 프로필·기본 목소리·GPU 없음) 끝났거나(조절 적용·그대로·실패) 멈췄으면 ready=True."""
+def tune_state(name: str, start: bool = False) -> dict:
+    """'목소리 만들기' 뒤 실시간 목소리 맞추기 상태. ready=False 면 아직 못 씀 → 앱이 통역을 막고 기다리게 한다.
+    12-06 사용자: "앱에서는 무조건 맞추고 나서 그 목소리를 사용할 수 있게" (맞추기 전은 처음 보는 12명 WavLM 평균 87.2,
+    맞춘 뒤 93.3 · 같은 사람 약 97 · 남 약 71~76 — scripts/demo_check.py). 그래서
+      ready=True : 맞추기 끝(tuned·kept) · 모은 목소리로 학습해 고른 설정(voice.json) 있음 · 이 서버가 못 맞춤(can_tune)
+      ready=False: 맞추는 중 / 안 했음·실패·멈춤 → start=True 면 바로 다시 맞추기 시작 (TUNE_MAX_TRIES 번까지)
+                   / 여러 번 실패 → status 'failed' + message (다시 녹음)
+    기본 목소리·전용 학습 목소리는 맞추지 않음 → app.live.voice_ready 가 먼저 거른다."""
     t = _read(name).get("enroll_tune") or {}
     s = t.get("status")
-    if s not in ("queued", "tuning"):
+    if s in ("queued", "tuning"):
+        started = t.get("started")
+        if started is None:                        # 예전 형식: 시각 글자만 있음
+            try:
+                started = time.mktime(time.strptime(t.get("at", ""), "%Y-%m-%d %H:%M:%S"))
+            except ValueError:
+                started = 0.0
+        el = time.time() - started
+        pr = _train_procs.get(name)
+        quick = t.get("mode") == "quick"
+        # 서버 안 맞추기는 이 서버 프로세스에만 있음 → 목록에 없으면 서버를 다시 켠 것 (바로 멈춤으로 봄)
+        dead = (pr is not None and pr.poll() is not None) or (quick and pr is None) or el > TUNE_STALE_S
+        if not dead:
+            exp = TUNE_EXPECT_QUICK_S if quick else TUNE_EXPECT_S
+            return {"ready": False, "status": s, "elapsed_s": round(el), "expected_s": exp,
+                    "left_s": max(5 if quick else 10, round(exp - el))}
+        s = "stopped"                              # 결과를 못 남기고 끝남 (서버를 다시 켬 등)
+    if s in TUNE_DONE:
+        return {"ready": True, "status": s}
+    from . import profile as prof
+    if (prof.profile_dir(name) / "voice.json").exists():
+        return {"ready": True, "status": "learned"}
+    if not can_tune():
         return {"ready": True, "status": s or "none"}
-    started = t.get("started")
-    if started is None:                            # 예전 형식: 시각 글자만 있음
-        try:
-            started = time.mktime(time.strptime(t.get("at", ""), "%Y-%m-%d %H:%M:%S"))
-        except ValueError:
-            started = 0.0
-    el = time.time() - started
-    pr = _train_procs.get(name)
-    if (pr is not None and pr.poll() is not None) or el > TUNE_STALE_S:
-        return {"ready": True, "status": "stopped"}  # 결과를 못 남기고 끝남 → 맞추기 전 목소리로 쓰게
-    return {"ready": False, "status": s, "elapsed_s": round(el), "expected_s": TUNE_EXPECT_S,
-            "left_s": max(10, round(TUNE_EXPECT_S - el))}
+    tries = int(t.get("tries") or (1 if s else 0))
+    if tries >= TUNE_MAX_TRIES:
+        return {"ready": False, "status": "failed", "message": TUNE_FAILED_MSG}
+    if start and start_enroll_tune(name, tries=tries + 1):
+        return tune_state(name)
+    exp = TUNE_EXPECT_QUICK_S if _quick_runner is not None else TUNE_EXPECT_S
+    return {"ready": False, "status": "pending", "elapsed_s": 0, "expected_s": exp, "left_s": exp}
 
 
 # ---------- 3) 상태·지우기 ----------

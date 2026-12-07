@@ -171,6 +171,11 @@ class Lab:
         self.vc = StreamVC(self.base_ck, self.base_cfg, warm, params=self.p)
         self.shared = (self.vc.device, self.vc.semantic_fn, self.vc.vocoder, self.vc.campplus, self.vc.to_mel, self.vc.mel_args)
         self.dev = self.vc.device
+        self.init = a.base_ck or None                 # 다른 기본 모델(예: 나이 든 목소리로 이어 학습)에서 출발
+        if self.init:
+            from pipeline.vc_stream import load_dit
+            dit = load_dit(self.init, self.base_cfg, self.dev)
+            self.vc = StreamVC(self.init, self.base_cfg, warm, params=self.p, models=(dit, *self.shared[1:]))
         for m in [self.vc.vocoder, self.vc.campplus, *self.vc.model.values()]:
             m.requires_grad_(False)
         self.eval_src = [sf.read(s, dtype="float32") for s in EVAL_SRC]
@@ -469,7 +474,7 @@ def run_speaker(lab: Lab, spk: Path, methods, out_dir: Path, log):
             shutil.copy(c, data / c.name)
         run = f"reftune_{spk.name}_{int(time.time())}"
         t0 = time.time()
-        run_dir = _train(data, run, lab.a.ft_steps)
+        run_dir = _train(data, run, lab.a.ft_steps, init=lab.init)
         ft_s = time.time() - t0
         gc.collect()
         torch.cuda.empty_cache()
@@ -516,7 +521,7 @@ def run_speaker(lab: Lab, spk: Path, methods, out_dir: Path, log):
 
 
 # ---------------------------------------------------------------- 사람 귀 확인용 소리
-def listen(lab: Lab, spk: Path, out_root: Path, log, n_sent: int = 2):
+def listen(lab: Lab, spk: Path, out_root: Path, log, n_sent: int = 2, methods=METHODS):
     """실제 목소리(채점용 녹음 중 하나) + base · tune · ft · fttune 변환 결과(채점용 영어 n_sent 문장 이어 붙임)."""
     import librosa
     import soundfile as sf
@@ -544,16 +549,21 @@ def listen(lab: Lab, spk: Path, out_root: Path, log, n_sent: int = 2):
         log(f"[listen] {spk.name} {name} 저장")
 
     vc = lab.vc
-    vc.set_reference(ref)
-    save("base", vc)
-    vc.set_reference(ref)
-    lab.tune(vc, cent_tune, log)
-    save("tune", vc)
+    if "base" in methods:
+        vc.set_reference(ref)
+        save("base", vc)
+    if "tune" in methods:
+        vc.set_reference(ref)
+        lab.tune(vc, cent_tune, log)
+        save("tune", vc)
+    if "ft" not in methods and "fttune" not in methods:
+        shutil.rmtree(work, ignore_errors=True)
+        return
     data = work / "ft_data"
     data.mkdir(exist_ok=True)
     for c in tune:
         shutil.copy(c, data / c.name)
-    run_dir = _train(data, f"reftune_listen_{spk.name}_{int(time.time())}", lab.a.ft_steps)
+    run_dir = _train(data, f"reftune_listen_{spk.name}_{int(time.time())}", lab.a.ft_steps, init=lab.init)
     try:
         ck = run_dir / "ft_model.pth"
         dit = load_dit(str(ck), str(run_dir / "config_dit_mel_seed_uvit_xlsr_tiny.yml"), lab.dev)
@@ -673,6 +683,7 @@ def main():
     ap.add_argument("--summary", action="store_true")
     ap.add_argument("--cleanup", action="store_true", help="임시 폴더(TMP) 지우기")
     ap.add_argument("--listen", default="", help="사람 귀 확인용 소리를 이 폴더에 만들기 (--spk 화자들)")
+    ap.add_argument("--base-ck", default="", help="기본 Seed-VC 대신 쓸 가중치 (예: /root/aged_runs/aged_v1/ft_model.pth)")
     a = ap.parse_args()
     a.semis = [float(x) if "." in x else int(x) for x in a.semis.split(",")]
     a.alphas = [float(x) for x in a.alphas.split(",")]
@@ -708,7 +719,7 @@ def main():
     lab = Lab(a)
     if a.listen:
         for s in spks:
-            listen(lab, spk_dir(s), Path(a.listen), log)
+            listen(lab, spk_dir(s), Path(a.listen), log, methods=methods)
         shutil.rmtree(TMP, ignore_errors=True)
         log(f"[listen] 끝 → {a.listen} (확인 끝나면 지울 것)")
         return

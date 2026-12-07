@@ -322,10 +322,13 @@ def test_vc_train_pick_prefers_unoptimized_judge():
     assert _pick([{"name": "x", "score": 1.0}, {"name": "y", "score": 2.0}])["name"] == "y"   # WavLM 없으면 예전대로
 
 
-def test_voice_waits_until_tuned(tmp_path):
-    """'목소리 만들기' 뒤 목소리를 다 맞추기(약 4분) 전에는 쓰지 않는다: 상태 API·목록 표시·동시통역 연결 거절 (12-06).
-    맞추기를 안 했거나 끝났거나 멈춘(오래됨) 목소리는 그냥 쓴다."""
+def test_voice_waits_until_tuned(tmp_path, monkeypatch):
+    """사용자 목소리는 맞추기(참조 조절)가 끝나야 쓴다: 상태 API·목록 표시·동시통역 연결 거절 (12-06).
+    12-06 사용자: "앱에서는 무조건 맞추고 나서 그 목소리를 사용" → 안 했거나 실패·멈춘 목소리도 맞추기 전 상태로 쓰지 않고
+    고르는 순간 다시 맞춘다 (3번까지, 그 뒤엔 '다시 녹음'). 못 맞추는 서버(GPU 없음)만 예전처럼 그냥 씀."""
     import time
+    from pathlib import Path
+    from app import live
     from app import server as S
     from fastapi.testclient import TestClient
     from pipeline import voice_learn
@@ -335,16 +338,207 @@ def test_voice_waits_until_tuned(tmp_path):
     np.save(d / "speaker_embedding.npy", np.zeros(4))
     j = voice_learn._paths("새사람")[1]
     c = TestClient(S.app)
-    assert c.get("/api/voice/ready", params={"profile": "새사람"}).json()["ready"]          # 맞추기 안 함
-    j.write_text(json.dumps({"enroll_tune": {"status": "queued", "started": time.time() - 60}}))
-    r = c.get("/api/voice/ready", params={"profile": "새사람"}).json()
-    assert not r["ready"] and 150 <= r["left_s"] <= 190
-    assert {p["name"]: p for p in c.get("/api/profiles").json()}["새사람"]["tuning"]
+    ready = lambda: c.get("/api/voice/ready", params={"profile": "새사람"}).json()
+    row = lambda: {p["name"]: p for p in c.get("/api/profiles").json()}["새사람"]
+    tries = lambda: json.loads(j.read_text())["enroll_tune"]["tries"]
+
+    monkeypatch.setattr(voice_learn, "can_tune", lambda: False)        # GPU 없는 서버: 맞추기 없이 그냥 씀 (예전대로)
+    assert ready() == {"ready": True, "status": "none"}
+
+    spawned = []
+    monkeypatch.setattr(voice_learn, "can_tune", lambda: True)
+    monkeypatch.setattr(voice_learn, "_quick_runner", None)           # 여기선 예전 길(학습 프로세스) — 빠른 길은 아래 시험
+    monkeypatch.setattr(voice_learn, "_spawn", lambda name, *a: spawned.append((name, a)) or Path("x.log"))
+    assert row()["untuned"] and not spawned                            # 목록만 볼 땐 시작 안 함
+    r = ready()                                                        # 고르면 맞추기 시작
+    assert not r["ready"] and r["status"] == "queued" and voice_learn.TUNE_EXPECT_S - 40 <= r["left_s"] <= voice_learn.TUNE_EXPECT_S
+    assert spawned == [("새사람", ("--mode", "enroll"))] and tries() == 1
+    assert row()["tuning"]
     with c.websocket_connect("/ws/live?profile=새사람") as ws:
         m = ws.receive_json()
     assert m["type"] == "error" and m["code"] == "tuning" and "맞추는 중" in m["message"]
-    j.write_text(json.dumps({"enroll_tune": {"status": "tuning", "started": time.time() - 20 * 60}}))
-    assert c.get("/api/voice/ready", params={"profile": "새사람"}).json() == {"ready": True, "status": "stopped"}
+    assert len(spawned) == 1                                           # 맞추는 중엔 또 시작하지 않음
+
+    j.write_text(json.dumps({"enroll_tune": {"status": "tuning", "started": time.time() - 20 * 60, "tries": 1}}))
+    r = ready()                                                        # 멈춤(오래됨) → 다시 맞춤
+    assert not r["ready"] and r["status"] == "queued" and len(spawned) == 2 and tries() == 2
+    j.write_text(json.dumps({"enroll_tune": {"status": "failed", "error": "x", "tries": 2}}))
+    assert not ready()["ready"] and len(spawned) == 3 and tries() == 3  # 실패 → 다시 맞춤 (3번째)
+    j.write_text(json.dumps({"enroll_tune": {"status": "failed", "error": "x", "tries": 3}}))
+    r = ready()                                                        # 3번 실패 → 그만, 다시 녹음
+    assert r["ready"] is False and r["status"] == "failed" and "다시 녹음" in r["message"] and len(spawned) == 3
+    assert row()["tune_failed"]
+    with c.websocket_connect("/ws/live?profile=새사람") as ws:
+        m = ws.receive_json()
+    assert m["code"] == "tuning" and m["status"] == "failed" and "다시 녹음" in m["message"]
+
+    for st in ("tuned", "kept"):                                       # 맞추기 끝 (kept: 맞추기 전이 더 닮아서 그대로)
+        j.write_text(json.dumps({"enroll_tune": {"status": st}}))
+        assert ready() == {"ready": True, "status": st}
+        assert not {"tuning", "untuned", "tune_failed"} & set(row())
+    j.write_text(json.dumps({"enroll_tune": {"status": "failed", "tries": 3}}))
+    (d / "voice.json").write_text("{}")                                # 모은 목소리로 학습해 고른 설정이 있으면 씀
+    assert ready() == {"ready": True, "status": "learned"}
+    (d / "voice.json").unlink()
+
+    # 맞췄다는데 맞춘 값을 못 불러오면 (그 뒤 녹음이 바뀜 등) 맞추기 전 목소리로 몰래 쓰지 않고 다시 맞춤
     j.write_text(json.dumps({"enroll_tune": {"status": "tuned"}}))
-    assert c.get("/api/voice/ready", params={"profile": "새사람"}).json()["ready"]
-    assert "tuning" not in {p["name"]: p for p in c.get("/api/profiles").json()}["새사람"]
+    monkeypatch.setattr(live, "new_vc", lambda profile: (object(), "학습 없이 흉내"))
+    with c.websocket_connect("/ws/live?profile=새사람") as ws:
+        m = ws.receive_json()
+    assert m["code"] == "tuning" and len(spawned) == 4 and tries() == 1
+    assert live.voice_ready("이현서_ft", start=True) == {"ready": True, "status": "fixed"} and len(spawned) == 4
+
+
+def test_quick_tune_in_server(tmp_path, monkeypatch):
+    """빠른 맞추기 (12-07, 교수님 데모): 서버 안 스레드에서 바로 맞춤 → 남은 시간 약 1분 표시 → 끝나면 바로 씀.
+    서버를 다시 켜서 스레드가 사라지면 기다리지 않고 다시 맞춤. live.quick_tune 은 맞춘 값 저장·상태 기록 (모델은 가짜)."""
+    import threading
+    import time
+    from pathlib import Path
+    import soundfile as sf
+    from app import live
+    from app import server as S  # noqa: F401  (서버를 불러오면 빠른 길이 등록됨)
+    from pipeline import voice_learn
+    assert voice_learn._quick_runner is live.quick_tune
+    config.PROFILE_DIR = tmp_path
+    d = tmp_path / "새사람"
+    (d / "clips").mkdir(parents=True)
+    monkeypatch.setattr(voice_learn, "can_tune", lambda: True)
+    j = voice_learn._paths("새사람")[1]
+    et = lambda: json.loads(j.read_text())["enroll_tune"]
+
+    go, calls = threading.Event(), []
+
+    def runner(name, tries):
+        calls.append((name, tries))
+        go.wait(5)
+        with voice_learn._lock:
+            st = voice_learn._read(name)
+            st["enroll_tune"] = {"status": "tuned", "tries": tries, "mode": "quick"}
+            voice_learn._write(name, st)
+
+    monkeypatch.setattr(voice_learn, "_quick_runner", runner)
+    r = live.voice_ready("새사람", start=True)
+    assert not r["ready"] and r["status"] == "queued" and r["expected_s"] == 60 and calls == [("새사람", 1)]
+    assert et()["mode"] == "quick"
+    assert not live.voice_ready("새사람", start=True)["ready"] and len(calls) == 1   # 맞추는 중엔 또 시작 안 함
+    go.set()
+    voice_learn._train_procs["새사람"].th.join(5)
+    assert live.voice_ready("새사람") == {"ready": True, "status": "tuned"}
+
+    voice_learn._train_procs.pop("새사람")                              # 서버를 다시 켬: 스레드 없음 → 바로 다시 맞춤
+    j.write_text(json.dumps({"enroll_tune": {"status": "tuning", "mode": "quick", "started": time.time() - 5, "tries": 1}}))
+    r = live.voice_ready("새사람", start=True)
+    assert r["status"] == "queued" and calls[-1] == ("새사람", 2)
+    voice_learn._train_procs["새사람"].th.join(5)
+
+    # live.quick_tune: 목표 지문 → 맞추기 → 저장 (모델은 가짜). 연습 문장이 안 닮아지면 저장하지 않고 kept
+    sr = 16000
+    t = np.arange(4 * sr) / sr
+    sf.write(d / "clips" / "neutral_0.wav", (0.3 * np.sin(2 * np.pi * 150 * t)).astype(np.float32), sr)
+    monkeypatch.setattr(voice_learn, "enroll_problem", lambda y, sr: None)
+    import pipeline.speaker_verify as SV
+    import pipeline.vc_stream as VS
+    from pipeline import ref_tune
+    monkeypatch.setattr(SV, "emb_ecapa", lambda y: np.ones(4, np.float32))
+    monkeypatch.setattr(live, "_profile_ref", lambda name: str(d / "clips" / "neutral_0.wav"))
+    monkeypatch.setattr(live, "_seedvc_base", lambda: ("ck", "cfg"))
+    monkeypatch.setattr(live, "_get_models", lambda ck, cfg: None)
+
+    class FakeVC:
+        def __init__(self, *a, **k):
+            self.model = self.semantic_fn = self.vocoder = self.campplus = self.to_mel = self.mel_args = None
+
+    monkeypatch.setattr(VS, "StreamVC", FakeVC)
+    seen = {}
+    for after, want in ((70.0, "tuned"), (40.0, "kept")):
+        monkeypatch.setattr(ref_tune, "tune", lambda vc, tgt, log=None, lock=None, a=after:
+                            seen.update(lock=lock, tgt=tgt) or {"before": 50.0, "after": a, "took_s": 1.0})
+        monkeypatch.setattr(ref_tune, "save", lambda vc, path, ref, info: Path(path).write_bytes(b"x"))
+        live.quick_tune("새사람", tries=1)
+        assert et()["status"] == want and et()["mode"] == "quick"
+        assert (d / "tune_enroll.pt").exists() == (want == "tuned")
+    assert seen["lock"] is live._gpu_lock and abs(np.linalg.norm(seen["tgt"]) - 1) < 1e-5
+    live._models.pop("ck", None)
+
+
+def test_learn_other_voice_and_turn_mode(tmp_path):
+    """쓸수록 닮아 가기 (12-06): 계정 주인이 다른 사람 목소리(엄마)를 골라도 모으되 주인이 한 말은 버리고,
+    문장 단위 통역(/ws)에서도 모은다."""
+    import time as _t
+    from fastapi.testclient import TestClient
+    import app.server as S
+    from pipeline import voice_learn as VL
+    config.PROFILE_DIR = tmp_path
+    for n in ("엄마", "나", "시험용"):
+        (tmp_path / n / "clips").mkdir(parents=True)
+    (tmp_path / "시험용" / "preset.json").write_text(json.dumps({"preset": True}))
+
+    # 1) 문장 단위 말 한 마디 → 모을 조각: 1초 미만 버림 · 15초 넘으면 15초씩 · 시끄러우면 버림
+    quiet = np.zeros(int(0.5 * SR), np.float32)
+    fl = VL.Floor()
+    fl.feed(np.random.default_rng(1).standard_normal(2 * SR).astype(np.float32) * 1e-4)   # 조용한 방 (−80 dB)
+    assert VL.turn_pieces(np.concatenate([quiet, voice(200, 0.4)]), fl.value()) == []
+    ps = VL.turn_pieces(np.concatenate([quiet, voice(200, 19.0), quiet]), fl.value())
+    assert [round(len(p) / SR) for p in ps] == [15, 5]
+    hiss = np.random.default_rng(0).standard_normal(3 * SR).astype(np.float32) * 0.05     # 시끄러운 곳
+    fl2 = VL.Floor()
+    fl2.feed(hiss)
+    assert VL.turn_pieces(voice(200, 3.0) + hiss, fl2.value()) == []
+
+    # 2) 계정 주인 비교: 고른 목소리(엄마) 화자 확인을 통과해도 주인(나) 지문에 더 가까우면 버림
+    e = np.array([1.0, 0.0, 0.0], np.float32)
+    prints = {"엄마": np.array([0.6, 0.8, 0.0], np.float32)}
+    orig = (VL._speaker_ok, VL._enroll_print)
+    VL._speaker_ok = lambda name, y: (True, 0.6, e)
+    try:
+        y = voice(200, 2.0)
+        prints["나"] = np.array([0.7, 0.0, 0.714], np.float32)        # 주인 쪽 0.7 > 0.6 − 0.05 → 버림
+        VL._enroll_print = lambda n: prints.get(n)
+        VL.accept("엄마", y, owner="나")
+        assert VL.status("엄마")["seconds"] == 0
+        prints["나"] = np.array([0.3, 0.0, 0.954], np.float32)        # 주인 쪽 0.3 → 엄마가 한 말로 받음
+        VL.accept("엄마", y, owner="나")
+        assert VL.status("엄마")["seconds"] == 2.0
+        VL.accept("나", y, owner="나")                                 # 내 목소리를 골랐을 때는 비교 안 함
+        assert VL.status("나")["seconds"] == 2.0
+    finally:
+        VL._speaker_ok, VL._enroll_print = orig
+
+    # 3) 문장 단위 WebSocket: learn 을 켜면 고른 목소리 + 계정 주인 이름으로 넘김. 끄거나 기본 목소리면 안 넘김
+    class Fake:
+        def process(self, y, name, **kw):
+            return {"text": "안녕", "translation": "Hi", "emotion": "neutral", "confidence": 1.0, "scores": {},
+                    "acoustic_scores": {}, "text_emotion": "neutral", "prosody": {}, "delta": {}, "adjust": {},
+                    "emotion_transfer": True, "timings": {"total_ms": 1}, "wav": np.zeros(2400, np.float32)}
+
+        def warmup(self):
+            pass
+
+    S._engine = Fake()
+    calls = []
+    orig_accept = VL.accept
+    VL.accept = lambda name, y, owner=None: calls.append((name, owner, round(len(y) / SR, 1)))
+    try:
+        c = TestClient(S.app)
+        sig = np.concatenate([np.zeros(SR), voice(200, 2.0), np.zeros(SR)])
+        pcm = (sig * 32767).astype(np.int16)
+        for prof_name, learn, want in (("엄마", True, [("엄마", "나")]), ("엄마", False, []), ("시험용", True, [])):
+            calls.clear()
+            with c.websocket_connect("/ws") as ws:
+                ws.send_text(json.dumps({"type": "config", "profile": prof_name, "stream": False,
+                                         "learn": learn, "owner": "나"}))
+                for i in range(0, len(pcm), 1600):
+                    ws.send_bytes(pcm[i:i + 1600].tobytes())
+                while json.loads(ws.receive_text())["type"] != "result":
+                    pass
+                ws.receive_bytes()
+            for _ in range(20):
+                if len(calls) >= len(want):
+                    break
+                _t.sleep(0.05)
+            assert [(n, o) for n, o, _s in calls] == want, (prof_name, learn, calls)
+            assert all(s >= 1.0 for _n, _o, s in calls)
+    finally:
+        VL.accept = orig_accept

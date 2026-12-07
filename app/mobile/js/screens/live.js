@@ -3,7 +3,7 @@
 //   문장 단위(state.mode "turn"): 마이크 → 서버 /ws (VAD·STT·감정·번역·XTTS) → 말이 끝나면 영어 재생
 // 설정에 다녀와도 대화와 연결이 유지되도록 화면 요소(root)를 한 번만 만들어 다시 붙인다.
 import { state, update, subscribe } from "../store.js";
-import { api } from "../api.js";
+import { api, learnOn } from "../api.js";
 import { startMic, toInt16, concatF32, encodeWav, levelOf, Player, PcmPlayer } from "../audio.js";
 import { EMO, EMOS, emoName } from "../emo.js";
 import { sfx } from "../sfx.js";
@@ -167,6 +167,7 @@ async function checkTune() {
   const waited = tune.name === name && !tune.ready;
   tune = { name, ready: !!t.ready, info: t, timer: 0 };
   paintTune();
+  if (t.status === "failed") return;                                         // 여러 번 실패 → 다시 녹음해야 함 (더 안 물어봄)
   if (!t.ready) {
     if (root?.isConnected) tune.timer = setTimeout(checkTune, 4000);         // 이 화면에 있을 때만 다시 물어봄
   } else if (waited) {
@@ -180,7 +181,11 @@ function paintTune() {
   const busy = !tuneReady();
   const t = tune.info || {};
   const pct = Math.max(4, Math.min(95, Math.round((100 * (t.elapsed_s || 0)) / (t.expected_s || 240))));
-  root.querySelector(".tune-slot").innerHTML = busy ? `<div class="tune-banner" role="status">
+  const failed = t.status === "failed";   // 서버가 여러 번 맞추다 실패 → 맞추기 전 목소리로 쓰지 않고 다시 녹음
+  root.querySelector(".tune-slot").innerHTML = busy && failed ? `<div class="tune-banner" role="status">
+      <span class="banner-ico">${icon("wave")}</span>
+      <div class="banner-text"><b>목소리를 맞추지 못했어요</b><small>${esc(t.message || "목소리 만들기에서 다시 녹음해 주세요")}</small></div>
+    </div>` : busy ? `<div class="tune-banner" role="status">
       <span class="banner-ico">${icon("wave")}</span>
       <div class="banner-text"><b>목소리를 맞추는 중이에요</b><small>${tuneLeft(t)} · 다 맞추면 통역할 수 있어요</small>
         <div class="progress"><i style="width:${pct}%"></i></div></div>
@@ -199,6 +204,7 @@ function setStatus(k) {
 const cfg = () => ({
   profile: state.profile || null, transfer: state.transfer, evaluate: state.evaluate,
   stream: state.stream, emotion: state.emotion || null,
+  learn: learnOn(), owner: state.voice || null,   // 문장 단위에서도 쓸수록 닮아 가기 (12-06)
 });
 
 function sendConfig(force = false) {
@@ -214,7 +220,8 @@ async function toggle() {
   if (S.live) return stop();
   if (S.starting) return; // 연결·마이크 켜는 중에는 다시 누르지 않게
   if (!state.profile) return toast("먼저 목소리를 등록해 주세요", "error");
-  if (!tuneReady()) return toast(`아직 목소리를 맞추는 중이에요. ${tuneLeft(tune.info || {})}`);
+  if (!tuneReady()) return toast(tune.info?.status === "failed" ? tune.info.message
+    : `아직 목소리를 맞추는 중이에요. ${tuneLeft(tune.info || {})}`);
   S.starting = true;
   try { await (isSim() ? startSim() : start()); } finally { S.starting = false; }
 }

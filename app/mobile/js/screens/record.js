@@ -370,6 +370,7 @@ function renderBuild(view, ctx, key, pv) {
       let t;
       try { t = await api().voiceReady(key); } catch { t = { ready: true }; }   // 이 기능이 없는 예전 서버는 바로 준비
       if (!root.isConnected) return;
+      if (t.status === "failed") return failed(t.message || "목소리를 맞추지 못했어요. 다시 녹음해 주세요");
       if (t.ready) {
         bar.classList.add("indet");
         bar.firstElementChild.style.width = "";

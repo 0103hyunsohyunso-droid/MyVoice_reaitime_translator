@@ -10,6 +10,7 @@ import csv
 import io
 import json
 import os
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -62,6 +63,7 @@ class _FreshStatic(StaticFiles):
 
 app.mount("/app", _FreshStatic(directory=MOBILE, html=True), name="mobile")
 app.include_router(live.router)   # 실시간 번역기 (B 경로): /ws/live
+voice_learn.set_quick_runner(live.quick_tune)   # 목소리 맞추기를 서버 안에서 바로 (약 1분, 예전 프로세스 길은 약 5분 40초)
 
 _engine = None
 tracker = metrics.Tracker()
@@ -104,9 +106,10 @@ def script():
 @app.get("/api/profiles")
 def profiles():
     rows = prof.list_profiles()
-    for r in rows:                                   # 목소리 맞추는 중이면 표시 (앱 목소리 고르기에서 '맞추는 중')
-        if not r.get("preset") and not voice_learn.tune_state(r["name"])["ready"]:
-            r["tuning"] = True
+    for r in rows:                                   # 아직 못 쓰는 목소리 표시 (앱 목소리 고르기에서 '맞추는 중' · '다시 녹음')
+        ts = live.voice_ready(r["name"])             # 여기선 맞추기를 시작하지 않음 (고를 때 /api/voice/ready 가 시작)
+        if not ts["ready"]:                          # failed: 여러 번 실패 · pending: 아직 안 맞춤 (고르면 시작) · 그 밖: 맞추는 중
+            r[{"failed": "tune_failed", "pending": "untuned"}.get(ts["status"], "tuning")] = True
     return rows
 
 
@@ -165,14 +168,17 @@ async def enroll_build(name: str = Form(...)):
 
 @app.get("/api/voice/ready")
 def voice_ready(profile: str):
-    """'목소리 만들기' 뒤 실시간 목소리를 다 맞췄는지 (약 4분). ready=False 면 left_s 초쯤 남음."""
-    return voice_learn.tune_state(profile)
+    """이 목소리를 쓸 수 있는지 = 다 맞췄는지 (목소리 만들기 뒤 약 4분). ready=False 면 left_s 초쯤 남음.
+    안 맞췄거나 실패·멈춘 목소리는 여기서 다시 맞추기 시작 (앱이 그 목소리를 고르면 이걸 물어봄).
+    여러 번 실패하면 status 'failed' + message → 앱이 '다시 녹음해 주세요'."""
+    return live.voice_ready(profile, start=True)
 
 
 # ---------- 쓸수록 닮아 가는 목소리 (동시통역 중 모은 내 목소리로 자동 학습, pipeline/voice_learn.py) ----------
 @app.get("/api/voice/learn")
 async def voice_learn_status(profile: str):
-    return voice_learn.status(profile)
+    # learnable: 이 목소리를 골라 쓰면 모으는지 (기본·전용 학습 목소리는 안 모음) — 앱 설정 화면 안내용
+    return {**voice_learn.status(profile), "learnable": live.learn_target(profile, "1") is not None}
 
 
 @app.delete("/api/voice/learn")
@@ -270,8 +276,27 @@ async def ws(sock: WebSocket):
       품질 우선: processing → result → WAV 바이너리 1개"""
     await sock.accept()
     seg = Segmenter()
-    opts = {"profile": None, "transfer": True, "evaluate": False, "emotion": None, "stream": config.STREAM}
+    # learn/owner: 쓸수록 닮아 가기 (12-06: 문장 단위에서도 모음). owner = 계정 주인 목소리 (app.live.learn_target 참고)
+    opts = {"profile": None, "transfer": True, "evaluate": False, "emotion": None, "stream": config.STREAM,
+            "learn": False, "owner": None}
     queue: asyncio.Queue = asyncio.Queue()
+    play = {"end": 0.0}                  # 휴대폰이 보낸 영어를 다 재생할 시각 (추정, time.monotonic)
+    floor = voice_learn.Floor()          # 이 연결 마이크의 조용할 때 크기 (모을 조각 고르기용)
+
+    def played(n_samples: int) -> None:
+        now = time.monotonic()
+        play["end"] = max(play["end"], now) + n_samples / config.TTS_SAMPLE_RATE
+
+    def learn_utt(utt) -> None:
+        """말 한 마디를 '쓸수록 닮아 가기'에 넘김 (스레드). 영어 재생이 끝나고 0.3초 안에 시작한 말은 안 씀
+        (휴대폰은 재생 중엔 마이크를 안 보내지만, 재생 끝 소리가 섞일 수 있어서)."""
+        if not opts["learn"]:
+            return
+        name = live.learn_target(opts["profile"], "1")
+        if not name or time.monotonic() - len(utt) / 16000 < play["end"] + 0.3:
+            return
+        for y in voice_learn.turn_pieces(utt, floor.value()):
+            asyncio.get_running_loop().run_in_executor(None, voice_learn.accept, name, y, opts["owner"])
 
     async def run_stream(y, uid):
         """엔진 제너레이터를 별도 스레드에서 돌리고, 나오는 청크를 바로바로 전송."""
@@ -297,6 +322,7 @@ async def ws(sock: WebSocket):
                 await sock.send_text(json.dumps({"type": "meta", "id": uid, **val}, ensure_ascii=False))
             elif kind == "audio":
                 await sock.send_bytes(wav_bytes(val, config.TTS_SAMPLE_RATE))
+                played(len(val))
             elif kind == "done":
                 if val.get("empty"):
                     await sock.send_text(json.dumps({"type": "empty", "id": uid}))
@@ -340,6 +366,7 @@ async def ws(sock: WebSocket):
             tracker.add(res)
             await sock.send_text(json.dumps({"type": "result", "id": uid, **res}, ensure_ascii=False))
             await sock.send_bytes(wav_bytes(wav, config.TTS_SAMPLE_RATE))
+            played(len(wav))
 
     task = asyncio.create_task(worker())
     was_speech = False
@@ -350,7 +377,10 @@ async def ws(sock: WebSocket):
                 break
             if msg.get("bytes") is not None:
                 pcm = np.frombuffer(msg["bytes"], dtype=np.int16).astype(np.float32) / 32768.0
+                if opts["learn"]:
+                    floor.feed(pcm)
                 for utt in seg.push(pcm):
+                    learn_utt(utt)
                     await queue.put(utt)
                 if seg.in_speech != was_speech:
                     was_speech = seg.in_speech
@@ -362,6 +392,7 @@ async def ws(sock: WebSocket):
                 elif m.get("type") == "flush":
                     utt = seg.flush()
                     if utt is not None and len(utt) > 16000 * 0.4:
+                        learn_utt(utt)
                         await queue.put(utt)
     except WebSocketDisconnect:
         pass

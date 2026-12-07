@@ -1,7 +1,8 @@
 // 목소리 고르기 시트: 서버에 있는 프로필 중에서 통역에 쓸 목소리를 고른다 (웹 앱의 프로필 선택과 같은 역할)
 // 기본(시험용) 목소리(preset): 녹음 공개에 동의한 사람의 공개 음성 자료로 서버가 미리 학습해 둔 목소리.
 //   변환이 잘 되는지 남의 목소리로 확인해 보는 용도 → '진짜 목소리 듣기'(학습에 안 쓴 그 사람의 실제 녹음)로 비교.
-//   이 목소리를 골라도 내 목소리는 모으지 않는다 (api.js learnOn, 서버 app.live.learn_target).
+//   이 목소리를 골라도 목소리를 모으지 않는다 (서버 app.live.learn_target). 사용자가 녹음한 남의 목소리(예: 엄마)는
+//   골라 쓰면 그 사람이 말할 때 모은다 (api.js learnOn).
 import { state, update } from "../store.js";
 import { remember } from "../account.js";
 import { serverBase } from "../api.js";
@@ -41,6 +42,11 @@ function playSample(name, btn) {
 }
 
 // 목소리 맞추기 남은 시간 글자 (서버 /api/voice/ready 결과)
+// 아직 못 쓰는 목소리 표시 (서버 /api/profiles): 맞추는 중 · 맞추기 전(고르면 맞추기 시작) · 여러 번 실패(다시 녹음)
+const tuneTag = (p) => p.tuning ? ` <small class="tag-tuning">맞추는 중</small>`
+  : p.untuned ? ` <small class="tag-tuning">맞추기 전</small>`
+  : p.tune_failed ? ` <small class="tag-tuning">다시 녹음</small>` : "";
+
 export function tuneLeft(t) {
   if ((t.elapsed_s || 0) >= (t.expected_s || 240)) return "거의 다 됐어요";
   const m = Math.round((t.left_s || 0) / 60);
@@ -58,7 +64,7 @@ export async function voiceSheet(ctx) {
     const btn = `<button class="choice ${on ? "on" : ""}" data-v="${esc(p.name)}">
       <span class="avatar" style="--av:${avColor(p.name)}">${p.preset ? icon("speaker") : esc([...p.name][0])}</span>
       <span class="choice-main"><b>${esc(shown)}${p.preset ? ` <small class="tag-preset">기본</small>`
-        : p.name === state.voice ? " <small>내 녹음</small>" : ""}${p.tuning ? ` <small class="tag-tuning">맞추는 중</small>` : ""}</b>
+        : p.name === state.voice ? " <small>내 녹음</small>" : ""}${tuneTag(p)}</b>
         <span class="choice-sub">${sub}</span></span>
       ${on ? `<span class="choice-check">${icon("check")}</span>` : ""}
     </button>`;
