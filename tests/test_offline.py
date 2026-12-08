@@ -632,17 +632,22 @@ def test_speech_rate_profile_and_switch(tmp_path, monkeypatch):
 
 
 def test_live_lang_choice(monkeypatch):
-    """?lang=zh 면 Gemini 에 중국어로 통역하라고 하고, 모르는 언어는 목소리 모델을 올리기 전에 거절 (12-08)."""
+    """?lang=zh 면 Gemini 에 중국어로 통역하라고 하고, 모르는 언어는 목소리 모델을 올리기 전에 거절 (12-08).
+    앱(live.js LANG)과 서버(LANGS)의 언어 목록이 같아야 함 (일본어·스페인어·프랑스어·독일어 추가)."""
     from app import live
     from app import server as S
     from fastapi.testclient import TestClient
     from pipeline import live_translate as LT
     loaded = []
     monkeypatch.setattr(live, "new_vc", lambda profile: loaded.append(profile))
-    with TestClient(S.app).websocket_connect("/ws/live?profile=이현서_ft&lang=fr") as ws:
+    with TestClient(S.app).websocket_connect("/ws/live?profile=이현서_ft&lang=it") as ws:
         m = ws.receive_json()
-    assert m["type"] == "error" and m["code"] == "lang" and "fr" in m["message"] and not loaded
-    assert set(live.LANGS) == {"en", "zh"}
+    assert m["type"] == "error" and m["code"] == "lang" and "it" in m["message"] and "일본어 ja" in m["message"] and not loaded
+    assert set(live.LANGS) == {"en", "zh", "ja", "es", "fr", "de"}
+    import re
+    js = (Path(__file__).parents[1] / "app/mobile/js/screens/live.js").read_text(encoding="utf-8")
+    block = js[js.index("const LANG = {"):js.index("};", js.index("const LANG = {"))]
+    assert set(re.findall(r"^\s+(\w+): \{ name", block, re.M)) == set(live.LANGS)
     zh = LT.live_config("zh")
     assert zh.translation_config.target_language_code == "zh" and not zh.system_instruction
     assert LT.live_config("en").translation_config.target_language_code == "en"

@@ -97,6 +97,36 @@ export function levelOf(f32) {
 //   150 ms 면 19% · '말 끝나기 전에 시작' 130 → 128/150 · 가운데 −452 → −402 ms → 150 ms 로 바꿈.
 //   200 ms 는 11% · 123/150 · −352 ms. 되돌리려면 이 값만 0.1 로.
 const JITTER = 0.15;
+
+// 통역 소리가 나가는 곳 (12-08, 설정 '소리 나가는 곳'). "" = 기본(이어폰·스피커).
+// 화상회의 상대에게 들려주려면 BlackHole 같은 가상 오디오 장치를 골라 두고, 회의 앱의 마이크도 그 장치로 바꾼다.
+// 효과음(sfx.js)은 따로라서 늘 내 스피커로 나간다. 컴퓨터 크롬·엣지만 됨 (AudioContext.setSinkId)
+let SINK = "";
+const ctxs = new Set();
+export const sinkSupported = () => !!AC() && "setSinkId" in AC().prototype;
+const applySink = (ctx) => ctx.setSinkId?.(SINK).catch((e) => console.warn("[audio] 소리 나가는 곳", e));
+export function setSink(id) {
+  if ((id || "") === SINK) return;
+  SINK = id || "";
+  ctxs.forEach(applySink);
+}
+// 이 컴퓨터의 소리 출력 장치 [{ id, label, named }] (기본 장치 제외). 마이크를 허용하기 전에는 이름이 비거나 목록이 빌 수 있음
+export async function listSinks() {
+  try {
+    return (await navigator.mediaDevices.enumerateDevices())
+      .filter((d) => d.kind === "audiooutput" && d.deviceId && d.deviceId !== "default")
+      .map((d, i) => ({ id: d.deviceId, label: d.label || `출력 장치 ${i + 1}`, named: !!d.label }));
+  } catch {
+    return [];
+  }
+}
+function newCtx() {
+  const ctx = new (AC())();
+  ctxs.add(ctx);
+  if (SINK) applySink(ctx);
+  return ctx;
+}
+
 export class PcmPlayer {
   constructor() {
     this.ctx = null;
@@ -104,7 +134,7 @@ export class PcmPlayer {
     this.sr = 22050;
   }
   ensure() {
-    if (!this.ctx) this.ctx = new (AC())();
+    if (!this.ctx) this.ctx = newCtx();
     if (this.ctx.state === "suspended") this.ctx.resume();
     return this.ctx;
   }
@@ -138,7 +168,7 @@ export class Player {
     this.el = null;
   }
   ensure() {
-    if (!this.ctx) this.ctx = new (AC())();
+    if (!this.ctx) this.ctx = newCtx();
     if (this.ctx.state === "suspended") this.ctx.resume();
     return this.ctx;
   }
@@ -169,6 +199,7 @@ export class Player {
   playUrl(url) {
     this.stopHtml();
     const a = new Audio(url);
+    if (SINK) a.setSinkId?.(SINK).catch(() => {});
     this.el = a;
     this.htmlPlaying = true;
     const off = () => { if (this.el === a) this.htmlPlaying = false; };

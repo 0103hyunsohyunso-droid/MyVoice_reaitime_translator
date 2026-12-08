@@ -1,7 +1,7 @@
 {
   "name": "MyVoice · 내 목소리 통역",
   "short_name": "MyVoice",
-  "description": "내 목소리 그대로 영어·중국어로 말해 주는 실시간 통역",
+  "description": "내 목소리 그대로 여러 나라 말로 말해 주는 실시간 통역",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

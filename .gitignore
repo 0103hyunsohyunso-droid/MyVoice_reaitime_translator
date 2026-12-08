@@ -37,3 +37,10 @@ out/live_zh_*.log
 out/night_report_1208.md
 out/pod_root_1208/
 out/demo_checklist.md
+out/lang_exp/
+out/live_multi/
+out/s2st/gemini_live_zh/
+out/s2st/gemini_live_ja/
+out/s2st/gemini_live_es/
+out/s2st/gemini_live_fr/
+out/s2st/gemini_live_de/

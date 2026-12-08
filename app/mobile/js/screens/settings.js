@@ -5,6 +5,7 @@ import { api, learnOn, serverBase } from "../api.js";
 import { signOut } from "../account.js";
 import { EMO, EMOS, emoName } from "../emo.js";
 import { sfx } from "../sfx.js";
+import { listSinks, setSink, sinkSupported } from "../audio.js";
 import { icon } from "../icons.js";
 import { avColor, esc, sheet, toast } from "../ui.js";
 import { stopLive } from "./live.js";
@@ -84,6 +85,13 @@ export function render(view, ctx) {
       <section class="group">
         <h2>소리</h2>
         ${toggle("sound", "효과음", "맞았을 때, 녹음을 시작하고 끝낼 때 짧은 소리가 나요.", state.sound)}
+        ${sinkSupported() ? `<div class="card">
+          <label class="field"><span>통역 소리가 나가는 곳</span>
+            <select class="input" id="sink"><option value="">기본 (이어폰·스피커)</option></select></label>
+          <p class="hint">화상회의(Meet·Zoom) 상대에게 내 목소리 통역을 들려주려면: BlackHole 같은 '가상 오디오 장치'를 설치하고 여기서 고른 뒤,
+            회의 앱의 마이크도 같은 장치로 바꾸세요. 그동안 통역 소리는 내 귀에는 안 들려요.</p>
+          <p class="hint" id="sink-note" hidden></p>
+        </div>` : ""}
       </section>
 
       <section class="group">
@@ -219,6 +227,7 @@ export function render(view, ctx) {
     ctx.go("settings");                               // 감정 옵션을 숨기거나 다시 보이게 새로 그림
   };
   q("#sound").onchange = (e) => { update({ sound: e.target.checked }); sfx("correct"); };
+  fillSinks(q);
   const seg = q(".seg");
   if (seg) seg.onclick = (e) => {
     const b = e.target.closest("[data-emo]");
@@ -274,4 +283,30 @@ function learnText(st) {
     stopped: "학습이 중간에 멈췄어요. 다음 단계에서 다시 시도해요.",
   }[st.status] || "";
   return `${got}${next}<br>${say}`;
+}
+
+// 설정 '통역 소리가 나가는 곳': 이 컴퓨터의 소리 출력 장치 목록 (12-08)
+async function fillSinks(q) {
+  const sel = q("#sink");
+  if (!sel) return;
+  const outs = await listSinks();
+  let cur = state.sink;
+  if (cur && !outs.some((d) => d.id === cur)) {                 // 장치 id 가 바뀌었으면 이름으로 다시 찾음
+    cur = outs.find((d) => d.named && d.label === state.sinkLabel)?.id || "";
+    if (cur) update({ sink: cur });
+  }
+  sel.innerHTML = `<option value="">기본 (이어폰·스피커)</option>` +
+    outs.map((d) => `<option value="${esc(d.id)}">${esc(d.label)}</option>`).join("");
+  sel.value = cur;
+  const note = q("#sink-note");
+  const msg = !outs.length || !outs[0].named ? "다른 장치가 안 보이면: 통역을 한 번 시작해 마이크를 허용한 뒤 다시 열어 보세요."
+    : state.sink && !cur ? `고른 장치(${state.sinkLabel || "이름 없음"})가 지금 없어서 기본으로 나가요.` : "";
+  note.textContent = msg;
+  note.hidden = !msg;
+  sel.onchange = () => {
+    const label = sel.value ? sel.selectedOptions[0].textContent : "";
+    update({ sink: sel.value, sinkLabel: label });
+    setSink(sel.value);
+    toast(sel.value ? `통역 소리를 '${label}'(으)로 보내요` : "통역 소리를 기본(이어폰·스피커)으로 보내요");
+  };
 }

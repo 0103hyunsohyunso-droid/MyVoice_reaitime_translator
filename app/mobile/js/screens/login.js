@@ -15,7 +15,7 @@ export function render(view, ctx) {
     <div class="brand">
       <img class="brand-logo" src="icons/icon.svg" alt="" width="72" height="72">
       <h1 class="wordmark"><span class="g">My</span><span class="b">Voice</span></h1>
-      <p>내 목소리 그대로, 영어와 중국어로</p>
+      <p>내 목소리 그대로, 여러 나라 말로</p>
     </div>
     <form class="auth-form" novalidate>
       <h2 class="auth-title">로그인</h2>

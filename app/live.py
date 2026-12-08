@@ -6,7 +6,8 @@
   클라이언트 → 서버:  16 kHz mono Int16 PCM (바이너리, 아무 길이나) / {"type": "stop"} (텍스트)
   서버 → 클라이언트:  {"type": "ready", "sr": 22050, "block_s": 0.24}   ← 준비 끝, 이제 말해도 됨
                      내 목소리 영어 = sr 의 mono Int16 PCM (바이너리, 0.24초 조각들, 순서대로 이어서 재생)
-                     {"type": "ko"|"en", "text": "..."}                  ← 한국어 인식 · 영어 번역 자막 (조금씩)
+                     {"type": "ko"|"en", "text": "..."}                  ← 말한 말 인식 · 번역 자막 (조금씩)
+                     {"type": "src", "lang": "en"}                       ← Gemini 가 알아낸 말한 언어 (바뀔 때만, 12-08)
                      {"type": "error", "message": "..."}
 
 환경변수
@@ -27,7 +28,7 @@
   MYVOICE_LIVE_PRELOAD=1  서버 시작할 때 변환 모델을 미리 GPU 에 올림 (첫 연결이 빨라짐)
   MYVOICE_LIVE_GATE       1(기본) = 말이 처음 들리기 전 무음은 Gemini 에 안 보냄, 0 = 다 보냄 (연결 주소 ?gate=0/1 이 우선)
   MYVOICE_RATE_MATCH      1(기본) = 영어 말 빠르기를 그 사람 한국어 빠르기에 맞춤 (pipeline/speech_rate.py), 0 = 끔 (?rate=0 이 우선)
-  통역할 언어: 연결 주소 ?lang=en(기본, 영어) · zh(중국어, 12-08). 자막은 언어와 상관없이 type "en" 으로 보냄 (앱 호환)
+  통역할 언어: 연결 주소 ?lang=en(기본, 영어) · zh(중국어, 12-08) · ja 일본어 · es 스페인어 · fr 프랑스어 · de 독일어 (12-08). 자막은 언어와 상관없이 type "en" 으로 보냄 (앱 호환)
 """
 from __future__ import annotations
 
@@ -343,12 +344,12 @@ def live_status():
     return {"vc_loaded": bool(_models), "vc_models": len(_models), "gemini_key": bool(os.environ.get("GEMINI_API_KEY"))}
 
 
-LANGS = {"en": "영어", "zh": "중국어"}
+LANGS = {"en": "영어", "zh": "중국어", "ja": "일본어", "es": "스페인어", "fr": "프랑스어", "de": "독일어"}
 
 
 def _rate_match(name: str, q: str | None, lang: str = "en"):
     """말 빠르기 맞추기 준비. 끄기: 연결 주소 ?rate=0 또는 MYVOICE_RATE_MATCH=0. 그 사람 한국어 빠르기를 못 재면 안 함.
-    영어만: 중국어는 아직 '보통 사람의 중국어 빠르기' 기준을 못 재서 빠르기 그대로 둔다."""
+    영어만: 다른 언어는 아직 '보통 사람의 그 언어 빠르기' 기준을 못 재서 Gemini 빠르기 그대로 둔다."""
     if (q or os.getenv("MYVOICE_RATE_MATCH", "1")) == "0" or lang != "en":
         return None, None
     from pipeline import speech_rate as SR
@@ -388,7 +389,7 @@ async def ws_live(sock: WebSocket):
     profile = sock.query_params.get("profile") or None
     lang = sock.query_params.get("lang") or "en"        # 목소리 모델을 올리기 전에 먼저 확인
     if lang not in LANGS:
-        await say(type="error", code="lang", message=f"아직 지원하지 않는 언어예요: {lang} (영어 en · 중국어 zh)")
+        await say(type="error", code="lang", message=f"아직 지원하지 않는 언어예요: {lang} (" + " · ".join(f"{v} {k}" for k, v in LANGS.items()) + ")")
         await sock.close()
         return
     # 목소리를 다 맞추기 전에는 안 씀 (12-06 사용자: "무조건 맞추고 나서"). 안 했거나 실패·멈췄으면 여기서 다시 맞추기 시작
@@ -476,6 +477,8 @@ async def ws_live(sock: WebSocket):
                         if kind == "en" and rm is not None:
                             rm.add_text(val)
                         await say(type=kind, text=val)
+                    elif kind == "src":           # 말한 언어 (Gemini 가 알아냄, 한국어가 아니어도 통역됨)
+                        await say(type="src", lang=val)
                     elif kind == "error":
                         await say(type="error", message="Gemini 연결이 끊겼어요: " + str(val)[:200])
                         return

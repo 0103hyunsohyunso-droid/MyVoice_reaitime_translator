@@ -4,12 +4,13 @@
 // 설정에 다녀와도 대화와 연결이 유지되도록 화면 요소(root)를 한 번만 만들어 다시 붙인다.
 import { state, update, subscribe } from "../store.js";
 import { api, learnOn } from "../api.js";
-import { startMic, toInt16, concatF32, encodeWav, levelOf, Player, PcmPlayer } from "../audio.js";
+import { startMic, toInt16, concatF32, encodeWav, levelOf, Player, PcmPlayer, listSinks, setSink, sinkSupported } from "../audio.js";
 import { EMO, EMOS, emoName } from "../emo.js";
 import { sfx } from "../sfx.js";
 import { icon } from "../icons.js";
 import { avColor, esc, h, sheet, sign, toast } from "../ui.js";
 import { tuneLeft, voiceLabel, voiceSheet } from "./voices.js";
+import { levelMini, miniSupported, miniWin, openMini, updateMini } from "../mini.js";
 
 const SKIP_MS = 300; // 시작 효과음이 마이크로 들어가지 않게 처음 0.3초는 보내지 않는다
 
@@ -17,8 +18,15 @@ const SIM_GAP_MS = 1200; // 동시통역: 영어가 나온 뒤 이만큼 조용�
 const SIM_TAIL_MS = 8000; // 정지 버튼을 눌러도 마지막 문장 통역이 끝날 때까지 연결 유지
 const SIM_SILENT = 100;   // Int16 최댓값이 이보다 작으면 무음 조각 (약 0.3%)
 const SIM_HOLD_MS = 1000; // 영어가 끝난 뒤 이만큼까지만 무음을 이어 재생
-// 동시통역 목표 언어 (서버 /ws/live?lang=). 문장 단위(XTTS)는 영어만
-const LANG = { en: { name: "영어", hello: "Hello!" }, zh: { name: "중국어", hello: "你好！" } };
+// 동시통역 목표 언어 (서버 /ws/live?lang=, app/live.py LANGS 와 같게). 문장 단위(XTTS)는 영어만
+const LANG = {
+  en: { name: "영어", hello: "Hello!" },
+  zh: { name: "중국어", hello: "你好！" },
+  ja: { name: "일본어", hello: "こんにちは！" },
+  es: { name: "스페인어", hello: "¡Hola!" },
+  fr: { name: "프랑스어", hello: "Bonjour !" },
+  de: { name: "독일어", hello: "Hallo!" },
+};
 
 const player = new Player();
 const simPlayer = new PcmPlayer();
@@ -27,7 +35,18 @@ const S = { conn: null, sampleConn: null, stopMic: null, live: false, starting: 
 const isSim = () => state.plain || state.mode !== "turn";   // 평문 모드는 동시통역만 (문장 단위는 감정 넣는 XTTS)
 const playing = () => (S.sim ? simPlayer.isPlaying() : player.isPlaying());
 const tl = () => (isSim() && LANG[state.lang]) || LANG.en;   // 지금 통역할 언어
-let root = null, ctxRef = null, lvl = 0, raf = 0, lastCfg = "";
+let root = null, ctxRef = null, lvl = 0, raf = 0, rafWin = window, lastCfg = "";
+let cap = { ko: "", en: "" };   // 마지막 자막 (떠 있는 작은 창에 보여 줌)
+let srcLang = "";                // 말한 언어 (Gemini 가 알아내 서버가 보내 줌, 12-08). "" = 아직 모름
+// 말한 언어 이름: 자주 쓰는 것은 직접, 나머지는 브라우저가 아는 이름 (예: vi → 베트남어)
+const NAMES = { ko: "한국어", en: "영어", zh: "중국어", ja: "일본어", es: "스페인어", fr: "프랑스어", de: "독일어" };
+function langName(code) {
+  if (!code) return "자동 감지";
+  const base = code.split("-")[0].toLowerCase();
+  if (NAMES[base]) return NAMES[base];
+  try { return new Intl.DisplayNames(["ko"], { type: "language" }).of(code) || code; } catch { return code; }
+}
+const srcName = () => (isSim() ? langName(srcLang) : "한국어");   // 문장 단위는 한국어만
 // 지금 목소리를 서버가 아직 맞추는 중인지 ('목소리 만들기' 뒤 약 4분). 다 맞추기 전에는 통역을 시작하지 않는다
 let tune = { name: "", ready: true, timer: 0 };
 
@@ -40,6 +59,7 @@ export const isLive = () => S.live;
 
 export function render(view, ctx) {
   ctxRef = ctx;
+  setSink(state.sink);   // 설정 '소리 나가는 곳'
   if (!root) root = build();
   view.appendChild(root);
   sync();
@@ -60,6 +80,7 @@ function build() {
       <span class="spacer"></span>
       <button class="mode-pill" data-act="mode" aria-label="통역 방식 바꾸기"></button>
       <span class="demo-pill demo-only">데모</span>
+      <button class="icon-btn" data-act="mini" aria-label="작은 창으로 띄우기" title="작은 창으로 띄우기">${icon("pip")}</button>
       <button class="icon-btn" data-act="settings" aria-label="설정">${icon("gear")}</button>
     </header>
     <div class="banner-slot"></div>
@@ -69,7 +90,7 @@ function build() {
         <span class="hb ko">안녕하세요!</span>
         <span class="hb en">${icon("speaker")}<span class="hb-text">Hello!</span></span>
       </div>
-      <h2>한국어로 말해 보세요</h2>
+      <h2 class="say-h">말해 보세요</h2>
       <p class="how"></p>
       <ul class="tips">
         <li>${icon("headphones")}<span class="tip-ear"></span></li>
@@ -86,6 +107,7 @@ function build() {
       <button class="chip-btn" data-act="transfer"><small>감정 반영</small><b class="tr-val">켬</b></button>
     </div>
   </div>`);
+  el.querySelector('[data-act="mini"]').hidden = !miniSupported();   // 컴퓨터 크롬·엣지만
   el.addEventListener("click", onClick);
   subscribe(() => { sync(); sendConfig(); if (state.profile !== tune.name) checkTune(); });
   return el;
@@ -104,9 +126,9 @@ function onClick(e) {
       : `문장 단위: 말을 마치면 감정까지 담아 영어로 말해요${state.lang !== "en" ? " (문장 단위는 영어만)" : ""}`);
   } else if (act === "lang") {
     if (S.live || S.starting) return toast("통역을 멈춘 뒤에 언어를 바꿀 수 있어요");
-    update({ lang: state.lang === "zh" ? "en" : "zh" });
-    toast(`이제 한국어를 ${tl().name}로 통역해요`);
-  } else if (act === "settings") ctxRef.go("settings");
+    langSheet();
+  } else if (act === "mini") mini();
+  else if (act === "settings") ctxRef.go("settings");
   else if (act === "voice") { if (!S.live) voiceSheet(ctxRef); else toast("통역을 멈춘 뒤에 목소리를 바꿀 수 있어요"); }
   else if (act === "sample") sample();
   else if (act === "emo") emoSheet();
@@ -133,9 +155,10 @@ function sync() {
   const kind = !has ? "목소리를 골라 주세요" : pv?.preset ? "기본 목소리" : state.profile === state.voice ? "내 녹음" : "지금 목소리";
   const L = tl();
   STATUS.playing = `${L.name}로 말하는 중`;
-  root.querySelector(".who-voice").textContent = `${kind} · 한국어 → ${L.name}`;
+  root.querySelector(".who-voice").textContent = `${kind} · ${srcName()} → ${L.name}`;
   root.querySelector(".lang-val").textContent = L.name;
   root.querySelector(".hb-text").textContent = L.hello;
+  updateMini();
   if (S.status === "playing") setStatus("playing");
   root.querySelector(".live-empty").hidden = S.turns.size > 0;
   const sim = isSim();
@@ -143,8 +166,9 @@ function sync() {
   const pill = root.querySelector(".mode-pill");
   pill.classList.toggle("turn", !sim);
   pill.innerHTML = sim ? `${icon("wave")}${state.plain ? "평문 동시통역" : "동시통역"}` : `${icon("timer")}문장 단위`;
+  root.querySelector(".say-h").textContent = sim ? "말해 보세요" : "한국어로 말해 보세요";
   root.querySelector(".how").innerHTML = sim
-    ? `말하는 <b>도중에</b> <b>내 목소리</b> ${L.name}가 함께 나와요.`
+    ? `어느 나라 말이든 말하는 <b>도중에</b> <b>내 목소리</b> ${L.name}가 함께 나와요.`
     : "말을 마치고 잠깐 멈추면 <b>내 목소리</b>로 영어가 나와요.";
   root.querySelector(".tip-ear").innerHTML = sim
     ? `<b>이어폰을 꼭</b> 쓰세요. ${L.name} 소리가 마이크로 들어가면 그것까지 다시 통역해요`
@@ -209,6 +233,7 @@ function paintTune() {
 
 function setStatus(k) {
   S.status = k;
+  updateMini();
   if (!root) return;
   const d = root.querySelector(".dock-status");
   d.dataset.k = k;
@@ -244,6 +269,7 @@ async function toggle() {
 // 문장 단위와 달리 영어가 나오는 동안에도 마이크를 보낸다 (동시에 말하고 듣는 것이 목적 → 이어폰 필요).
 async function startSim() {
   simPlayer.ensure(); // 버튼을 누른 순간에 소리 재생을 허용받는다
+  srcLang = "";       // 새로 시작하면 말한 언어를 다시 알아냄
   sfx("recStart");
   setStatus("connecting");
   // 마이크도 버튼을 누른 순간에 켠다 (아이폰은 누른 순간이 지나서 만든 오디오를 막을 수 있음).
@@ -360,18 +386,48 @@ function stop() {
 }
 export const stopLive = () => S.live && stop();
 
+// 화면 갱신(마이크 크기 · 말하는 중 표시). 작은 창이 떠 있으면 그 창의 화면 주기로 돈다:
+// 원래 탭이 다른 앱에 가려지면 탭의 requestAnimationFrame 이 멈추기 때문
 function loop() {
-  cancelAnimationFrame(raf);
+  try { rafWin.cancelAnimationFrame(raf); } catch { /* 닫힌 작은 창 */ }
   const tick = () => {
     if (!S.live) return;
     root.style.setProperty("--lvl", lvl.toFixed(3));
+    levelMini(lvl);
     lvl *= 0.85;
     const on = playing();
     if (on && S.status !== "playing") setStatus("playing");
     else if (!on && S.status === "playing") setStatus("listening");
-    raf = requestAnimationFrame(tick);
+    rafWin = miniWin() || window;
+    raf = rafWin.requestAnimationFrame(tick);
   };
   tick();
+}
+
+// ---------- 떠 있는 작은 창 ----------
+function mini() {
+  openMini({
+    view: () => ({
+      status: S.status, statusText: STATUS[S.status], live: S.live, lang: tl().name, src: srcName(), ko: cap.ko, en: cap.en,
+      voice: state.profile ? voiceLabel(state.profile, ctxRef?.profiles) : "목소리 없음",
+    }),
+    langs: () => (isSim() ? Object.entries(LANG).map(([k, L]) => [k, L.name]) : [["en", LANG.en.name]]),
+    cur: () => (isSim() && LANG[state.lang] ? state.lang : "en"),
+    onToggle: toggle,
+    onLang: (v) => {
+      if (S.live || S.starting) return false;
+      update({ lang: v });
+      return true;
+    },
+    sinks: async () => (sinkSupported() ? listSinks() : null),
+    curSink: () => state.sink,
+    onSink: (id, label) => {                       // 설정 › 소리 › '통역 소리가 나가는 곳'과 같은 값
+      setSink(id);                                 // 먼저 바꾸고 저장 (저장하면 화면이 바로 다시 그려짐)
+      update({ sink: id, sinkLabel: label });
+    },
+    onClose: () => { if (S.live) loop(); },
+  }).then(() => { if (S.live) loop(); })
+    .catch((e) => toast(`작은 창을 띄우지 못했어요: ${e.message || e}`, "error"));
 }
 
 // ---------- 데모 샘플 ----------
@@ -385,6 +441,26 @@ function sample() {
 }
 export function demoSamples(n) {
   for (let i = 0; i < n; i++) setTimeout(sample, i * 300);
+}
+
+function langSheet() {
+  const cur = LANG[state.lang] ? state.lang : "en";
+  const s = sheet(`
+    <h3 class="sheet-title">어느 나라 말로 통역할까요?</h3>
+    <p class="sheet-sub">어느 나라 말로 말해도 알아듣고, 고른 언어가 내 목소리로 나와요.</p>
+    <div class="choices">${Object.entries(LANG).map(([v, L]) => `
+      <button class="choice ${cur === v ? "on" : ""}" data-v="${v}">
+        <span class="choice-main"><b>${L.name}</b><span class="choice-sub">${esc(L.hello)}</span></span>
+        ${cur === v ? `<span class="choice-check">${icon("check")}</span>` : ""}
+      </button>`).join("")}</div>`);
+  s.el.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-v]");
+    if (!b) return;
+    s.close();
+    if (b.dataset.v === cur) return;
+    update({ lang: b.dataset.v });
+    toast(`이제 ${tl().name}로 통역해요`);
+  });
 }
 
 function emoSheet() {
@@ -457,6 +533,7 @@ function simTurn(newSpeech = false) {
     t = { id, el, ko: "", en: "", chunks: [], url: null, urlTimer: 0, lastAt: now };
     S.turns.set(id, t);
     S.simTurn = t;
+    cap = { ko: "", en: "" };
     sync();
   }
   t.lastAt = now;
@@ -471,7 +548,12 @@ function onSimMessage(m) {
     const node = t.el.querySelector(sel);
     node.classList.remove("muted");
     node.textContent = t[m.type].trim();
+    cap = { ko: t.ko.trim(), en: t.en.trim() };
+    updateMini();
     scrollEnd();
+  } else if (m.type === "src") {        // 말한 언어가 바뀜 (영어로 말하면 '영어 → 중국어')
+    srcLang = m.lang || "";
+    sync();
   } else if (m.type === "error") {
     toast(m.message, "error");
   }
@@ -525,6 +607,8 @@ const sec = (ms) => (ms == null ? "…" : (ms / 1000).toFixed(1) + "초");
 function fill(m) {
   const t = turn(m.id);
   t.meta = m;
+  cap = { ko: m.text || "", en: m.translation || "" };
+  updateMini();
   const emo = EMO[m.emotion] ? m.emotion : "neutral";
   const color = EMO[emo].color;
   t.el.querySelector(".me .bubble").innerHTML = `<span class="ko">${esc(m.text)}</span>`;

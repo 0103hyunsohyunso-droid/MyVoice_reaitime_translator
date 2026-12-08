@@ -5,7 +5,7 @@ Gemini 가 듣는 도중에 영어 소리(24 kHz) 조각과 자막(한국어 인
 
     async with LiveTranslator() as lt:
         asyncio.create_task(feed_mic(lt))          # await lt.send(pcm16_16k_bytes)
-        async for kind, val in lt.events():        # ("audio", 24k PCM16 bytes) / ("ko", 글자) / ("en", 글자)
+        async for kind, val in lt.events():        # ("audio", 24k PCM16 bytes) / ("ko", 글자) / ("en", 글자) / ("src", 말한 언어 코드)
             ...
 
 API 키: 환경변수 GEMINI_API_KEY → 없으면 Mac 키체인(서비스 이름 GEMINI_API_KEY). 화면·파일에 남기지 않는다.
@@ -65,6 +65,7 @@ class LiveTranslator:
         self.model, self.target, self.voice = model, target, voice
         self._cm = self._s = None
         self._q: asyncio.Queue = asyncio.Queue()
+        self._src = None                        # 마지막으로 알린 말한 언어 코드
         self._rx: asyncio.Task | None = None
 
     async def __aenter__(self) -> "LiveTranslator":
@@ -98,6 +99,11 @@ class LiveTranslator:
                         if p.inline_data and p.inline_data.data:
                             self._q.put_nowait(("audio", p.inline_data.data))
                     if sc.input_transcription and sc.input_transcription.text:
+                        # Gemini 가 알아낸 말한 언어 (ko · en · ja …, 12-08 확인). 바뀔 때만 알림
+                        code = sc.input_transcription.language_code
+                        if code and code != self._src:
+                            self._src = code
+                            self._q.put_nowait(("src", code))
                         self._q.put_nowait(("ko", sc.input_transcription.text))
                     if sc.output_transcription and sc.output_transcription.text:
                         self._q.put_nowait(("en", sc.output_transcription.text))

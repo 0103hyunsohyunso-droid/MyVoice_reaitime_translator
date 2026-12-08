@@ -88,7 +88,7 @@ const real = {
 
   // 동시통역 WebSocket (/ws/live, 서버 app/live.py): 말하는 도중에 내 목소리 영어가 함께 나온다.
   // 보내기: 16 kHz Int16 PCM(바이너리) / {"type":"stop"}
-  // 받기: ready{sr, lang} · ko · en(번역 자막 — 중국어여도 type 은 "en") · error (텍스트) / 내 목소리 번역 Int16 PCM 조각 (바이너리, ready 의 sr)
+  // 받기: ready{sr, lang} · src{lang: 말한 언어} · ko(말한 말 — 한국어가 아니어도 type 은 "ko") · en(번역 자막 — 다른 언어여도 type 은 "en") · error (텍스트) / 내 목소리 번역 Int16 PCM 조각 (바이너리, ready 의 sr)
   // ready 는 서버가 Gemini 연결 + 목소리 변환 준비를 마쳐야 풀린다 (보통 1~2초).
   connectSim(h) {
     // 고른 목소리(state.profile)로 변환하도록 이름을 같이 보낸다 (서버: 전용 학습 모델 또는 등록 녹음으로 흉내)
@@ -98,7 +98,7 @@ const real = {
     if (state.profile) p.set("profile", state.profile);
     if (learnOn()) p.set("learn", "1");
     if (learnOn() && state.voice) p.set("owner", state.voice);
-    if (state.lang && state.lang !== "en") p.set("lang", state.lang);   // 중국어 등 (서버 app/live.py LANGS)
+    if (state.lang && state.lang !== "en") p.set("lang", state.lang);   // zh·ja·es·fr·de (서버 app/live.py LANGS)
     const q = p.toString() ? "?" + p : "";
     const ws = new WebSocket(serverBase().replace(/^http/, "ws") + "/ws/live" + q);
     ws.binaryType = "arraybuffer";

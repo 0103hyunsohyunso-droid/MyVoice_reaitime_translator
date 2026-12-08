@@ -4,11 +4,11 @@
 #   bash runpod/demo_day.sh start <pod-id>     멈춰 둔 Pod 켜기 (3번 시도). 안 켜지면 'new' 를 쓰라고 알려 줌
 #   bash runpod/demo_day.sh new                새 Pod 만들기 (RTX 4090 · 시간당 $0.89, 같은 저장 공간 17imfkwt85)
 #                                              ※ 돈이 드는 일이라 직접 실행할 때만 쓰세요
-#   bash runpod/demo_day.sh check <pod-id>     켜져 있는 서버 점검만 (영어·중국어 동시통역 연결까지)
+#   bash runpod/demo_day.sh check <pod-id>     켜져 있는 서버 점검만 (6개 언어 동시통역 연결까지)
 #   bash runpod/demo_day.sh stop <pod-id>      시연 끝나면 끄기 (/root 는 지워지고 /workspace 는 남음)
 #
 # 서버를 켜기 전에 이 Mac 의 최신 코드(app · pipeline · runpod · scripts)를 올림.
-# 점검하는 것: 앱 화면(/app/) · 목소리 변환 모델 · Gemini 키 · 목소리 목록 · 동시통역 연결(영어, 중국어)
+# 점검하는 것: 앱 화면(/app/) · 목소리 변환 모델 · Gemini 키 · 목소리 목록 · 동시통역 연결(영어·중국어·일본어·스페인어·프랑스어·독일어)
 # 12-07~08 경험: 멈춘 4090 Pod 은 '빈 GPU 없음'으로 자주 다시 안 켜짐 → 그럴 땐 new (데이터는 저장 공간에 있어서 그대로)
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -66,7 +66,7 @@ sys.exit(0 if d['gemini_key'] else 1)" || die "서버에 Gemini 키가 없어요
 import json,sys; ps=json.load(sys.stdin); ps=ps.get('profiles', ps) if isinstance(ps, dict) else ps
 names=[p['name'] if isinstance(p, dict) else p for p in ps]
 print('[시연] 목소리', len(names), '개:', ', '.join(names[:12]) + (' …' if len(names) > 12 else ''))"
-  for lang in en zh; do
+  for lang in en zh ja es fr de; do
     .venv/bin/python - "$BASE" "$PROFILE" "$lang" <<'PY' || die "동시통역 연결 실패 ($lang)"
 import asyncio, json, sys, time, urllib.parse
 import websockets
@@ -78,7 +78,7 @@ async def main():
         while True:
             m = json.loads(await asyncio.wait_for(ws.recv(), 120))
             if m.get("type") == "ready":
-                print(f"[시연] 동시통역 {'영어' if lang == 'en' else '중국어'} 연결 OK ({time.time() - t:.1f}초) · 목소리 {m.get('voice')} · 변환 {m.get('vc')}")
+                print(f"[시연] 동시통역 {dict(en='영어', zh='중국어', ja='일본어', es='스페인어', fr='프랑스어', de='독일어')[lang]} 연결 OK ({time.time() - t:.1f}초) · 목소리 {m.get('voice')} · 변환 {m.get('vc')}")
                 return 0
             if m.get("type") == "error":
                 print("[시연] 오류:", m.get("message")); return 1

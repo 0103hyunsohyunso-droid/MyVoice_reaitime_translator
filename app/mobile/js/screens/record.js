@@ -335,7 +335,7 @@ function renderBuild(view, ctx, key, pv) {
     badge.className = "big-badge c-green pop";
     badge.innerHTML = icon("check");
     title.textContent = "준비 완료!";
-    sub.innerHTML = "이제 한국어로 말하면 <b>내 목소리</b>로 영어나 중국어가 나와요.";
+    sub.innerHTML = "이제 한국어로 말하면 <b>내 목소리</b>로 영어·중국어·일본어 등이 나와요.";
     q(".emo-row").innerHTML = EMOS.filter((e) => emotions.includes(e)).map((e) =>
       `<span class="emo-chip c-${EMO[e].color}">${icon("face_" + e)}${emoName(e)}</span>`).join("");
     sub.classList.remove("err");
