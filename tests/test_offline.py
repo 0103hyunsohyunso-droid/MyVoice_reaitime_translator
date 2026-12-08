@@ -3,6 +3,7 @@
 import io
 import json
 import os
+from pathlib import Path
 
 import numpy as np
 import soundfile as sf
@@ -103,8 +104,10 @@ def test_server_ws_with_fake_engine(tmp_path):
     c = TestClient(S.app)
     assert c.get("/").status_code == 200
     assert "neutral" in c.get("/api/script").json()
-    # 등록 음성 업로드
-    b = io.BytesIO(); sf.write(b, voice(120, 4.0), SR, format="WAV")
+    # 등록 음성 업로드 — 말·쉼이 번갈아 있어야 함 (12-05부터 쉼 없이 꽉 찬 소리는 '주변 소리가 커요'로 거절됨)
+    t = np.arange(int(SR * 4.0)) / SR
+    clip = (voice(120, 4.0) * (np.sin(2 * np.pi * 0.5 * t) > -0.3)).astype(np.float32)
+    b = io.BytesIO(); sf.write(b, clip, SR, format="WAV")
     r = c.post("/api/enroll/clip", data={"name": "테스트", "emotion": "neutral"},
                files={"file": ("a.wav", b.getvalue(), "audio/wav")})
     assert r.status_code == 200 and r.json()["seconds"] == 4.0, r.text
@@ -542,3 +545,173 @@ def test_learn_other_voice_and_turn_mode(tmp_path):
             assert all(s >= 1.0 for _n, _o, s in calls)
     finally:
         VL.accept = orig_accept
+
+
+def test_app_check_page(tmp_path):
+    """scripts/app_check_page.py: 앱 목소리 점검 결과 → 정적 페이지 (test2 < test10 순서, 점수·소리 경로, 데모 비교표)."""
+    import importlib.util
+    import json
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("app_check_page", Path(__file__).parents[1] / "scripts" / "app_check_page.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    r = lambda b, a, hz: {"before": {"wavlm": b, "ecapa": 30.0}, "after": {"wavlm": a, "ecapa": 70.0},  # noqa: E731
+                          "kind": "등록 녹음으로 참조 조절", "enroll_s": 55, "ref_s": 17.0, "pitch_hz": hz}
+    root = tmp_path / "app_check"
+    root.mkdir()
+    (root / "results.json").write_text(json.dumps({"test10": r(80.0, 91.0, 120), "test2": r(91.7, 96.3, 210),
+                                                   "<b>": r(70.0, 80.0, 150)}), encoding="utf-8")
+    (tmp_path / "demo_check").mkdir()
+    (tmp_path / "demo_check" / "results.json").write_text(json.dumps({"zeroth_112": r(76.7, 91.9, 108)}), encoding="utf-8")
+    html = m.build(root).read_text(encoding="utf-8")
+    assert html.index("test2/real.wav") < html.index("test10/real.wav")       # 숫자 순서
+    assert "96.3" in html and "꽤 닮음" in html and "덜 닮음" in html
+    assert "<b>/real.wav" not in html and "&lt;b&gt;" in html                 # 이름은 이스케이프
+    assert "zeroth_112" in html and "앱에서 만든 목소리 점검 (3명)" in html
+    assert m.natural("test10") > m.natural("test9")
+
+
+def test_speech_rate_stretch_and_matcher():
+    """말 빠르기: 실시간 늘이기·줄이기는 길이만 바꾸고 높이는 그대로, 배율은 1.08배/0.92배 안에서만."""
+    from pipeline import speech_rate as SR
+    sr = 24000
+    x = voice(f0=180, dur=3.0, sr=sr)
+    for rate in (0.92, 1.0, 1.08):
+        st = SR.Stretcher(sr)
+        y = np.concatenate([st.push(x[i:i + 960], rate) for i in range(0, len(x), 960)] + [st.flush()])
+        assert abs(len(y) / len(x) - 1 / rate) < 0.02
+        assert np.abs(y).max() < 1.2 * np.abs(x).max()           # 겹친 곳에서 커지지 않음
+        import librosa
+        f_in, f_out = (np.median(librosa.yin(z, fmin=80, fmax=400, sr=sr)) for z in (x, y))
+        assert abs(f_out / f_in - 1) < 0.02                       # 목소리 높이는 그대로
+    st = SR.Stretcher(sr)                                          # 배율 1 이면 소리 그대로
+    y = np.concatenate([st.push(x, 1.0), st.flush()])
+    assert np.abs(y[400: len(x) - 400] - x[400:-400]).max() < 1e-4   # (맨 앞 15 ms 만 살짝 커짐)
+    # 목표: 기준과 같은 한국어 빠르기면 영어 기준 그대로, 1.25배 빠른 사람이면 영어도 1.25배
+    assert SR.target_en_rate(SR.KO_NORM) == SR.EN_NORM
+    assert abs(SR.target_en_rate(SR.KO_NORM * 1.25) - SR.EN_NORM * 1.25) < 1e-9
+    # Gemini 가 기준(3.93)보다 느리게 말하는데 그 사람은 빠름 → 빠르게, 단 최대 1.08배
+    rm = SR.RateMatcher(target=5.0)
+    for _ in range(10):                                            # 1초 말하고 3음절씩 → 3 음절/초
+        rm.add_audio(voice(dur=1.0, sr=sr), sr)
+        rm.add_text(" hello there")                                  # Gemini 자막 조각은 앞에 띄어쓰기를 달고 옴
+        rm.add_audio(np.zeros(sr // 2, np.float32), sr)            # 0.5초 쉼은 말한 시간에서 빠짐
+    assert 2.9 < rm.gemini_rate() < 3.3
+    f = [rm.factor() for _ in range(30)][-1]
+    assert abs(f - SR.RATE_MAX) < 1e-3
+    rm = SR.RateMatcher(target=2.0)                                # 아주 느린 사람 → 최소 0.92배
+    assert abs([rm.factor() for _ in range(30)][-1] - SR.RATE_MIN) < 1e-3
+
+
+def test_speech_rate_profile_and_switch(tmp_path, monkeypatch):
+    """그 사람 한국어 빠르기는 '평온' 대본 녹음에서 잼. ?rate=0 이면 끔, 녹음이 없으면 안 함."""
+    from app import live
+    from pipeline import profile as prof
+    from pipeline import speech_rate as SR
+    monkeypatch.setattr(prof, "profile_dir", lambda n: tmp_path / n)
+    text = prof.ENROLL_SCRIPT["neutral"]["text"]
+    n = SR.count_syllables(text, "ko")
+    (tmp_path / "빠른사람" / "clips").mkdir(parents=True)
+    speech = voice(dur=n / 7.0)                                    # 7 음절/초로 읽은 셈
+    sf.write(tmp_path / "빠른사람" / "clips" / "neutral_0.wav",
+             np.concatenate([np.zeros(SR_PAD, np.float32), speech, np.zeros(SR_PAD, np.float32)]), SR_KO)
+    ko = SR.profile_ko_rate("빠른사람")
+    assert abs(ko - 7.0) < 0.5
+    loud = speech + 0.05 * np.random.default_rng(0).standard_normal(len(speech)).astype(np.float32)   # 녹음 검사 탈락할 잡음
+    sf.write(tmp_path / "빠른사람" / "clips" / "neutral_1.wav", loud, SR_KO)
+    assert SR.profile_ko_rate("빠른사람") == ko                         # 탈락한 녹음은 빠르기 잴 때도 뺌
+    rm, st = live._rate_match("빠른사람", None)
+    assert rm is not None and abs(rm.target - SR.EN_NORM * ko / SR.KO_NORM) < 1e-9
+    assert live._rate_match("빠른사람", "0") == (None, None)
+    monkeypatch.setenv("MYVOICE_RATE_MATCH", "0")
+    assert live._rate_match("빠른사람", None) == (None, None)
+    assert live._rate_match("빠른사람", "1")[0] is not None
+    monkeypatch.delenv("MYVOICE_RATE_MATCH")
+    assert live._rate_match("녹음없는사람", None) == (None, None)
+    assert live._rate_match("빠른사람", None, "zh") == (None, None)       # 중국어는 기준 빠르기가 없어 안 맞춤
+
+
+def test_live_lang_choice(monkeypatch):
+    """?lang=zh 면 Gemini 에 중국어로 통역하라고 하고, 모르는 언어는 목소리 모델을 올리기 전에 거절 (12-08)."""
+    from app import live
+    from app import server as S
+    from fastapi.testclient import TestClient
+    from pipeline import live_translate as LT
+    loaded = []
+    monkeypatch.setattr(live, "new_vc", lambda profile: loaded.append(profile))
+    with TestClient(S.app).websocket_connect("/ws/live?profile=이현서_ft&lang=fr") as ws:
+        m = ws.receive_json()
+    assert m["type"] == "error" and m["code"] == "lang" and "fr" in m["message"] and not loaded
+    assert set(live.LANGS) == {"en", "zh"}
+    zh = LT.live_config("zh")
+    assert zh.translation_config.target_language_code == "zh" and not zh.system_instruction
+    assert LT.live_config("en").translation_config.target_language_code == "en"
+
+
+SR_KO = 16000
+SR_PAD = 8000
+
+
+def test_speech_rate_noise_and_split_words():
+    """12-08 검토에서 나온 두 가지: 잡음이 섞여도 말한 시간이 늘지 않음 · 자막이 낱말 중간에서 끊겨 와도 음절을 더 세지 않음."""
+    from pipeline import speech_rate as SR
+    t = np.arange(SR_KO * 6) / SR_KO
+    y = (voice(130, 6.0, amp=0.2, sr=SR_KO) * (np.sin(2 * np.pi * 0.4 * t) > -0.2)).astype(np.float32)   # 말 · 쉼(약 1초)
+    y = np.concatenate([np.zeros(SR_KO, np.float32), y, np.zeros(SR_KO, np.float32)])
+    clean = SR.active_seconds(y + 1e-5 * np.random.default_rng(0).standard_normal(len(y)).astype(np.float32), SR_KO)
+    noisy = SR.active_seconds(y + 0.01 * np.random.default_rng(1).standard_normal(len(y)).astype(np.float32), SR_KO)
+    assert 3.0 < clean < 5.0 and abs(noisy - clean) < 0.1 * clean          # 예전 방식은 잡음까지 세서 8초 전부
+    a, b = SR.RateMatcher(3.5), SR.RateMatcher(3.5)
+    for piece in ("Next Tues", "day after", "noon, I have an appoint", "ment."):
+        a.add_text(piece)
+    b.add_text("Next Tuesday afternoon, I have an appointment.")
+    assert a.syl == b.syl == SR.count_syllables("Next Tuesday afternoon, I have an appointment.", "en")
+
+
+def test_profile_ref_rebuilt_when_denoise_rule_changes(tmp_path, monkeypatch):
+    """참조 음성은 잡음 정리 기준과 같이 기록해 두고, 기준이 바뀌면 다시 만든다 (깨끗한 녹음만 있으면 그대로)."""
+    from app import live
+    from pipeline import voice_learn as VL
+    config.PROFILE_DIR = tmp_path
+    t = np.arange(SR_KO * 6) / SR_KO
+    v = (0.3 * np.sin(2 * np.pi * 200 * t) * (np.sin(2 * np.pi * 2 * t) > 0)).astype(np.float32)
+    d = tmp_path / "기준" / "clips"
+    d.mkdir(parents=True)
+    sf.write(d / "neutral_0.wav", v + 0.003 * np.random.default_rng(0).standard_normal(len(t)).astype(np.float32), SR_KO)
+    snr = VL.quality(sf.read(d / "neutral_0.wav")[0], SR_KO)["snr_db"]
+    out = Path(live._profile_ref("기준"))
+    stamp = out.with_name("vc_ref.json")
+    assert json.loads(stamp.read_text())["denoise_below"] == VL.DENOISE_BELOW_DB
+    m0 = out.stat().st_mtime_ns
+    live._profile_ref("기준")
+    assert out.stat().st_mtime_ns == m0                                     # 같은 기준이면 그대로 씀
+    stamp.unlink()                                                          # 기록 없는 예전 참조 + 깨끗한 녹음 → 그대로 + 기록만
+    live._profile_ref("기준")
+    assert out.stat().st_mtime_ns == m0 and stamp.exists()
+    monkeypatch.setattr(VL, "DENOISE_BELOW_DB", snr + 5)                   # 기준이 바뀌어 이 녹음도 정리 대상 → 다시 만듦
+    live._profile_ref("기준")
+    assert out.stat().st_mtime_ns != m0 and json.loads(stamp.read_text())["denoise_below"] == snr + 5
+
+
+def test_denoise_only_when_noisy(tmp_path):
+    """등록 녹음은 잡음이 심할 때(DENOISE_BELOW_DB 미만)만 정리, test2 정도(22~26 dB)는 손대지 않음."""
+    from pipeline import voice_learn as VL
+    rng = np.random.default_rng(0)
+    y = np.concatenate([np.zeros(SR // 2, np.float32), voice(dur=3.0), np.zeros(SR // 2, np.float32)])
+    n = rng.standard_normal(len(y)).astype(np.float32)
+
+    def at(db):                                    # 잡음 크기를 맞춰 SNR 이 db 근처가 되게
+        g = 0.01
+        for _ in range(6):
+            g *= 10 ** ((VL.quality(y + g * n)["snr_db"] - db) / 20)
+        return y + g * n
+
+    for db, cleaned in ((VL.DENOISE_BELOW_DB + 6, False), (VL.DENOISE_BELOW_DB - 4, True)):
+        z = at(db)
+        sf.write(tmp_path / "c.wav", z, SR)
+        got = VL.load_enroll(tmp_path / "c.wav")
+        if cleaned:
+            assert VL.quality(got)["snr_db"] > VL.quality(z)["snr_db"] + 3
+        else:
+            assert np.abs(got - z).max() < 1e-3                    # 그대로 (wav 저장 반올림만)
+    assert len(VL.load_enroll(tmp_path / "c.wav", 8000)) == len(z) // 2

@@ -93,6 +93,41 @@ def enroll_problem(y: np.ndarray, sr: int) -> str | None:
     return None
 
 
+# 잡음이 심한 등록 녹음만 정리해서 씀 (12-07 사용자: "잡음이 너무 심하면 정리, test2 정도는 그냥 두자 — 정리하면 느려지니까").
+#   WavLM (같은 사람 약 97 · 남 71~76), 그대로 → 정리 후:
+#     test3 (말소리가 주변보다 37~43 dB 큼) 88.3 → 84.6 (손해) · test2 (22~26 dB) 95.1 → 95.1 (차이 없음)
+#     test2 에 잡음을 더 섞어서: 20 dB 95.4 → 96.2 · 16 dB 95.3 → 96.1 · 12 dB 94.5 → 95.6 (모두 조금 나음)
+#   → 20 dB 보다 시끄러운 녹음만 정리. 12 dB 보다 시끄러우면(ENROLL_SNR_MIN) 아예 다시 녹음 요청.
+DENOISE_BELOW_DB = float(os.getenv("MYVOICE_DENOISE_BELOW", "20"))
+
+
+def denoise(y: np.ndarray, sr: int, reduce_db: float = 15.0) -> np.ndarray:
+    """잡음 정리: 가장 조용한 구간(하위 15%)으로 주파수별 잡음 크기를 재고, 그 2배보다 작은 소리만 최대 reduce_db 줄임.
+    말소리는 거의 그대로 (12-07 test2: 말소리 대비 잡음 약 7 dB 더 조용해짐)."""
+    import librosa
+    from scipy.ndimage import uniform_filter
+    y = np.asarray(y, np.float32)
+    S = librosa.stft(y, n_fft=1024, hop_length=256)
+    mag = np.abs(S)
+    e = mag.sum(0)
+    quiet = e <= np.percentile(e, 15)
+    noise = (np.percentile(mag[:, quiet], 90, axis=1, keepdims=True) if quiet.sum() > 5
+             else np.percentile(mag, 10, axis=1, keepdims=True))
+    floor = 10 ** (-reduce_db / 20)
+    gain = floor + (1 - floor) * np.clip(mag / (2 * noise + 1e-9), 0, 1)
+    gain = uniform_filter(gain, size=(3, 5))                     # 지글거림 막기
+    return librosa.istft(S * gain, hop_length=256, length=len(y)).astype(np.float32)
+
+
+def load_enroll(path, sr: int | None = None) -> np.ndarray:
+    """등록 녹음 읽기 (참조 음성·맞추기 목표 공용). 잡음이 심하면(DENOISE_BELOW_DB 미만) 정리해서 준다."""
+    import librosa
+    y, sr0 = librosa.load(path, sr=None)
+    if quality(y, sr0)["snr_db"] < DENOISE_BELOW_DB:
+        y = denoise(y, sr0)
+    return librosa.resample(y, orig_sr=sr0, target_sr=sr) if sr and sr != sr0 else y
+
+
 # ---------- 2) 모으기 ----------
 ENV_S = 0.1                             # 에코 판단은 100 ms 단위 소리 크기로
 LAGS = 16                               # 휴대폰 재생 → 마이크 → 서버까지 지연 후보 0~1.5초 (100 ms 간격)

@@ -17,6 +17,8 @@ const SIM_GAP_MS = 1200; // 동시통역: 영어가 나온 뒤 이만큼 조용�
 const SIM_TAIL_MS = 8000; // 정지 버튼을 눌러도 마지막 문장 통역이 끝날 때까지 연결 유지
 const SIM_SILENT = 100;   // Int16 최댓값이 이보다 작으면 무음 조각 (약 0.3%)
 const SIM_HOLD_MS = 1000; // 영어가 끝난 뒤 이만큼까지만 무음을 이어 재생
+// 동시통역 목표 언어 (서버 /ws/live?lang=). 문장 단위(XTTS)는 영어만
+const LANG = { en: { name: "영어", hello: "Hello!" }, zh: { name: "중국어", hello: "你好！" } };
 
 const player = new Player();
 const simPlayer = new PcmPlayer();
@@ -24,6 +26,7 @@ const S = { conn: null, sampleConn: null, stopMic: null, live: false, starting: 
   sim: false, simTurn: null, simId: 100000, simLoudAt: 0 };
 const isSim = () => state.plain || state.mode !== "turn";   // 평문 모드는 동시통역만 (문장 단위는 감정 넣는 XTTS)
 const playing = () => (S.sim ? simPlayer.isPlaying() : player.isPlaying());
+const tl = () => (isSim() && LANG[state.lang]) || LANG.en;   // 지금 통역할 언어
 let root = null, ctxRef = null, lvl = 0, raf = 0, lastCfg = "";
 // 지금 목소리를 서버가 아직 맞추는 중인지 ('목소리 만들기' 뒤 약 4분). 다 맞추기 전에는 통역을 시작하지 않는다
 let tune = { name: "", ready: true, timer: 0 };
@@ -64,7 +67,7 @@ function build() {
     <div class="live-empty">
       <div class="hello" aria-hidden="true">
         <span class="hb ko">안녕하세요!</span>
-        <span class="hb en">${icon("speaker")}Hello!</span>
+        <span class="hb en">${icon("speaker")}<span class="hb-text">Hello!</span></span>
       </div>
       <h2>한국어로 말해 보세요</h2>
       <p class="how"></p>
@@ -78,6 +81,7 @@ function build() {
     <div class="dock">
       <div class="dock-status" data-k="idle"><span class="dot"></span><span class="st">${STATUS.idle}</span></div>
       <button class="chip-btn" data-act="emo"><small>감정</small><b class="emo-val">자동</b></button>
+      <button class="chip-btn" data-act="lang" aria-label="통역 언어 바꾸기"><small>통역 언어</small><b class="lang-val">영어</b></button>
       <button class="mic" data-act="mic" aria-label="통역 시작">${icon("mic")}</button>
       <button class="chip-btn" data-act="transfer"><small>감정 반영</small><b class="tr-val">켬</b></button>
     </div>
@@ -96,7 +100,12 @@ function onClick(e) {
     if (S.live || S.starting) return toast("통역을 멈춘 뒤에 방식을 바꿀 수 있어요");
     if (state.plain) return toast("평문 모드에서는 동시통역만 써요. 설정에서 평문 모드를 끄면 바꿀 수 있어요");
     update({ mode: isSim() ? "turn" : "sim" });
-    toast(isSim() ? "동시통역: 말하는 도중에 내 목소리 영어가 함께 나와요" : "문장 단위: 말을 마치면 감정까지 담아 영어로 말해요");
+    toast(isSim() ? `동시통역: 말하는 도중에 내 목소리 ${tl().name}가 함께 나와요`
+      : `문장 단위: 말을 마치면 감정까지 담아 영어로 말해요${state.lang !== "en" ? " (문장 단위는 영어만)" : ""}`);
+  } else if (act === "lang") {
+    if (S.live || S.starting) return toast("통역을 멈춘 뒤에 언어를 바꿀 수 있어요");
+    update({ lang: state.lang === "zh" ? "en" : "zh" });
+    toast(`이제 한국어를 ${tl().name}로 통역해요`);
   } else if (act === "settings") ctxRef.go("settings");
   else if (act === "voice") { if (!S.live) voiceSheet(ctxRef); else toast("통역을 멈춘 뒤에 목소리를 바꿀 수 있어요"); }
   else if (act === "sample") sample();
@@ -122,7 +131,12 @@ function sync() {
   av.style.setProperty("--av", avColor(state.profile || state.name));
   root.querySelector(".who-name").textContent = has ? voiceLabel(state.profile, ctxRef?.profiles) : "목소리 없음";
   const kind = !has ? "목소리를 골라 주세요" : pv?.preset ? "기본 목소리" : state.profile === state.voice ? "내 녹음" : "지금 목소리";
-  root.querySelector(".who-voice").textContent = `${kind} · 한국어 → 영어`;
+  const L = tl();
+  STATUS.playing = `${L.name}로 말하는 중`;
+  root.querySelector(".who-voice").textContent = `${kind} · 한국어 → ${L.name}`;
+  root.querySelector(".lang-val").textContent = L.name;
+  root.querySelector(".hb-text").textContent = L.hello;
+  if (S.status === "playing") setStatus("playing");
   root.querySelector(".live-empty").hidden = S.turns.size > 0;
   const sim = isSim();
   root.classList.toggle("sim", sim);
@@ -130,10 +144,10 @@ function sync() {
   pill.classList.toggle("turn", !sim);
   pill.innerHTML = sim ? `${icon("wave")}${state.plain ? "평문 동시통역" : "동시통역"}` : `${icon("timer")}문장 단위`;
   root.querySelector(".how").innerHTML = sim
-    ? "말하는 <b>도중에</b> <b>내 목소리</b> 영어가 함께 나와요."
+    ? `말하는 <b>도중에</b> <b>내 목소리</b> ${L.name}가 함께 나와요.`
     : "말을 마치고 잠깐 멈추면 <b>내 목소리</b>로 영어가 나와요.";
   root.querySelector(".tip-ear").innerHTML = sim
-    ? "<b>이어폰을 꼭</b> 쓰세요. 영어 소리가 마이크로 들어가면 그것까지 다시 통역해요"
+    ? `<b>이어폰을 꼭</b> 쓰세요. ${L.name} 소리가 마이크로 들어가면 그것까지 다시 통역해요`
     : "이어폰을 쓰면 번역된 소리가 마이크로 다시 들어가지 않아요";
   root.querySelector(".tip-time").innerHTML = sim
     ? "멈추지 않아도 돼요. <b>구절 단위</b>로 바로바로 통역해요"
@@ -436,7 +450,7 @@ function simTurn(newSpeech = false) {
             <button class="say-btn" data-act="replay" aria-label="다시 듣기" disabled>${icon("speaker")}</button>
             <p class="en"><span class="typing"><i></i><i></i><i></i></span></p>
           </div>
-          <div class="chips"><span class="chip">${icon("wave")}동시통역 · 내 목소리</span></div>
+          <div class="chips"><span class="chip">${icon("wave")}동시통역 · ${tl().name} · 내 목소리</span></div>
         </div></div>
     </article>`);
     root.querySelector(".turns").appendChild(el);

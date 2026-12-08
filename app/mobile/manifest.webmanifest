@@ -1,14 +1,14 @@
 {
   "name": "MyVoice · 내 목소리 통역",
   "short_name": "MyVoice",
-  "description": "내 목소리와 감정 그대로 영어로 말해 주는 실시간 통역",
+  "description": "내 목소리 그대로 영어·중국어로 말해 주는 실시간 통역",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FFFFFF",
-  "theme_color": "#FFFFFF",
+  "background_color": "#F8F9FA",
+  "theme_color": "#F8F9FA",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

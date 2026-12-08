@@ -26,6 +26,8 @@
   MYVOICE_VC_PROMPT/CTX/GAIN  참조 음성 최대 길이(초) / 변환 앞쪽 문맥(초) / 출력 크기 배율
   MYVOICE_LIVE_PRELOAD=1  서버 시작할 때 변환 모델을 미리 GPU 에 올림 (첫 연결이 빨라짐)
   MYVOICE_LIVE_GATE       1(기본) = 말이 처음 들리기 전 무음은 Gemini 에 안 보냄, 0 = 다 보냄 (연결 주소 ?gate=0/1 이 우선)
+  MYVOICE_RATE_MATCH      1(기본) = 영어 말 빠르기를 그 사람 한국어 빠르기에 맞춤 (pipeline/speech_rate.py), 0 = 끔 (?rate=0 이 우선)
+  통역할 언어: 연결 주소 ?lang=en(기본, 영어) · zh(중국어, 12-08). 자막은 언어와 상관없이 type "en" 으로 보냄 (앱 호환)
 """
 from __future__ import annotations
 
@@ -81,11 +83,14 @@ def _profile_ref(name: str) -> str:
     # 음높이 약 74 Hz) → 변환하면 '영화 악당' 같은 목소리. 쓸 녹음이 없으면 변환하지 않고 다시 녹음을 부탁한다.
     from pipeline import voice_learn as VL
     bad = {}
+    noisy = set()                                     # 잡음 정리 대상 (voice_learn.DENOISE_BELOW_DB 미만)
     for c in clips:
         y, sr = librosa.load(c, sr=None)
         why = VL.enroll_problem(y, sr)
         if why:
             bad[c] = why
+        elif VL.quality(y, sr)["snr_db"] < VL.DENOISE_BELOW_DB:
+            noisy.add(c)
     good = [c for c in clips if c not in bad]
     if not good:
         raise FileNotFoundError(f"'{name}' 목소리의 등록 녹음 상태가 나빠서 변환하면 이상하게 들려요. "
@@ -95,18 +100,25 @@ def _profile_ref(name: str) -> str:
     # 평온 녹음만 쓴다: 12-04 측정(학습 없는 기본 모델, 10문장) 평온만 31.1% > 감정 4개 이어 붙임 24.9%
     neutral = [c for c in good if c.stem.startswith("neutral_")]
     clips = neutral or good
-    out = d / "vc_ref.wav"
-    if out.exists() and out.stat().st_mtime >= max(c.stat().st_mtime for c in clips):
+    out, stamp = d / "vc_ref.wav", d / "vc_ref.json"
+    # 잡음 정리 기준이 바뀌었거나, 정리가 생기기 전(12-07)에 만든 참조인데 정리할 녹음이 있으면 다시 만듦.
+    #   다시 만들면 참조가 달라져 예전 맞춘 값은 안 맞으므로(ref_tune 의 ref_hash) 고를 때 다시 맞춤
+    made = json.loads(stamp.read_text()).get("denoise_below") if stamp.exists() else None
+    same_rule = made == VL.DENOISE_BELOW_DB or (made is None and not noisy & set(clips))
+    if out.exists() and out.stat().st_mtime >= max(c.stat().st_mtime for c in clips) and same_rule:
+        if made is None:
+            stamp.write_text(json.dumps({"denoise_below": VL.DENOISE_BELOW_DB}))
         return str(out)
     sr, ys, total = 22050, [], 0.0
     for c in clips:
-        y, _ = librosa.load(c, sr=sr)
+        y = VL.load_enroll(c, sr)                     # 잡음이 심한 녹음만 정리 (voice_learn.DENOISE_BELOW_DB)
         y, _ = librosa.effects.trim(y, top_db=35)
         ys += [y, np.zeros(int(0.15 * sr), np.float32)]
         total += len(y) / sr
         if total >= REF_MAX_S:
             break
     sf.write(out, np.concatenate(ys)[: int(REF_MAX_S * sr)], sr)
+    stamp.write_text(json.dumps({"denoise_below": VL.DENOISE_BELOW_DB}))
     print(f"[live] '{name}' 참조 음성 만듦: 녹음 {len(ys) // 2}개 → {min(total, REF_MAX_S):.1f}초", flush=True)
     return str(out)
 
@@ -236,7 +248,7 @@ def quick_tune(name: str, tries: int = 1) -> None:
             raise FileNotFoundError("품질 검사를 통과한 등록 녹음이 없어요")
         es = []                                   # 목표 = 등록 녹음 ECAPA 평균 (vc_train._centroids 와 같은 조각 나눔)
         for c in clips:
-            y = librosa.load(c, sr=16000)[0]
+            y = VL.load_enroll(c, 16000)
             for q in ([y] if len(y) <= 15 * 16000 else [y[i:i + 160000] for i in range(0, len(y) - 48000, 160000)]):
                 e = emb_ecapa(q)
                 es.append(e / np.linalg.norm(e))
@@ -331,6 +343,40 @@ def live_status():
     return {"vc_loaded": bool(_models), "vc_models": len(_models), "gemini_key": bool(os.environ.get("GEMINI_API_KEY"))}
 
 
+LANGS = {"en": "영어", "zh": "중국어"}
+
+
+def _rate_match(name: str, q: str | None, lang: str = "en"):
+    """말 빠르기 맞추기 준비. 끄기: 연결 주소 ?rate=0 또는 MYVOICE_RATE_MATCH=0. 그 사람 한국어 빠르기를 못 재면 안 함.
+    영어만: 중국어는 아직 '보통 사람의 중국어 빠르기' 기준을 못 재서 빠르기 그대로 둔다."""
+    if (q or os.getenv("MYVOICE_RATE_MATCH", "1")) == "0" or lang != "en":
+        return None, None
+    from pipeline import speech_rate as SR
+    from pipeline.live_translate import OUT_SR
+    try:
+        ko = SR.profile_ko_rate(name)
+    except Exception as e:
+        print(f"[live] 말 빠르기를 못 잼 ({e!r}) → 빠르기 그대로", flush=True)
+        ko = None
+    if not ko:
+        return None, None
+    rm = SR.RateMatcher(SR.target_en_rate(ko))
+    print(f"[live] 말 빠르기: '{name}' 한국어 {ko:.2f} 음절/초 (기준 {SR.KO_NORM}) → 영어 목표 {rm.target:.2f} "
+          f"(기준 {SR.EN_NORM}, 배율 {SR.RATE_MIN}~{SR.RATE_MAX})", flush=True)
+    return rm, SR.Stretcher(OUT_SR)
+
+
+def _vc_tail(vc, st, sr: int) -> np.ndarray:
+    """말이 끝났을 때: 빠르기 조절에 남은 소리까지 변환에 넣고 꼬리를 내보냄."""
+    ys = []
+    if st is not None:
+        x = st.flush()
+        if len(x):
+            ys.append(vc.push(x, sr))
+    ys.append(vc.flush())
+    return np.concatenate(ys)
+
+
 @router.websocket("/ws/live")
 async def ws_live(sock: WebSocket):
     await sock.accept()
@@ -340,6 +386,11 @@ async def ws_live(sock: WebSocket):
         await sock.send_text(json.dumps(m, ensure_ascii=False))
 
     profile = sock.query_params.get("profile") or None
+    lang = sock.query_params.get("lang") or "en"        # 목소리 모델을 올리기 전에 먼저 확인
+    if lang not in LANGS:
+        await say(type="error", code="lang", message=f"아직 지원하지 않는 언어예요: {lang} (영어 en · 중국어 zh)")
+        await sock.close()
+        return
     # 목소리를 다 맞추기 전에는 안 씀 (12-06 사용자: "무조건 맞추고 나서"). 안 했거나 실패·멈췄으면 여기서 다시 맞추기 시작
     ts = voice_ready(profile, start=True)
     if not ts["ready"]:
@@ -376,11 +427,14 @@ async def ws_live(sock: WebSocket):
         from pipeline import voice_learn
         col = voice_learn.Collector(learn_name)
     t = {"mic0": None, "gem0": None, "out0": None}
+    rm, st = await asyncio.to_thread(_rate_match, profile or os.getenv("MYVOICE_LIVE_PROFILE", "이현서_ft"),
+                                     sock.query_params.get("rate"), lang)
 
     try:
-        async with LiveTranslator() as lt:
+        async with LiveTranslator(target=lang) as lt:
             await say(type="ready", sr=vc.sr, block_s=round(vc.block / vc.sr, 3),
-                      voice=profile or os.getenv("MYVOICE_LIVE_PROFILE", "이현서_ft"), vc=kind)
+                      voice=profile or os.getenv("MYVOICE_LIVE_PROFILE", "이현서_ft"), vc=kind, lang=lang,
+                      rate=round(rm.target, 2) if rm else None)
 
             async def mic():                      # 휴대폰 마이크 → Gemini
                 opened, pre = not gate, b""
@@ -419,6 +473,8 @@ async def ws_live(sock: WebSocket):
                             t["gem0"] = time.monotonic()
                         audio_q.put_nowait(val)
                     elif kind in ("ko", "en"):
+                        if kind == "en" and rm is not None:
+                            rm.add_text(val)
                         await say(type=kind, text=val)
                     elif kind == "error":
                         await say(type="error", message="Gemini 연결이 끊겼어요: " + str(val)[:200])
@@ -433,13 +489,16 @@ async def ws_live(sock: WebSocket):
                     except asyncio.TimeoutError:
                         if not dirty:
                             continue
-                        y = await asyncio.to_thread(_locked, vc.flush)
+                        y = await asyncio.to_thread(_locked, _vc_tail, vc, st, OUT_SR)
                         dirty = False
                     else:
                         while not audio_q.empty():          # 밀린 조각은 한꺼번에
                             b += audio_q.get_nowait()
                         x = np.frombuffer(b, "<i2").astype(np.float32) / 32768
-                        y = await asyncio.to_thread(_locked, vc.push, x, OUT_SR)
+                        if rm is not None:                 # 말 빠르기: 그 사람이 한국어 말하는 빠르기로 (speech_rate)
+                            rm.add_audio(x, OUT_SR)
+                            x = st.push(x, rm.factor())
+                        y = await asyncio.to_thread(_locked, vc.push, x, OUT_SR) if len(x) else np.zeros(0, np.float32)
                         dirty = True
                     if len(y):
                         now = time.monotonic()

@@ -11,7 +11,7 @@ export function h(html) {
 
 export const sign = (v, d = 1) => (v > 0 ? "+" : "") + Number(v || 0).toFixed(d);
 
-const AV = ["#1CB0F6", "#58CC02", "#CE82FF", "#FF9600", "#FF4B4B", "#2B70C9"];
+const AV = ["#3E63DD", "#30A46C", "#8E4EC6", "#E5484D", "#0D74CE", "#AB6400"];
 export function avColor(name = "") {
   let s = 0;
   for (const c of name) s = (s * 31 + c.codePointAt(0)) >>> 0;
@@ -44,8 +44,8 @@ export function sheet(html, { onClose } = {}) {
   return { el, close };
 }
 
-export function confetti(n = 70) {
-  const colors = ["#58CC02", "#1CB0F6", "#FFC800", "#FF4B4B", "#CE82FF", "#FF9600"];
+export function confetti(n = 36) {
+  const colors = ["#3E63DD", "#8E4EC6", "#A5B6FF", "#30A46C", "#F5B524"];
   const box = h(`<div class="confetti" aria-hidden="true"></div>`);
   for (let i = 0; i < n; i++) {
     const p = document.createElement("i");

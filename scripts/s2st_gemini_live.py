@@ -18,6 +18,7 @@ API 키: 환경변수 GEMINI_API_KEY, 없으면 Mac 키체인(서비스 이름 G
   .venv/bin/python scripts/s2st_gemini_live.py --model gemini-3.5-live-translate-preview --out out/s2st/gemini35_live
   .venv/bin/python scripts/s2st_gemini_live.py --voice Kore --out out/s2st/gemini_live_kore   # 고정 목소리 (음성 변환 입력용 비교)
   .venv/bin/python scripts/s2st_gemini_live.py --system B --out out/s2st/gemini_live_sysB       # 앱과 같은 지시문 B
+  .venv/bin/python scripts/s2st_gemini_live.py --target zh --out out/s2st/gemini_live_zh         # 중국어로 통역 (12-08)
 결과: out/s2st/gemini_live/T1_00x.wav + timings.json  →  python scripts/eval_s2st.py
 """
 from __future__ import annotations
@@ -100,6 +101,7 @@ def main():
     ap.add_argument("--out", default=str(config.ROOT / "out" / "s2st" / "gemini_live"))
     ap.add_argument("--tail_s", type=float, default=7.0, help="말이 끝난 뒤 무음을 더 보내며 기다리는 시간 (끝 신호가 없음)")
     ap.add_argument("--only", nargs="*", help="일부 문장만 (예: T1_000 T1_004)")
+    ap.add_argument("--target", default="en", help="통역 목표 언어 코드 (en 영어 · zh 중국어 등)")
     ap.add_argument("--system", default=None, help="Gemini 에게 줄 지시문. B = 앱에 들어간 지시문 B (pipeline.live_translate.SYSTEM_B)")
     a = ap.parse_args()
 
@@ -110,7 +112,7 @@ def main():
         response_modalities=["AUDIO"],
         input_audio_transcription=types.AudioTranscriptionConfig(),
         output_audio_transcription=types.AudioTranscriptionConfig(),
-        translation_config=types.TranslationConfig(target_language_code="en", echo_target_language=False),
+        translation_config=types.TranslationConfig(target_language_code=a.target, echo_target_language=False),
     )
     if a.voice:
         cfg["speech_config"] = types.SpeechConfig(voice_config=types.VoiceConfig(
@@ -145,6 +147,7 @@ def main():
             "first_chunk_s": round(chunks[0][0], 3), "lead_silence_s": round(lead, 3),
             "speech_in_s": [round(s0, 3), round(s1, 3)], "out_dur_s": round(len(wav) / OUT_SR, 2),
             "n_chunks": len(chunks), "connect_ms": connect_ms, "model": a.model, "voice": a.voice or "replicate", "system": a.system,
+            "target": a.target,
             "text_in": ko, "text_out": en,
         }
         print(f"{it['id']} 말 끝→첫 소리 {tim[it['id']]['lag_end_ms']:+d} ms · 말 시작→ {tim[it['id']]['lag_start_ms']} ms"

@@ -176,7 +176,7 @@ def _centroids(clips: list[Path]) -> dict:
     from .speaker_verify import emb_ecapa, emb_wavlm
     es, ws = [], []
     for c in clips:
-        y = librosa.load(c, sr=VL.SR)[0]
+        y = VL.load_enroll(c, VL.SR)                 # 잡음이 심한 녹음만 정리 (서버 안 맞추기와 같게)
         for q in ([y] if len(y) <= 15 * VL.SR else [y[i:i + 10 * VL.SR] for i in range(0, len(y) - 3 * VL.SR, 10 * VL.SR)]):
             e, w = emb_ecapa(q), emb_wavlm(q)
             es.append(e / np.linalg.norm(e))

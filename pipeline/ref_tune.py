@@ -98,7 +98,7 @@ class _Diff:
             t, dt = ts[i], ts[i + 1] - ts[i]
             d = cp.checkpoint(f, x, prompt_x, style, t, use_reentrant=False) if grad else f(x, prompt_x, style, t)
             x = torch.cat([zp, (x + dt * d)[..., P:]], -1)
-        return vc.vocoder(x[..., P:].float()).squeeze(0)
+        return vc.vocoder(x[..., P:].float()).reshape(-1)      # HiFT (1, T) · BigVGAN (1, 1, T) → (T,)
 
     def emb(self, w22):
         import torchaudio

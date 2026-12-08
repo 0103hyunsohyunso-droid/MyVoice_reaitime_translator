@@ -111,28 +111,52 @@ def load_seedvc(checkpoint: str, config_path: str, device, fp16: bool = True):
                                         map_location="cpu"))
     campplus.eval().to(device)
 
-    assert mp.vocoder.type == "hifigan", f"이 모듈은 hifigan 보코더(xlsr-tiny 설정)만 지원: {mp.vocoder.type}"
-    from modules.hifigan.f0_predictor import ConvRNNF0Predictor
-    from modules.hifigan.generator import HiFTGenerator
-    hc = yaml.safe_load(open(SEEDVC_DIR / "configs" / "hifigan.yml", encoding="utf-8"))
-    vocoder = HiFTGenerator(**hc["hift"], f0_predictor=ConvRNNF0Predictor(**hc["f0_predictor"]))
-    vocoder.load_state_dict(torch.load(hf_hub_download("FunAudioLLM/CosyVoice-300M", "hift.pt", cache_dir=ck),
-                                       map_location="cpu"))
-    vocoder.eval().to(device)
+    # 보코더(소리 만들기)·발음 인식기: 실시간용 작은 모델(xlsr-tiny)은 HiFT + XLSR,
+    # 큰 모델(whisper-small, 12-07 시험)은 BigVGAN + Whisper 인코더 — Seed-VC real-time-gui.py 와 같게 불러옴
+    if mp.vocoder.type == "hifigan":
+        from modules.hifigan.f0_predictor import ConvRNNF0Predictor
+        from modules.hifigan.generator import HiFTGenerator
+        hc = yaml.safe_load(open(SEEDVC_DIR / "configs" / "hifigan.yml", encoding="utf-8"))
+        vocoder = HiFTGenerator(**hc["hift"], f0_predictor=ConvRNNF0Predictor(**hc["f0_predictor"]))
+        vocoder.load_state_dict(torch.load(hf_hub_download("FunAudioLLM/CosyVoice-300M", "hift.pt", cache_dir=ck),
+                                           map_location="cpu"))
+        vocoder.eval().to(device)
+    elif mp.vocoder.type == "bigvgan":
+        from modules.bigvgan import bigvgan
+        vocoder = bigvgan.BigVGAN.from_pretrained(mp.vocoder.name, use_cuda_kernel=False)
+        vocoder.remove_weight_norm()
+        vocoder = vocoder.eval().to(device)
+    else:
+        raise ValueError(f"모르는 보코더: {mp.vocoder.type}")
 
-    assert mp.speech_tokenizer.type == "xlsr", f"xlsr 발음 인식기만 지원: {mp.speech_tokenizer.type}"
-    from transformers import Wav2Vec2FeatureExtractor, Wav2Vec2Model
     name = mp.speech_tokenizer.name
-    fe = Wav2Vec2FeatureExtractor.from_pretrained(name)
-    w2v = Wav2Vec2Model.from_pretrained(name)
-    w2v.encoder.layers = w2v.encoder.layers[: mp.speech_tokenizer.output_layer]
-    w2v = w2v.to(device).eval().half()
+    if mp.speech_tokenizer.type == "xlsr":
+        from transformers import Wav2Vec2FeatureExtractor, Wav2Vec2Model
+        fe = Wav2Vec2FeatureExtractor.from_pretrained(name)
+        w2v = Wav2Vec2Model.from_pretrained(name)
+        w2v.encoder.layers = w2v.encoder.layers[: mp.speech_tokenizer.output_layer]
+        w2v = w2v.to(device).eval().half()
 
-    def semantic_fn(w16):                     # (1, T) 16 kHz → (1, T/320, 1024)
-        x = fe([w16[0].cpu().numpy()], return_tensors="pt", return_attention_mask=True,
-               padding=True, sampling_rate=16000).to(device)
-        with torch.no_grad():
-            return w2v(x.input_values.half()).last_hidden_state.float()
+        def semantic_fn(w16):                     # (1, T) 16 kHz → (1, T/320, 1024)
+            x = fe([w16[0].cpu().numpy()], return_tensors="pt", return_attention_mask=True,
+                   padding=True, sampling_rate=16000).to(device)
+            with torch.no_grad():
+                return w2v(x.input_values.half()).last_hidden_state.float()
+    elif mp.speech_tokenizer.type == "whisper":
+        from transformers import AutoFeatureExtractor, WhisperModel
+        wm = WhisperModel.from_pretrained(name, torch_dtype=torch.float16).to(device)
+        del wm.decoder
+        fe = AutoFeatureExtractor.from_pretrained(name)
+
+        def semantic_fn(w16):                     # (1, T) 16 kHz → (1, T/320 + 1, 768)
+            x = fe([w16[0].cpu().numpy()], return_tensors="pt", return_attention_mask=True, sampling_rate=16000)
+            feats = wm._mask_input_features(x.input_features, attention_mask=x.attention_mask).to(device)
+            with torch.no_grad():
+                o = wm.encoder(feats.to(wm.encoder.dtype), head_mask=None, output_attentions=False,
+                               output_hidden_states=False, return_dict=True)
+            return o.last_hidden_state.float()[:, : w16.size(-1) // 320 + 1]
+    else:
+        raise ValueError(f"모르는 발음 인식기: {mp.speech_tokenizer.type}")
 
     sp = cfg["preprocess_params"]["spect_params"]
     mel_args = {

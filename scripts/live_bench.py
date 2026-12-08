@@ -31,7 +31,7 @@ from pipeline import s2st_eval as S
 
 IN_SR = 16000
 FRAME_S = 0.04
-JITTER_S = 0.1                             # 앱(app/mobile/js/audio.js PcmPlayer)과 같은 재생 대기. 12-04 n=100 측정 때는 0.05
+JITTER_S = 0.15                            # 앱(app/mobile/js/audio.js PcmPlayer)과 같은 재생 대기 (12-08 0.1 → 0.15). 12-04 n=100 측정 때는 0.05
 JITTERS = (0.05, 0.1, 0.15, 0.2, 0.3)     # 끊김 분석용 재생 대기 후보 (초)
 
 

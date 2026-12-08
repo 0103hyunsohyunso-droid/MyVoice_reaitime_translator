@@ -13,9 +13,9 @@ export function render(view, ctx) {
   view.innerHTML = `<div class="auth">
     <div class="banner-slot"></div>
     <div class="brand">
-      <img class="brand-logo" src="icons/icon.svg" alt="" width="104" height="104">
+      <img class="brand-logo" src="icons/icon.svg" alt="" width="72" height="72">
       <h1 class="wordmark"><span class="g">My</span><span class="b">Voice</span></h1>
-      <p>내 목소리 그대로, 영어로 말해요</p>
+      <p>내 목소리 그대로, 영어와 중국어로</p>
     </div>
     <form class="auth-form" novalidate>
       <h2 class="auth-title">로그인</h2>
