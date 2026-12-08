@@ -4,10 +4,12 @@
 
 주고받는 형식
   클라이언트 → 서버:  16 kHz mono Int16 PCM (바이너리, 아무 길이나) / {"type": "stop"} (텍스트)
+                     {"type": "lang", "lang": "ja"}  ← 통역 중 언어 바꾸기 (12-08). Gemini 연결만 새로 (마이크·목소리 변환 그대로)
   서버 → 클라이언트:  {"type": "ready", "sr": 22050, "block_s": 0.24}   ← 준비 끝, 이제 말해도 됨
                      내 목소리 영어 = sr 의 mono Int16 PCM (바이너리, 0.24초 조각들, 순서대로 이어서 재생)
                      {"type": "ko"|"en", "text": "..."}                  ← 말한 말 인식 · 번역 자막 (조금씩)
                      {"type": "src", "lang": "en"}                       ← Gemini 가 알아낸 말한 언어 (바뀔 때만, 12-08)
+                     {"type": "lang", "lang": "ja", "ok": true, "ms": 700} ← 언어 바꾸기 끝 (실패면 ok false + message, lang 은 지금 언어)
                      {"type": "error", "message": "..."}
 
 환경변수
@@ -428,109 +430,157 @@ async def ws_live(sock: WebSocket):
         from pipeline import voice_learn
         col = voice_learn.Collector(learn_name)
     t = {"mic0": None, "gem0": None, "out0": None}
-    rm, st = await asyncio.to_thread(_rate_match, profile or os.getenv("MYVOICE_LIVE_PROFILE", "이현서_ft"),
-                                     sock.query_params.get("rate"), lang)
+    who = profile or os.getenv("MYVOICE_LIVE_PROFILE", "이현서_ft")
+    rm, st = await asyncio.to_thread(_rate_match, who, sock.query_params.get("rate"), lang)
+    # 지금 쓰는 Gemini 세션 · 언어 · 말 빠르기. 통역 중에 언어를 바꾸면 이것만 바꿔 끼움 (12-08)
+    g = {"lt": None, "lang": lang, "rm": rm, "st": st}
 
     try:
-        async with LiveTranslator(target=lang) as lt:
-            await say(type="ready", sr=vc.sr, block_s=round(vc.block / vc.sr, 3),
-                      voice=profile or os.getenv("MYVOICE_LIVE_PROFILE", "이현서_ft"), vc=kind, lang=lang,
-                      rate=round(rm.target, 2) if rm else None)
+        g["lt"] = await LiveTranslator(target=lang).__aenter__()
+        await say(type="ready", sr=vc.sr, block_s=round(vc.block / vc.sr, 3),
+                  voice=who, vc=kind, lang=lang, rate=round(rm.target, 2) if rm else None)
 
-            async def mic():                      # 휴대폰 마이크 → Gemini
-                opened, pre = not gate, b""
-                while True:
-                    msg = await sock.receive()
-                    if msg["type"] == "websocket.disconnect":
-                        return
-                    if msg.get("bytes") is not None:
-                        if t["mic0"] is None:
-                            t["mic0"] = time.monotonic()
-                        b = msg["bytes"]
-                        if col is not None:            # 깨끗한 내 목소리 덩어리가 끝날 때마다 저장 (스레드)
-                            for y in col.feed(b, time.monotonic()):
-                                asyncio.get_running_loop().run_in_executor(None, voice_learn.accept, learn_name, y, owner)
-                        if not opened:
-                            x = np.frombuffer(b, "<i2").astype(np.float32) / 32768
-                            if not len(x) or np.sqrt(np.mean(x ** 2)) < GATE_RMS:
-                                pre = (pre + b)[-int(GATE_PREROLL_S * 16000) * 2:]
-                                continue
-                            opened, b, pre = True, pre + b, b""
-                            print(f"[live] 말 시작 감지 {(time.monotonic() - t['mic0']) * 1000:.0f} ms → Gemini 로 보내기 시작", flush=True)
-                        await lt.send(b)
-                    elif msg.get("text") and json.loads(msg["text"]).get("type") == "stop":
-                        # 정지 버튼: 마이크는 끝났지만 Gemini 가 마지막 문장을 마저 통역하도록 무음을 잠깐 더 보낸다
-                        # (Gemini 는 끝 신호 대신 이어지는 무음을 듣고 문장이 끝난 걸 안다)
-                        silence = bytes(2 * 1600)            # 100 ms (16 kHz Int16)
-                        for _ in range(int(STOP_TAIL_S * 10)):
-                            await lt.send(silence)
-                            await asyncio.sleep(0.1)
-                        return
+        async def switch(new):                # 통역 중 언어 바꾸기: 새 세션을 먼저 열고 바꿔 끼운 뒤 옛 세션을 닫음
+            if new not in LANGS:
+                await say(type="lang", lang=g["lang"], ok=False, message=f"아직 지원하지 않는 언어예요: {new}")
+                return
+            if new == g["lang"]:
+                await say(type="lang", lang=new, ok=True, ms=0)
+                return
+            t0, nt = time.monotonic(), None
+            try:                                  # 그동안 들어온 마이크 소리는 소켓에 쌓였다가 새 세션으로 감
+                nt = await LiveTranslator(target=new).__aenter__()
+                rm2, st2 = await asyncio.to_thread(_rate_match, who, sock.query_params.get("rate"), new)
+            except Exception as e:
+                if nt is not None:                # 새 세션은 열렸는데 그 뒤가 실패 → 닫고 지금 언어로 계속
+                    try:
+                        await nt.__aexit__(None, None, None)
+                    except Exception:
+                        pass
+                print(f"[live] 언어 바꾸기 실패 {g['lang']} → {new}: {e!r}", flush=True)
+                await say(type="lang", lang=g["lang"], ok=False, message=f"{LANGS[new]}로 바꾸지 못했어요: {e!r}"[:200])
+                return
+            old = g["lt"]
+            g.update(lt=nt, lang=new, rm=rm2, st=st2)
+            try:                                  # 옛 세션이 이미 보낸 소리·자막은 끝까지 전달됨
+                await asyncio.wait_for(old.__aexit__(None, None, None), 3)
+            except Exception as e:                # 닫기가 늦거나 실패해도 새 세션으로 넘어가게 끝 표시
+                print(f"[live] 옛 Gemini 세션 닫기 실패 (무시): {e!r}", flush=True)
+                old._q.put_nowait(("closed", None))
+            ms = round((time.monotonic() - t0) * 1000)
+            print(f"[live] 언어 바꿈 → {new} ({ms} ms)", flush=True)
+            await say(type="lang", lang=new, ok=True, ms=ms)
 
-            async def gemini():                   # Gemini → (영어 소리는 변환 대기줄로, 자막은 바로 휴대폰으로)
+        async def mic():                      # 휴대폰 마이크 → Gemini
+            opened, pre = not gate, b""
+            while True:
+                msg = await sock.receive()
+                if msg["type"] == "websocket.disconnect":
+                    return
+                if msg.get("bytes") is not None:
+                    if t["mic0"] is None:
+                        t["mic0"] = time.monotonic()
+                    b = msg["bytes"]
+                    if col is not None:            # 깨끗한 내 목소리 덩어리가 끝날 때마다 저장 (스레드)
+                        for y in col.feed(b, time.monotonic()):
+                            asyncio.get_running_loop().run_in_executor(None, voice_learn.accept, learn_name, y, owner)
+                    if not opened:
+                        x = np.frombuffer(b, "<i2").astype(np.float32) / 32768
+                        if not len(x) or np.sqrt(np.mean(x ** 2)) < GATE_RMS:
+                            pre = (pre + b)[-int(GATE_PREROLL_S * 16000) * 2:]
+                            continue
+                        opened, b, pre = True, pre + b, b""
+                        print(f"[live] 말 시작 감지 {(time.monotonic() - t['mic0']) * 1000:.0f} ms → Gemini 로 보내기 시작", flush=True)
+                    await g["lt"].send(b)
+                elif not msg.get("text"):
+                    continue
+                elif (m := json.loads(msg["text"])).get("type") == "lang":
+                    await switch(m.get("lang"))
+                elif m.get("type") == "stop":
+                    # 정지 버튼: 마이크는 끝났지만 Gemini 가 마지막 문장을 마저 통역하도록 무음을 잠깐 더 보낸다
+                    # (Gemini 는 끝 신호 대신 이어지는 무음을 듣고 문장이 끝난 걸 안다)
+                    silence = bytes(2 * 1600)            # 100 ms (16 kHz Int16)
+                    for _ in range(int(STOP_TAIL_S * 10)):
+                        await g["lt"].send(silence)
+                        await asyncio.sleep(0.1)
+                    return
+
+        async def gemini():                   # Gemini → (영어 소리는 변환 대기줄로, 자막은 바로 휴대폰으로)
+            while True:
+                lt = g["lt"]
                 async for kind, val in lt.events():
                     if kind == "audio":
                         if t["gem0"] is None:
                             t["gem0"] = time.monotonic()
                         audio_q.put_nowait(val)
                     elif kind in ("ko", "en"):
-                        if kind == "en" and rm is not None:
-                            rm.add_text(val)
+                        if kind == "en" and g["rm"] is not None and lt is g["lt"]:
+                            g["rm"].add_text(val)
                         await say(type=kind, text=val)
                     elif kind == "src":           # 말한 언어 (Gemini 가 알아냄, 한국어가 아니어도 통역됨)
                         await say(type="src", lang=val)
                     elif kind == "error":
+                        if lt is not g["lt"]:     # 바꾸느라 닫은 옛 세션 → 새 세션으로 넘어감
+                            break
                         await say(type="error", message="Gemini 연결이 끊겼어요: " + str(val)[:200])
                         return
+                if lt is g["lt"]:                 # 언어를 바꾼 게 아니라 그냥 끝남
+                    return
 
-            async def voice():                    # 영어 소리 → 내 목소리 → 휴대폰
-                dirty = False                     # 꼬리를 아직 안 내보낸 소리가 있는지
-                loud_at = None                    # 마지막으로 소리가 있던 조각을 보낸 시각
-                while True:
-                    try:
-                        b = await asyncio.wait_for(audio_q.get(), timeout=IDLE_S)
-                    except asyncio.TimeoutError:
-                        if not dirty:
-                            continue
-                        y = await asyncio.to_thread(_locked, _vc_tail, vc, st, OUT_SR)
-                        dirty = False
-                    else:
-                        while not audio_q.empty():          # 밀린 조각은 한꺼번에
-                            b += audio_q.get_nowait()
-                        x = np.frombuffer(b, "<i2").astype(np.float32) / 32768
-                        if rm is not None:                 # 말 빠르기: 그 사람이 한국어 말하는 빠르기로 (speech_rate)
-                            rm.add_audio(x, OUT_SR)
-                            x = st.push(x, rm.factor())
-                        y = await asyncio.to_thread(_locked, vc.push, x, OUT_SR) if len(x) else np.zeros(0, np.float32)
-                        dirty = True
-                    if len(y):
-                        now = time.monotonic()
-                        if np.abs(y).max() > SILENT_PEAK:
-                            loud_at = now
-                        elif loud_at is None or now - loud_at > SILENT_HOLD_S:
-                            continue                  # 영어가 끝난 뒤 이어지는 무음은 휴대폰에 안 보냄 (데이터 절약)
-                        if t["out0"] is None and np.abs(y).max() > 1e-3:
-                            t["out0"] = time.monotonic()
-                            m0 = t["mic0"] or t["out0"]
-                            print(f"[live] 마이크 시작 → Gemini 첫 소리 {((t['gem0'] or m0) - m0) * 1000:.0f} ms"
-                                  f" → 내 목소리 첫 소리 {(t['out0'] - m0) * 1000:.0f} ms", flush=True)
-                        if col is not None:                # 에코 판단용: 보낸 영어 소리 (휴대폰 재생 시각 추정)
-                            col.add_output(y, vc.sr, now)
-                        await sock.send_bytes(_pcm16(y))
+        async def voice():                    # 영어 소리 → 내 목소리 → 휴대폰
+            dirty = False                     # 꼬리를 아직 안 내보낸 소리가 있는지
+            loud_at = None                    # 마지막으로 소리가 있던 조각을 보낸 시각
+            while True:
+                try:
+                    b = await asyncio.wait_for(audio_q.get(), timeout=IDLE_S)
+                except asyncio.TimeoutError:
+                    if not dirty:
+                        continue
+                    y = await asyncio.to_thread(_locked, _vc_tail, vc, g["st"], OUT_SR)
+                    dirty = False
+                else:
+                    while not audio_q.empty():          # 밀린 조각은 한꺼번에
+                        b += audio_q.get_nowait()
+                    x = np.frombuffer(b, "<i2").astype(np.float32) / 32768
+                    rm, st = g["rm"], g["st"]
+                    if rm is not None:                 # 말 빠르기: 그 사람이 한국어 말하는 빠르기로 (speech_rate)
+                        rm.add_audio(x, OUT_SR)
+                        x = st.push(x, rm.factor())
+                    y = await asyncio.to_thread(_locked, vc.push, x, OUT_SR) if len(x) else np.zeros(0, np.float32)
+                    dirty = True
+                if len(y):
+                    now = time.monotonic()
+                    if np.abs(y).max() > SILENT_PEAK:
+                        loud_at = now
+                    elif loud_at is None or now - loud_at > SILENT_HOLD_S:
+                        continue                  # 영어가 끝난 뒤 이어지는 무음은 휴대폰에 안 보냄 (데이터 절약)
+                    if t["out0"] is None and np.abs(y).max() > 1e-3:
+                        t["out0"] = time.monotonic()
+                        m0 = t["mic0"] or t["out0"]
+                        print(f"[live] 마이크 시작 → Gemini 첫 소리 {((t['gem0'] or m0) - m0) * 1000:.0f} ms"
+                              f" → 내 목소리 첫 소리 {(t['out0'] - m0) * 1000:.0f} ms", flush=True)
+                    if col is not None:                # 에코 판단용: 보낸 영어 소리 (휴대폰 재생 시각 추정)
+                        col.add_output(y, vc.sr, now)
+                    await sock.send_bytes(_pcm16(y))
 
-            tasks = [asyncio.create_task(c()) for c in (mic, gemini, voice)]
-            done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-            for p in pending:
-                p.cancel()
-            for d in done:
-                if d.exception():
-                    raise d.exception()
+        tasks = [asyncio.create_task(c()) for c in (mic, gemini, voice)]
+        done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        for p in pending:
+            p.cancel()
+        for d in done:
+            if d.exception():
+                raise d.exception()
     except Exception as e:
         try:
             await say(type="error", message=f"실시간 번역 오류: {e!r}"[:300])
         except Exception:
             pass
     finally:
+        if g["lt"] is not None:                   # 지금 Gemini 세션 닫기 (언어를 바꿨으면 마지막 세션)
+            try:
+                await g["lt"].__aexit__(None, None, None)
+            except Exception as e:
+                print(f"[live] Gemini 세션 닫기 실패 (무시): {e!r}", flush=True)
         if col is not None:                       # 들고 있던 말 덩어리 정리 + 에코 판단 기록
             try:
                 for y in col.finish():

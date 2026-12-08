@@ -87,8 +87,8 @@ const real = {
   },
 
   // 동시통역 WebSocket (/ws/live, 서버 app/live.py): 말하는 도중에 내 목소리 영어가 함께 나온다.
-  // 보내기: 16 kHz Int16 PCM(바이너리) / {"type":"stop"}
-  // 받기: ready{sr, lang} · src{lang: 말한 언어} · ko(말한 말 — 한국어가 아니어도 type 은 "ko") · en(번역 자막 — 다른 언어여도 type 은 "en") · error (텍스트) / 내 목소리 번역 Int16 PCM 조각 (바이너리, ready 의 sr)
+  // 보내기: 16 kHz Int16 PCM(바이너리) / {"type":"stop"} / {"type":"lang","lang":"ja"} (통역 중 언어 바꾸기, 12-08)
+  // 받기: ready{sr, lang} · src{lang: 말한 언어} · lang{lang, ok, ms|message: 언어 바꾸기 결과} · ko(말한 말 — 한국어가 아니어도 type 은 "ko") · en(번역 자막 — 다른 언어여도 type 은 "en") · error (텍스트) / 내 목소리 번역 Int16 PCM 조각 (바이너리, ready 의 sr)
   // ready 는 서버가 Gemini 연결 + 목소리 변환 준비를 마쳐야 풀린다 (보통 1~2초).
   connectSim(h) {
     // 고른 목소리(state.profile)로 변환하도록 이름을 같이 보낸다 (서버: 전용 학습 모델 또는 등록 녹음으로 흉내)
@@ -123,6 +123,7 @@ const real = {
       send: (buf) => open() && ws.send(buf),
       config: () => {},                                   // 동시통역은 설정 없음 (기존 통로와 모양만 맞춤)
       stop: () => open() && ws.send(JSON.stringify({ type: "stop" })),
+      lang: (code) => open() && ws.send(JSON.stringify({ type: "lang", lang: code })),
       close: () => ws.close(),
     };
   },

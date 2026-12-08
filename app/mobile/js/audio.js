@@ -120,6 +120,19 @@ export async function listSinks() {
     return [];
   }
 }
+// 크롬은 마이크를 허용하기 전에는 다른 출력 장치를 숨긴다 (목록이 비거나 이름이 없음)
+export const sinksLocked = (list) => !list.length || !list.some((d) => d.named);
+// 마이크를 한 번 허용받아 장치 목록이 보이게 함 (마이크는 바로 끔). 허용했으면 true
+export async function unlockDevices() {
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+    s.getTracks().forEach((t) => t.stop());
+    return true;
+  } catch (e) {
+    console.warn("[audio] 장치 보기", e);
+    return false;
+  }
+}
 function newCtx() {
   const ctx = new (AC())();
   ctxs.add(ctx);

@@ -5,7 +5,7 @@ import { api, learnOn, serverBase } from "../api.js";
 import { signOut } from "../account.js";
 import { EMO, EMOS, emoName } from "../emo.js";
 import { sfx } from "../sfx.js";
-import { listSinks, setSink, sinkSupported } from "../audio.js";
+import { listSinks, setSink, sinkSupported, sinksLocked, unlockDevices } from "../audio.js";
 import { icon } from "../icons.js";
 import { avColor, esc, sheet, toast } from "../ui.js";
 import { stopLive } from "./live.js";
@@ -295,15 +295,23 @@ async function fillSinks(q) {
     cur = outs.find((d) => d.named && d.label === state.sinkLabel)?.id || "";
     if (cur) update({ sink: cur });
   }
+  const locked = sinksLocked(outs);
   sel.innerHTML = `<option value="">기본 (이어폰·스피커)</option>` +
-    outs.map((d) => `<option value="${esc(d.id)}">${esc(d.label)}</option>`).join("");
+    outs.map((d) => `<option value="${esc(d.id)}">${esc(d.label)}</option>`).join("") +
+    (locked ? `<option value="__find">다른 장치 보기 (마이크 허용)</option>` : "");
   sel.value = cur;
   const note = q("#sink-note");
-  const msg = !outs.length || !outs[0].named ? "다른 장치가 안 보이면: 통역을 한 번 시작해 마이크를 허용한 뒤 다시 열어 보세요."
+  const msg = locked ? "BlackHole · 이어폰 같은 다른 장치는 크롬이 마이크 허용 전에는 숨겨요. 목록에서 '다른 장치 보기'를 눌러 허용해 주세요."
     : state.sink && !cur ? `고른 장치(${state.sinkLabel || "이름 없음"})가 지금 없어서 기본으로 나가요.` : "";
   note.textContent = msg;
   note.hidden = !msg;
-  sel.onchange = () => {
+  sel.onchange = async () => {
+    if (sel.value === "__find") {                               // 마이크를 허용받고 목록을 다시 채움
+      sel.value = cur;
+      if (await unlockDevices()) fillSinks(q);
+      else toast("마이크를 허용해야 다른 장치가 보여요", "error");
+      return;
+    }
     const label = sel.value ? sel.selectedOptions[0].textContent : "";
     update({ sink: sel.value, sinkLabel: label });
     setSink(sel.value);

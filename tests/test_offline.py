@@ -653,6 +653,70 @@ def test_live_lang_choice(monkeypatch):
     assert LT.live_config("en").translation_config.target_language_code == "en"
 
 
+def test_live_switch_lang_midway(monkeypatch):
+    """통역 중 {"type":"lang"} → Gemini 세션만 새 언어로 바꿔 끼움 (12-08 사용자: "중간에도 언어를 바꿀 수 있게").
+    마이크·목소리 변환 연결은 그대로, 옛 세션은 닫힘, 모르는 언어나 연결 실패는 지금 언어로 계속."""
+    import asyncio
+    from app import live
+    from app import server as S
+    from fastapi.testclient import TestClient
+    from pipeline import live_translate as LT
+
+    class FakeVC:
+        sr, block, proc_ms = 22050, 5292, []
+        push = staticmethod(lambda x, sr: np.zeros(0, np.float32))
+        flush = staticmethod(lambda: np.zeros(0, np.float32))
+
+    made = []
+
+    class FakeLT:                                   # 마이크 조각 하나마다 "[언어]" 자막 하나
+        def __init__(self, target="en", **k):
+            self.target, self.closed, self._q = target, False, asyncio.Queue()
+            made.append(self)
+
+        async def __aenter__(self):
+            if self.target == "fr":
+                raise RuntimeError("연결 실패")
+            return self
+
+        async def __aexit__(self, *e):
+            self.closed = True
+            self._q.put_nowait(("closed", None))
+
+        async def send(self, b):
+            self._q.put_nowait(("en", f"[{self.target}]"))
+
+        async def events(self):
+            while True:
+                k, v = await self._q.get()
+                if k == "closed":
+                    return
+                yield k, v
+
+    monkeypatch.setattr(live, "voice_ready", lambda p, start=False: {"ready": True, "status": "fixed"})
+    monkeypatch.setattr(live, "new_vc", lambda p: (FakeVC(), "전용 학습"))
+    monkeypatch.setattr(live, "learn_target", lambda p, q: None)
+    monkeypatch.setattr(LT, "LiveTranslator", FakeLT)
+    chunk = np.full(1600, 8000, "<i2").tobytes()
+    with TestClient(S.app).websocket_connect("/ws/live?profile=이현서_ft&gate=0") as ws:
+        assert ws.receive_json()["lang"] == "en"
+        ws.send_bytes(chunk)
+        assert ws.receive_json() == {"type": "en", "text": "[en]"}
+        ws.send_text(json.dumps({"type": "lang", "lang": "ja"}))
+        m = ws.receive_json()
+        assert m["type"] == "lang" and m["ok"] and m["lang"] == "ja"
+        assert made[0].closed and len(made) == 2
+        ws.send_bytes(chunk)
+        assert ws.receive_json() == {"type": "en", "text": "[ja]"}
+        for bad in ("it", "fr"):                    # 모르는 언어 · 새 세션 연결 실패 → 일본어 그대로
+            ws.send_text(json.dumps({"type": "lang", "lang": bad}))
+            m = ws.receive_json()
+            assert m["type"] == "lang" and not m["ok"] and m["lang"] == "ja" and m["message"]
+        ws.send_bytes(chunk)
+        assert ws.receive_json() == {"type": "en", "text": "[ja]"}
+    assert [x.target for x in made] == ["en", "ja", "fr"] and made[1].closed
+
+
 SR_KO = 16000
 SR_PAD = 8000
 

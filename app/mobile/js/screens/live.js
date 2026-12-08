@@ -4,7 +4,7 @@
 // 설정에 다녀와도 대화와 연결이 유지되도록 화면 요소(root)를 한 번만 만들어 다시 붙인다.
 import { state, update, subscribe } from "../store.js";
 import { api, learnOn } from "../api.js";
-import { startMic, toInt16, concatF32, encodeWav, levelOf, Player, PcmPlayer, listSinks, setSink, sinkSupported } from "../audio.js";
+import { startMic, toInt16, concatF32, encodeWav, levelOf, Player, PcmPlayer, listSinks, setSink, sinkSupported, sinksLocked, unlockDevices } from "../audio.js";
 import { EMO, EMOS, emoName } from "../emo.js";
 import { sfx } from "../sfx.js";
 import { icon } from "../icons.js";
@@ -125,7 +125,7 @@ function onClick(e) {
     toast(isSim() ? `동시통역: 말하는 도중에 내 목소리 ${tl().name}가 함께 나와요`
       : `문장 단위: 말을 마치면 감정까지 담아 영어로 말해요${state.lang !== "en" ? " (문장 단위는 영어만)" : ""}`);
   } else if (act === "lang") {
-    if (S.live || S.starting) return toast("통역을 멈춘 뒤에 언어를 바꿀 수 있어요");
+    if (S.starting) return toast("연결이 끝난 뒤에 언어를 바꿀 수 있어요");
     langSheet();
   } else if (act === "mini") mini();
   else if (act === "settings") ctxRef.go("settings");
@@ -414,13 +414,11 @@ function mini() {
     langs: () => (isSim() ? Object.entries(LANG).map(([k, L]) => [k, L.name]) : [["en", LANG.en.name]]),
     cur: () => (isSim() && LANG[state.lang] ? state.lang : "en"),
     onToggle: toggle,
-    onLang: (v) => {
-      if (S.live || S.starting) return false;
-      update({ lang: v });
-      return true;
-    },
+    onLang: setLang,
     sinks: async () => (sinkSupported() ? listSinks() : null),
     curSink: () => state.sink,
+    locked: sinksLocked,
+    findSinks: unlockDevices,
     onSink: (id, label) => {                       // 설정 › 소리 › '통역 소리가 나가는 곳'과 같은 값
       setSink(id);                                 // 먼저 바꾸고 저장 (저장하면 화면이 바로 다시 그려짐)
       update({ sink: id, sinkLabel: label });
@@ -447,7 +445,7 @@ function langSheet() {
   const cur = LANG[state.lang] ? state.lang : "en";
   const s = sheet(`
     <h3 class="sheet-title">어느 나라 말로 통역할까요?</h3>
-    <p class="sheet-sub">어느 나라 말로 말해도 알아듣고, 고른 언어가 내 목소리로 나와요.</p>
+    <p class="sheet-sub">어느 나라 말로 말해도 알아듣고, 고른 언어가 내 목소리로 나와요. 통역 중에도 바꿀 수 있어요.</p>
     <div class="choices">${Object.entries(LANG).map(([v, L]) => `
       <button class="choice ${cur === v ? "on" : ""}" data-v="${v}">
         <span class="choice-main"><b>${L.name}</b><span class="choice-sub">${esc(L.hello)}</span></span>
@@ -457,10 +455,22 @@ function langSheet() {
     const b = e.target.closest("[data-v]");
     if (!b) return;
     s.close();
-    if (b.dataset.v === cur) return;
-    update({ lang: b.dataset.v });
-    toast(`이제 ${tl().name}로 통역해요`);
+    setLang(b.dataset.v);
   });
+}
+
+// 통역 언어 바꾸기 (큰 화면 · 작은 창 같이 씀). 통역 중이면 서버가 Gemini 연결만 새 언어로 바꿔 끼움 (12-08):
+// 마이크 · 목소리 변환은 그대로, 보통 1초 안. 바꾸는 동안 한 말도 새 언어로 통역됨. 바꿨으면(또는 바꾸는 중) true
+function setLang(v) {
+  if (!LANG[v]) return false;
+  if (S.starting) { toast("연결이 끝난 뒤에 언어를 바꿀 수 있어요"); return false; }
+  if (v === (LANG[state.lang] ? state.lang : "en")) return true;
+  update({ lang: v });
+  if (S.live && S.sim && S.conn?.lang) {
+    S.conn.lang(v);
+    toast(`${LANG[v].name}로 바꾸는 중…`);
+  } else toast(`이제 ${LANG[v].name}로 통역해요`);
+  return true;
 }
 
 function emoSheet() {
@@ -554,6 +564,22 @@ function onSimMessage(m) {
   } else if (m.type === "src") {        // 말한 언어가 바뀜 (영어로 말하면 '영어 → 중국어')
     srcLang = m.lang || "";
     sync();
+  } else if (m.type === "lang") {       // 통역 중 언어 바꾸기 결과
+    if (!m.ok) {
+      if (LANG[m.lang]) update({ lang: m.lang });          // 서버가 아직 쓰는 언어로 되돌림
+      toast(m.message || "언어를 바꾸지 못했어요", "error");
+      return;
+    }
+    const t = S.simTurn;                                    // 다음 말은 새 말풍선 (새 언어 표시)
+    if (t && (t.ko || t.en)) {
+      if (!t.en) {
+        const en = t.el.querySelector(".en");
+        en.classList.add("muted");
+        en.textContent = "언어를 바꾸느라 이 말은 통역하지 않았어요";
+      }
+      S.simTurn = null;
+    }
+    if (m.ms) toast(`이제 ${LANG[m.lang]?.name || m.lang}로 통역해요`);
   } else if (m.type === "error") {
     toast(m.message, "error");
   }

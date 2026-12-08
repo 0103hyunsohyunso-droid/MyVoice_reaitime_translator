@@ -4,11 +4,13 @@
 import { icon } from "./icons.js";
 
 let win = null, el = null, opts = null, shown = 0;
+const FIND = "__find";                       // 소리 출력 목록의 '다른 장치 보기' 줄
 export const miniSupported = () => "documentPictureInPicture" in window && window.isSecureContext;
 export const miniWin = () => win;
 
 // opts: { view() → 화면 값, langs() → [[코드, 이름]], cur() → 지금 언어, onToggle() 시작/정지, onLang(코드) → 바꿨으면 true,
-//         sinks() → Promise<[{id, label}]> 소리 출력 장치 (없으면 고르기 숨김), curSink() → 지금 장치 id, onSink(id, 이름), onClose() }
+//         sinks() → Promise<[{id, label}]> 소리 출력 장치 (없으면 고르기 숨김), curSink() → 지금 장치 id, onSink(id, 이름),
+//         locked(목록) → 마이크 허용 전이라 장치가 숨겨졌나, findSinks() → 마이크를 허용받으면 true, onClose() }
 export async function openMini(o) {
   if (win) return win;
   opts = o;
@@ -37,11 +39,21 @@ export async function openMini(o) {
     if (e.target.closest("[data-act]")?.dataset.act === "mic") opts.onToggle();
   });
   el.querySelector(".mini-lang select").addEventListener("change", (e) => {
-    if (!opts.onLang(e.target.value)) e.target.value = opts.cur();   // 통역 중에는 못 바꿈
+    if (!opts.onLang(e.target.value)) e.target.value = opts.cur();   // 연결하는 중에는 못 바꿈
   });
   // 통역 소리가 나가는 곳 (BlackHole · Mac 스피커 · 이어폰 …). 통역 중에도 바로 바뀜
   const out = el.querySelector(".mini-out select");
-  out.addEventListener("change", () => opts.onSink(out.value, out.value ? out.selectedOptions[0].textContent : ""));
+  out.addEventListener("change", async () => {
+    if (out.value === FIND) {                                       // 마이크를 허용받고 목록을 다시 채움
+      const find = out.selectedOptions[0];
+      out.value = "";
+      find.textContent = "마이크 허용을 기다리는 중…";
+      if (await opts.findSinks?.()) { out.dataset.list = ""; fillOut(); }
+      else if (find.isConnected) find.textContent = "마이크를 허용해야 보여요 (다시 누르기)";
+      return;
+    }
+    opts.onSink(out.value, out.value ? out.selectedOptions[0].textContent : "");
+  });
   out.addEventListener("pointerdown", fillOut);                     // 열 때마다 장치 목록을 새로 (이어폰을 꽂았을 수 있음)
   navigator.mediaDevices?.addEventListener?.("devicechange", fillOut);
   fillOut();
@@ -64,12 +76,15 @@ async function fillOut() {
   if (!el || !list) return;                         // 기다리는 사이 창이 닫힘 · 이 브라우저는 못 바꿈
   const sel = box.querySelector("select");
   const key = JSON.stringify(list);
+  const locked = opts.locked?.(list) ?? false;
   if (sel.dataset.list !== key) {
     sel.dataset.list = key;
     sel.innerHTML = `<option value="">기본 출력</option>` +
-      list.map((d) => `<option value="${d.id.replace(/"/g, "&quot;")}"></option>`).join("");
+      list.map((d) => `<option value="${d.id.replace(/"/g, "&quot;")}"></option>`).join("") +
+      (locked && opts.findSinks ? `<option value="${FIND}">다른 장치 보기 (마이크 허용)</option>` : "");
     list.forEach((d, i) => { sel.options[i + 1].textContent = d.label; });   // 장치 이름은 글자로만 넣음
   }
+  sel.dataset.locked = locked ? "1" : "";
   const cur = opts.curSink();
   sel.value = list.some((d) => d.id === cur) ? cur : "";
   box.hidden = false;
@@ -92,12 +107,12 @@ export function updateMini() {
     sel.dataset.list = JSON.stringify(langs);
     sel.innerHTML = langs.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
   }
-  sel.value = opts.cur();
-  sel.disabled = v.live;
+  sel.value = opts.cur();                            // 통역 중에도 바꿀 수 있음 (서버가 Gemini 만 새 언어로, 12-08)
   el.querySelector(".mini-src").textContent = v.src || "자동 감지";
   el.querySelector(".mini-ko").textContent = v.ko || (v.live ? "" : "말하면 바로 통역해요");
   el.querySelector(".mini-en").textContent = v.en || "";
   const out = el.querySelector(".mini-out select");
+  if (v.live && out.dataset.locked) { out.dataset.locked = ""; fillOut(); }   // 통역을 시작해 마이크가 허용됨 → 장치가 보임
   if (out.options.length) out.value = [...out.options].some((o) => o.value === opts.curSink()) ? opts.curSink() : "";
   const mic = el.querySelector(".mini-mic");
   mic.classList.toggle("on", v.live);
