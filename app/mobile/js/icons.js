@@ -22,6 +22,12 @@ const ICONS = {
   wave: S(stroke("M4 10.5v3M8 7v10M12 4v16M16 7.5v9M20 10.5v3", 2.8)),
   plug: S(`${stroke("M9 3v4M15 3v4M12 17v4", 2.6)}<path d="M6 7h12v4a6 6 0 0 1-12 0z" fill="currentColor"/>`),
   timer: S(`${stroke("M12 13V9.5M9.5 2.5h5", 2.4)}<circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4"/>`),
+  home: S(`<path d="M3.5 11 12 4l8.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10.2V19a1.5 1.5 0 0 0 1.5 1.5h3V15h3v5.5h3A1.5 1.5 0 0 0 18 19v-8.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>`),
+  film: S(`<rect x="3" y="4" width="18" height="16" rx="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/>${stroke("M7.5 4v16M16.5 4v16M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21", 2)}`),
+  download: S(stroke("M12 3.5v11M7 10l5 5 5-5M4.5 19.5h15", 2.6)),
+  upload: S(stroke("M12 15.5v-11M7 9l5-5 5 5M4.5 19.5h15", 2.6)),
+  trash: S(stroke("M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13h9l1-13M10 10.5v5.5M14 10.5v5.5", 2.2)),
+  chevRight: S(stroke("M9.5 6l6 6-6 6", 2.8)),
 
   // 감정 얼굴 (흰색, 색 있는 동그라미 위에 올림)
   face_neutral: face("M8.5 15.2h7"),

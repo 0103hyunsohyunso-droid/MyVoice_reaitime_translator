@@ -44,3 +44,7 @@ out/s2st/gemini_live_ja/
 out/s2st/gemini_live_es/
 out/s2st/gemini_live_fr/
 out/s2st/gemini_live_de/
+
+# 영상 더빙 시험 (12-08): 공개 음성으로 만든 장면 · 더빙 결과 (목소리 소리라 저장소에 안 올림)
+out/dub/
+out/dub_scenes/

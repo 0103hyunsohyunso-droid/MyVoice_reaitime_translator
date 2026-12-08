@@ -784,3 +784,154 @@ def test_denoise_only_when_noisy(tmp_path):
         else:
             assert np.abs(got - z).max() < 1e-3                    # 그대로 (wav 저장 반올림만)
     assert len(VL.load_enroll(tmp_path / "c.wav", 8000)) == len(z) // 2
+
+
+def test_dub_chunks_lines_fit_and_diar_score():
+    """영상 더빙 (12-08): 낱말 → 조각(쉼에서 자름) → 같은 사람 문장 · 자리보다 길면 빠르게(최대 1.25배) · 화자 나누기 채점."""
+    import importlib.util
+    from pipeline import dub
+    words = [{"start": 0.0, "end": 0.4, "w": " 안녕", "seg": 0}, {"start": 0.45, "end": 0.9, "w": "하세요", "seg": 0},
+             {"start": 1.5, "end": 2.0, "w": " 네", "seg": 0},           # 0.6초 쉼 → 새 조각
+             {"start": 2.05, "end": 2.5, "w": " 반가워요", "seg": 1}]    # whisper 문장은 바뀌었지만 거의 안 쉼 → 같은 조각
+    ch = dub.chunks_of(words)
+    assert [(c["start"], c["end"]) for c in ch] == [(0.0, 0.9), (1.5, 2.5)] and ch[0]["text"] == "안녕하세요"
+    ch2 = dub.chunks_of(words, [0, 0, 1, 1])                           # 사람이 바뀌는 곳에서도 자름
+    assert [(c["start"], c["spk"]) for c in ch2] == [(0.0, 0), (1.5, 1)]
+    ws = [{"start": t, "end": t + 0.3, "w": "x", "seg": 0} for t in np.arange(0, 6, 0.4)]
+    lab = [0] * 5 + [1] + [0] * 4 + [1] * 5                             # 0.3초 끼어든 1 → 0, 뒤쪽 2초 이어진 1 은 그대로
+    assert dub._smooth(ws, lab) == [0] * 10 + [1] * 5
+    lines = dub.lines_of(ch + [{"start": 3.0, "end": 4.0, "text": "또", "seg": 2}], [0, 1, 1])
+    assert [(L["spk"], L["start"], L["end"]) for L in lines] == [(0, 0.0, 0.9), (1, 1.5, 4.0)]
+    sr = 22050
+    y = np.sin(2 * np.pi * 200 * np.arange(sr * 2) / sr).astype(np.float32)
+    z, r = dub.fit(y, sr, 1.0)                                          # 2초 → 1초 자리: 1.25배까지만
+    assert r == 1.25 and abs(len(z) / sr - 1.6) < 0.05
+    z, r = dub.fit(y, sr, 3.0)
+    assert r == 1.0 and len(z) == len(y)
+    spec = importlib.util.spec_from_file_location("dub_eval", Path(__file__).parents[1] / "scripts" / "dub_eval.py")
+    E = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(E)
+    truth = [{"start": 0.0, "end": 2.0, "spk": "A"}, {"start": 2.5, "end": 4.0, "spk": "B"}]
+    d = E.diar_score(truth, [{"start": 0.0, "end": 2.0, "spk": 1}, {"start": 2.5, "end": 4.0, "spk": 0}], 4.5)
+    assert d["acc"] == 100.0 and d["found"] == 2 and d["map"] == {1: "A", 0: "B"}
+    d = E.diar_score(truth, [{"start": 0.0, "end": 4.0, "spk": 0}], 4.5)  # 한 사람으로 몰면 긴 쪽만 맞음
+    assert d["found"] == 1 and 50 < d["acc"] < 60
+
+
+def test_dub_squeeze_pauses():
+    """더빙 자리 맞추기 (12-08): 문장 안 1초 쉼 → 0.25초로 줄임 (소리 부분은 그대로)."""
+    from pipeline import dub
+    sr = 22050
+    tone = (0.3 * np.sin(2 * np.pi * 220 * np.arange(sr) / sr)).astype(np.float32)
+    y = np.concatenate([tone, np.zeros(sr, np.float32), tone])
+    z = dub.squeeze(y, sr)
+    assert abs(len(z) / sr - 2.25) < 0.08
+
+
+def test_dub_page_timeline_and_wrong_spans(tmp_path):
+    """더빙 들어 보기 페이지 (12-08): 찾은 번호 ↔ 정답 이름 짝으로 줄을 만들고, 정답과 다른 사람을 붙인 곳만 '틀린 곳'.
+    정답에 없는 찾은 사람은 따로 한 줄. 대사 글은 페이지에 그대로(이스케이프) 들어감."""
+    import json
+    from pipeline import dub_page
+    d = tmp_path / "dub" / "sc"
+    (tmp_path / "dub_scenes" / "sc").mkdir(parents=True)
+    d.mkdir(parents=True)
+    truth = {"speakers": {"A": "x", "B": "y"}, "turns": [{"start": 0.0, "end": 2.0, "spk": "A"}, {"start": 2.0, "end": 4.0, "spk": "B"}]}
+    (tmp_path / "dub_scenes" / "sc" / "truth.json").write_text(json.dumps(truth))
+    res = {"seconds": 4.0, "target": "en", "times": {"total": 9.0}, "speakers": {"0": {"talk_s": 2.5}, "1": {"talk_s": 1.5}, "2": {"talk_s": 0.0}},
+           "chunks": [{"start": 0.0, "end": 2.5, "spk": 0, "text": "<b>안녕</b>"}, {"start": 2.5, "end": 4.0, "spk": 1, "text": "네"}],
+           "lines": [{"start": 0.0, "end": 2.5, "spk": 0, "text": "<b>안녕</b>", "tr": "Hi", "dub_at": 0.0, "dub_s": 1.0, "rate": 1.0}],
+           "diar": {"emb": "ecapa+wespeaker", "th": 0.68}}
+    (d / "lines.json").write_text(json.dumps(res))
+    (d / "eval.json").write_text(json.dumps({"diar": {"acc": 87.5, "map": {"0": "A", "1": "B"}}}))
+    rows, mp = dub_page._rows(res, json.loads((d / "eval.json").read_text()), truth)
+    assert [r["label"] for r in rows] == ["A", "B"] and mp == {0: "A", 1: "B"}
+    assert dub_page._wrong(res, truth, mp) == [[2.0, 2.5]]          # 2.0~2.5초: 정답 B 인데 A(찾은 0)로 붙임
+    res["chunks"].append({"start": 3.5, "end": 4.0, "spk": 2, "text": "음"})
+    rows, _ = dub_page._rows(res, {"diar": {"map": {"0": "A", "1": "B"}}}, truth)
+    assert rows[-1]["label"] == "사람 2" and rows[-1]["truth"] is None
+    page = dub_page.write(d).read_text()
+    assert "&lt;b&gt;안녕&lt;/b&gt;" in page and "<b>안녕</b>" not in page.split('id="data">')[0]
+    assert "<\\/b>" in page                                          # JSON 안 '</' 가 스크립트를 끝내지 않게
+    assert (tmp_path / "dub" / "index.html").exists() is False
+    assert dub_page.index(tmp_path / "dub").exists()
+
+
+def test_dub_subtitles_and_nonspeech_mask(tmp_path):
+    """더빙 (12-08): 자막 파일(vtt · srt) 시각 형식 · 빈 글은 건너뜀 · 받아 적은 말 자리는 0 (웃음 같은 나머지만 남김)."""
+    from pipeline import dub
+    dub.subtitles([(1.0, 2.5, "Hi"), (3.0, 3.1, "  "), (61.25, 62.0, "Bye")], tmp_path / "s.vtt")
+    v = (tmp_path / "s.vtt").read_text()
+    assert v.startswith("WEBVTT") and "00:00:01.000 --> 00:00:02.500" in v and "00:01:01.250 --> 00:01:02.000" in v
+    assert v.count("-->") == 2
+    dub.subtitles([(1.0, 1.2, "Hi")], tmp_path / "s.srt")
+    srt = (tmp_path / "s.srt").read_text()
+    assert srt.startswith("1\n00:00:01,000 --> 00:00:01,500")       # 0.5초보다 짧으면 0.5초로
+    sr = 1000
+    m = dub.nonspeech_mask([{"start": 2.0, "end": 3.0}], 5 * sr, sr)
+    assert m[int(2.5 * sr)] == 0 and m[int(4.5 * sr)] == 1 and m[int(0.5 * sr)] == 1
+
+
+def test_dub_slots_and_budget():
+    """더빙 (12-08): 문장 자리 = 다음 대사 시작 + 1초 − 0.1 (마지막은 영상 끝) · 다시 통역할 때 낱말 수 한도."""
+    from pipeline import dub
+    lines = [{"start": 0.0}, {"start": 2.0}, {"start": 5.0}]
+    assert [round(x, 2) for x in dub.slots_of(lines, 8.0)] == [2.9, 3.9, 3.0]
+    n, unit = dub.budget("en", 2.0)
+    assert unit == "words" and n == int(2.0 * 2.6 * dub.MAX_RATE)
+    assert dub.budget("zh", 2.0)[1] == "Chinese characters" and dub.budget("en", 0.1)[0] == 2
+
+
+def test_dub_jobs_upload_chunks_queue_and_files(tmp_path, monkeypatch):
+    """앱의 영상 더빙 (12-08): 조각으로 올리기(순서 확인) → 줄 서기 → 따로 띄운 작업이 끝나면 결과 · 파일.
+    남의 더빙은 안 보이고, 정해진 결과 파일만 내려받을 수 있다. (작업 프로세스는 가짜, ffprobe 없이)"""
+    import sys
+    import time as _t
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app import accounts, dub_jobs as DJ
+    monkeypatch.setattr(DJ, "DIR", tmp_path / "jobs")
+    monkeypatch.setattr(accounts, "me", lambda tok: {"email": {"t1": "a@x.y", "t2": "b@x.y"}[tok]} if tok in ("t1", "t2")
+                        else (_ for _ in ()).throw(accounts.AuthError("다시 로그인해 주세요", 401)))
+    monkeypatch.setattr(DJ, "_duration", lambda p: 12.5)
+    monkeypatch.setattr(DJ, "_has_audio", lambda p: True)
+    fake = tmp_path / "fake_job.py"
+    fake.write_text(
+        "import json,sys,pathlib\n"
+        "d=pathlib.Path(sys.argv[1]); o=d/'out'; (o/'speakers').mkdir(parents=True)\n"
+        "(o/'dubbed.mp4').write_bytes(b'mp4'); (o/'speakers'/'spk0_track.m4a').write_bytes(b'a')\n"
+        "(d/'result.json').write_text(json.dumps({'seconds':12.5,'speakers':[{'id':0}],'lines':[]}))\n"
+        "(d/'status.json').write_text(json.dumps({'stage':'done','done':1,'total':1}))\n")
+    monkeypatch.setattr(DJ, "_runner_cmd", lambda d: [sys.executable, str(fake), str(d)])
+    app = FastAPI()
+    app.include_router(DJ.router)
+    c = TestClient(app)
+    H = {"Authorization": "Bearer t1"}
+    form = {"idx": "0", "total": "2", "name": "드라마 1화.mp4", "size": "6", "lang": "ja", "consent": "1"}
+    assert c.post("/api/dub/upload", data={**form, "consent": ""}, files={"file": ("b", b"abc")}, headers=H).status_code == 400
+    assert c.post("/api/dub/upload", data={**form, "name": "x.txt"}, files={"file": ("b", b"abc")}, headers=H).status_code == 400
+    assert c.post("/api/dub/upload", data=form, files={"file": ("b", b"abc")}).status_code == 401
+    r = c.post("/api/dub/upload", data=form, files={"file": ("b", b"abc")}, headers=H).json()
+    jid = r["id"]
+    bad = c.post("/api/dub/upload", data={"idx": "0", "total": "2", "id": jid}, files={"file": ("b", b"zzz")}, headers=H)
+    assert bad.status_code == 409 and bad.json()["expect"] == 1                 # 같은 조각을 두 번 → 다음 번호 알려 줌
+    assert c.post("/api/dub/upload", data={"idx": "1", "total": "2", "id": jid}, files={"file": ("b", b"def")},
+                  headers={"Authorization": "Bearer t2"}).status_code == 404     # 남의 작업에 이어 올리기 안 됨
+    r = c.post("/api/dub/upload", data={"idx": "1", "total": "2", "id": jid}, files={"file": ("b", b"def")}, headers=H).json()
+    assert r["status"] in ("queued", "running", "done") and (DJ.DIR / jid / "input.mp4").read_bytes() == b"abcdef"
+    for _ in range(100):
+        j = c.get(f"/api/dub/{jid}", headers=H).json()
+        if j["status"] == "done":
+            break
+        _t.sleep(0.05)
+    assert j["status"] == "done" and j["pct"] == 100 and j["result"]["seconds"] == 12.5 and j["lang"] == "ja"
+    assert [x["id"] for x in c.get("/api/dub", headers=H).json()["jobs"]] == [jid]
+    assert c.get("/api/dub", headers={"Authorization": "Bearer t2"}).json()["jobs"] == []
+    assert c.get(f"/api/dub/{jid}", headers={"Authorization": "Bearer t2"}).status_code == 404
+    assert c.get(f"/api/dub/{jid}/file/dubbed.mp4").content == b"mp4"
+    assert c.get(f"/api/dub/{jid}/file/orig").content == b"abcdef"
+    assert "드라마_1화_ja.mp4" in c.get(f"/api/dub/{jid}/file/dubbed.mp4?dl=1").headers["content-disposition"] or \
+        "_ja.mp4" in c.get(f"/api/dub/{jid}/file/dubbed.mp4?dl=1").headers["content-disposition"]
+    assert c.get(f"/api/dub/{jid}/file/job.json").status_code == 404           # 정해진 파일만
+    assert c.get(f"/api/dub/{jid}/file/../job.json").status_code == 404
+    assert c.delete(f"/api/dub/{jid}", headers=H).json()["ok"] and not (DJ.DIR / jid).exists()

@@ -4,6 +4,8 @@
 const KEY = "myvoice.app.v2";
 const DEFAULTS = {
   account: null,       // { email, token, demo } 로그인 정보 (token은 서버가 준 로그인 열쇠)
+  feature: "",         // 고른 기능: "live" 실시간 통역 · "dub" 영상 더빙 · "" 아직 안 고름 (로그인 뒤 고르기 화면, 12-08)
+  dubLang: "en",       // 영상 더빙 목표 언어 (마지막에 고른 것)
   name: "",            // 입력한 이름 그대로
   profile: "",         // 지금 통역에 쓰는 목소리 프로필 (서버 폴더 이름). 비어 있으면 아직 녹음 전
   voice: "",           // 내가 직접 녹음하는 프로필 (다시 녹음은 여기에만 더한다)
@@ -62,7 +64,7 @@ export function reset() {
 
 // 로그아웃: 계정·이름·목소리만 지우고 서버 주소 같은 기기 설정은 남긴다
 export function logout() {
-  update({ account: null, name: "", profile: "", voice: "" });
+  update({ account: null, name: "", profile: "", voice: "", feature: "" });
 }
 
 // 서버(pipeline/profile.py _safe)와 같은 규칙으로 프로필 폴더 이름을 만든다

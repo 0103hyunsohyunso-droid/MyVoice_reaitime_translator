@@ -1,4 +1,6 @@
-// MyVoice 앱 시작점: 화면 순서(로그인 → 이름 → 1차 녹음 → 번역기)와 화면 전환
+// MyVoice 앱 시작점: 화면 순서와 화면 전환
+//   로그인 → 기능 고르기(home) → 실시간 통역: 이름 → 1차 녹음 → 번역기
+//                              → 영상 더빙: 바로 더빙 화면 (녹음 필요 없음)
 import { state, update, subscribe, reset, logout } from "./store.js";
 import { api } from "./api.js";
 import { checkAccount } from "./account.js";
@@ -10,8 +12,10 @@ import * as Name from "./screens/name.js";
 import * as Record from "./screens/record.js";
 import * as Live from "./screens/live.js";
 import * as Settings from "./screens/settings.js";
+import * as Home from "./screens/home.js";
+import * as Dub from "./screens/dub.js";
 
-const SCREENS = { login: Login, name: Name, record: Record, live: Live, settings: Settings };
+const SCREENS = { login: Login, home: Home, name: Name, record: Record, live: Live, dub: Dub, settings: Settings };
 let current = null;
 
 const ctx = {
@@ -38,8 +42,10 @@ const ctx = {
 // 갈 수 있는 화면인지 보고, 아직 안 되면 지금 해야 할 단계로 보낸다
 function resolve(want) {
   if (!state.account) return want === "settings" ? "settings" : "login"; // 설정(서버 주소)은 로그인 전에도
-  const ok = { name: true, settings: true, record: !!state.name, live: !!state.profile };
+  const ok = { home: true, dub: true, name: true, settings: true, record: !!state.name, live: !!state.profile };
   if (ok[want]) return want;
+  if (!state.feature) return "home";                 // 로그인 뒤 처음: 실시간 통역 / 영상 더빙 고르기
+  if (state.feature === "dub") return "dub";
   return !state.name ? "name" : !state.profile ? "record" : "live";
 }
 

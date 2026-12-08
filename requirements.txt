@@ -20,3 +20,5 @@ speechbrain              # 목소리 유사도 평가 ECAPA (scripts/eval_simila
 scikit-learn             # 화자 맞춤 감정 분류기 실험 (scripts/eval_personal.py)
 pytest                   # 오프라인 테스트
 httpx                    # 테스트용 FastAPI 클라이언트
+demucs                   # 영상 더빙: 대사 / 배경음 나누기 (pipeline/dub.py)
+onnxruntime              # 영상 더빙: 화자 나누기용 WeSpeaker 목소리 특징 (CPU, 모델은 처음 쓸 때 26 MB 내려받음)

@@ -2,17 +2,23 @@
 // 계정에는 이름 · 지금 쓰는 목소리(profile) · 내가 녹음한 목소리(voice)가 저장된다.
 import { state, update, logout } from "./store.js";
 import { api } from "./api.js";
+import { setSink } from "./audio.js";
 
-// 가입/로그인 → 계정에 저장된 이름·목소리를 그대로 불러온다
+// 가입/로그인 → 계정에 저장된 이름·목소리를 그대로 불러온다.
+// 통역 소리가 나가는 곳은 로그인할 때마다 기본(스피커·이어폰)으로 되돌린다 (12-08 test8: 전에 고른 BlackHole 이
+// 남아 있어서 소리가 안 들림). 화상회의로 보낼 때만 설정·작은 창에서 다시 고른다. 새로 고침해도 고른 값은 유지.
 export async function signIn(mode, email, password) {
   const a = api().auth;
   const r = await (mode === "signup" ? a.signup(email, password) : a.login(email, password));
   const u = r.user || {};
+  setSink("");
   update({
     account: { email: u.email || email, token: r.token, demo: !!state.demo },
     name: u.name || "",
     profile: u.profile || "",
     voice: u.voice || "",
+    sink: "",
+    sinkLabel: "",
   });
   return u;
 }

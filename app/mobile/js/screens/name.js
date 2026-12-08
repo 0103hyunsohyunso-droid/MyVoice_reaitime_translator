@@ -1,7 +1,7 @@
 // 이름 입력: 목소리 프로필 이름이 된다. 서버에 같은 이름의 프로필이 이미 있으면
 // "그 목소리로 바로 시작" 또는 "새 이름(이름_2)으로 내 목소리 녹음" 중에 고른다.
 import { state, update, safeName, freeKey } from "../store.js";
-import { remember, signOut } from "../account.js";
+import { remember } from "../account.js";
 import { flowPct } from "../script.js";
 import { sfx } from "../sfx.js";
 import { icon } from "../icons.js";
@@ -12,7 +12,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
 export function render(view, ctx) {
   view.innerHTML = `<div class="flow">
     <header class="flow-top">
-      <button class="icon-btn" data-act="back" aria-label="로그아웃하고 처음으로">${icon("back")}</button>
+      <button class="icon-btn" data-act="back" aria-label="기능 고르기로">${icon("back")}</button>
       <div class="progress"><i style="width:${flowPct(1)}%"></i></div>
     </header>
     <form class="flow-body" novalidate>
@@ -51,7 +51,7 @@ export function render(view, ctx) {
 
   view.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); submit(); });
   next.onclick = submit;
-  view.querySelector('[data-act="back"]').onclick = () => signOut().then(() => ctx.go());
+  view.querySelector('[data-act="back"]').onclick = () => ctx.go("home");
 }
 
 function startRecording(ctx, key) {

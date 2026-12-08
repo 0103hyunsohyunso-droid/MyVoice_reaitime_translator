@@ -81,10 +81,12 @@ function build() {
       <button class="mode-pill" data-act="mode" aria-label="통역 방식 바꾸기"></button>
       <span class="demo-pill demo-only">데모</span>
       <button class="icon-btn" data-act="mini" aria-label="작은 창으로 띄우기" title="작은 창으로 띄우기">${icon("pip")}</button>
+      <button class="icon-btn" data-act="home" aria-label="기능 고르기 (영상 더빙)" title="기능 고르기 (영상 더빙)">${icon("home")}</button>
       <button class="icon-btn" data-act="settings" aria-label="설정">${icon("gear")}</button>
     </header>
     <div class="banner-slot"></div>
     <div class="tune-slot"></div>
+    <div class="sink-slot"></div>
     <div class="live-empty">
       <div class="hello" aria-hidden="true">
         <span class="hb ko">안녕하세요!</span>
@@ -129,6 +131,8 @@ function onClick(e) {
     langSheet();
   } else if (act === "mini") mini();
   else if (act === "settings") ctxRef.go("settings");
+  else if (act === "sink-default") sinkDefault();
+  else if (act === "home") { if (S.live || S.starting) toast("통역을 멈춘 뒤에 기능을 바꿀 수 있어요"); else ctxRef.go("home"); }
   else if (act === "voice") { if (!S.live) voiceSheet(ctxRef); else toast("통역을 멈춘 뒤에 목소리를 바꿀 수 있어요"); }
   else if (act === "sample") sample();
   else if (act === "emo") emoSheet();
@@ -176,6 +180,7 @@ function sync() {
   root.querySelector(".tip-time").innerHTML = sim
     ? "멈추지 않아도 돼요. <b>구절 단위</b>로 바로바로 통역해요"
     : "말을 마치고 <b>0.6초</b> 멈추면 번역이 시작돼요";
+  paintSink();
   root.querySelector(".emo-val").textContent = state.emotion ? emoName(state.emotion) : "자동";
   root.querySelector(".tr-val").textContent = state.transfer ? "켬" : "끔";
   root.querySelector('[data-act="transfer"]').classList.toggle("off", !state.transfer);
@@ -187,6 +192,31 @@ function sync() {
   mic.disabled = !has;
   mic.classList.toggle("wait", has && !tuneReady());
   document.body.classList.toggle("is-live", S.live);
+}
+
+// ---------- 통역 소리가 나가는 곳 ----------
+// 12-08 test8: 서버는 내 목소리를 다 보냈는데 "소리가 안 나" → 설정에서 BlackHole(가상 장치, 화상회의용)을 골라 두면
+// 내 귀에는 아무것도 안 들린다. 기본이 아닌 곳으로 나갈 때는 번역기 화면에 늘 보이고, 한 번에 기본으로 되돌릴 수 있게.
+const sinkName = () => state.sinkLabel || "다른 출력 장치";
+const sinkVirtual = () => /blackhole|virtual|loopback|soundflower|vb-cable/i.test(state.sinkLabel || "");
+
+function paintSink() {
+  const slot = root?.querySelector(".sink-slot");
+  if (!slot) return;
+  const on = !!state.sink && sinkSupported();
+  const html = !on ? "" : `<div class="sink-note${sinkVirtual() ? " warn" : ""}" role="status">
+      <span class="banner-ico">${icon("speaker")}</span>
+      <div class="banner-text"><b>통역 소리 → ${esc(sinkName())}</b>
+        <small>${sinkVirtual() ? "화상회의로 보내는 가상 장치라 내 귀에는 안 들려요" : "기본 스피커·이어폰이 아닌 곳으로 나가요"}</small></div>
+      <button class="btn sm ghost" data-act="sink-default">기본으로</button>
+    </div>`;
+  if (slot.innerHTML !== html) slot.innerHTML = html;
+}
+
+function sinkDefault() {
+  setSink("");
+  update({ sink: "", sinkLabel: "" });
+  toast("통역 소리를 기본 스피커·이어폰으로 내보내요", "ok");
 }
 
 // ---------- 목소리 맞추는 중 ----------
@@ -269,6 +299,9 @@ async function toggle() {
 // 문장 단위와 달리 영어가 나오는 동안에도 마이크를 보낸다 (동시에 말하고 듣는 것이 목적 → 이어폰 필요).
 async function startSim() {
   simPlayer.ensure(); // 버튼을 누른 순간에 소리 재생을 허용받는다
+  if (state.sink && sinkSupported()) toast(sinkVirtual()   // 내 귀로 안 나가는 걸 시작할 때 한 번 더 알림
+    ? `통역 소리가 ${sinkName()}(으)로 나가서 내 귀에는 안 들려요. 들으려면 위쪽 '기본으로'`
+    : `통역 소리가 ${sinkName()}(으)로 나가요`);
   srcLang = "";       // 새로 시작하면 말한 언어를 다시 알아냄
   sfx("recStart");
   setStatus("connecting");

@@ -29,6 +29,7 @@ from pipeline import voice_learn
 from pipeline.vad import Segmenter
 
 from app import accounts
+from app import dub_jobs
 from app import live
 
 STATIC = Path(__file__).parent / "static"
@@ -63,6 +64,7 @@ class _FreshStatic(StaticFiles):
 
 app.mount("/app", _FreshStatic(directory=MOBILE, html=True), name="mobile")
 app.include_router(live.router)   # 실시간 번역기 (B 경로): /ws/live
+app.include_router(dub_jobs.router)   # 영상 더빙 (12-08): /api/dub — 영상 속 사람마다 그 목소리 그대로 다른 언어로
 voice_learn.set_quick_runner(live.quick_tune)   # 목소리 맞추기를 서버 안에서 바로 (약 1분, 예전 프로세스 길은 약 5분 40초)
 
 _engine = None
@@ -86,6 +88,7 @@ def wav_bytes(y: np.ndarray, sr: int) -> bytes:
 
 @app.on_event("startup")
 async def _warm():
+    dub_jobs.resume()                 # 서버를 다시 켜기 전에 줄 서 있던 영상 더빙을 이어서
     if os.getenv("MYVOICE_LIVE_PRELOAD", "0") == "1":
         await asyncio.to_thread(live.preload)
     if os.getenv("MYVOICE_WARMUP", "1") == "1":

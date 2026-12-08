@@ -22,6 +22,7 @@ async function call(path, init = {}) {
   if (!r.ok) {
     const err = new Error(data?.error || `서버 오류 (${r.status})`);
     err.status = r.status; // 401 = 로그인이 풀림
+    err.data = data;       // 예: 영상 조각 순서가 어긋나면 { expect: 서버가 기다리는 조각 번호 }
     throw err;
   }
   return data;
@@ -29,6 +30,8 @@ async function call(path, init = {}) {
 
 const bearer = () => (state.account?.token ? { Authorization: "Bearer " + state.account.token } : {});
 const post = (body) => ({ method: "POST", headers: { "Content-Type": "application/json", ...bearer() }, body: JSON.stringify(body) });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const real = {
   script: () => call("/api/script"),     // 녹음 대본 (웹 앱과 같은 서버 대본)
@@ -126,6 +129,42 @@ const real = {
       lang: (code) => open() && ws.send(JSON.stringify({ type: "lang", lang: code })),
       close: () => ws.close(),
     };
+  },
+
+  // 영상 더빙 (서버 app/dub_jobs.py): 영상 올리기 → 서버가 줄 세워 하나씩 만듦 → 진행 보기 → 결과 보기·받기
+  dub: {
+    list: () => call("/api/dub", { headers: bearer() }),          // { jobs, langs, max_mb, chunk_mb, speed }
+    get: (id) => call("/api/dub/" + encodeURIComponent(id), { headers: bearer() }),
+    remove: (id) => call("/api/dub/" + encodeURIComponent(id), { method: "DELETE", headers: bearer() }),
+    // 결과 파일 주소 (dubbed.mp4 · orig · subs_en.vtt · speakers/spk0_dub.m4a …). <video src> 는 로그인 열쇠를
+    // 못 실어서 주소 자체(아무도 못 맞히는 더빙 id)로 막는다. dl=1 이면 '영상이름_en.mp4' 로 내려받기
+    fileUrl: (id, path, dl) => `${serverBase()}/api/dub/${encodeURIComponent(id)}/file/${path}${dl ? "?dl=1" : ""}`,
+    // 영상을 8 MB 조각으로 나눠 차례로 올린다 (RunPod 주소는 한 번에 큰 파일을 못 받음).
+    // 끊기면 같은 조각을 다시 보내고, 서버가 다른 조각을 기다리면(409 expect) 거기서부터 잇는다.
+    async upload(file, lang, { onProgress, signal, chunkMb = 8 } = {}) {
+      const CH = chunkMb * 1024 * 1024;
+      const total = Math.max(1, Math.ceil(file.size / CH));
+      let id = "", idx = 0, tries = 0, last = null;
+      while (idx < total) {
+        const fd = new FormData();
+        fd.append("idx", idx); fd.append("total", total);
+        fd.append("name", file.name); fd.append("size", file.size);
+        fd.append("lang", lang); fd.append("consent", "1");
+        if (id) fd.append("id", id);
+        fd.append("file", file.slice(idx * CH, (idx + 1) * CH), "part");
+        try {
+          last = await call("/api/dub/upload", { method: "POST", headers: bearer(), body: fd, signal });
+          id = last.id || id; idx++; tries = 0;
+          onProgress?.(idx / total, id);
+        } catch (e) {
+          if (signal?.aborted) { e.aborted = true; e.id = id; throw e; }
+          if (e.status === 409 && e.data?.expect != null) { idx = e.data.expect; continue; }
+          if ((e.status && e.status < 500) || ++tries > 4) { e.id = e.data?.id || id; throw e; }
+          await sleep(1500 * tries);                       // 잠깐 끊김 → 조금 쉬었다가 같은 조각 다시
+        }
+      }
+      return last;
+    },
   },
 };
 

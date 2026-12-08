@@ -53,7 +53,7 @@ def live_config(target: str = "en", voice: str | None = None, system: str | None
     if voice:   # 고정 목소리 (비우면 말하는 사람 목소리 따라 하기 = 측정 때와 같은 기본값)
         cfg["speech_config"] = types.SpeechConfig(voice_config=types.VoiceConfig(
             prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice)))
-    if system and target == "en":
+    if system and (target == "en" or system is not SYSTEM):   # 기본 지시문 B 는 한→영 전용, 따로 넘긴 지시문은 모든 언어
         cfg["system_instruction"] = types.Content(parts=[types.Part(text=system)])
     return types.LiveConnectConfig(**cfg)
 
@@ -61,8 +61,8 @@ def live_config(target: str = "en", voice: str | None = None, system: str | None
 class LiveTranslator:
     """Gemini Live Translate 세션 하나. async with 로 열고 닫는다."""
 
-    def __init__(self, model: str = DEFAULT_MODEL, target: str = "en", voice: str | None = None):
-        self.model, self.target, self.voice = model, target, voice
+    def __init__(self, model: str = DEFAULT_MODEL, target: str = "en", voice: str | None = None, system: str | None = SYSTEM):
+        self.model, self.target, self.voice, self.system = model, target, voice, system
         self._cm = self._s = None
         self._q: asyncio.Queue = asyncio.Queue()
         self._src = None                        # 마지막으로 알린 말한 언어 코드
@@ -71,7 +71,7 @@ class LiveTranslator:
     async def __aenter__(self) -> "LiveTranslator":
         from google import genai
         client = genai.Client(api_key=api_key(), http_options={"api_version": "v1beta"})
-        self._cm = client.aio.live.connect(model=self.model, config=live_config(self.target, self.voice))
+        self._cm = client.aio.live.connect(model=self.model, config=live_config(self.target, self.voice, self.system))
         self._s = await self._cm.__aenter__()
         self._rx = asyncio.create_task(self._recv())
         return self
