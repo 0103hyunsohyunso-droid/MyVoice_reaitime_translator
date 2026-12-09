@@ -12,6 +12,7 @@
   --ink: #17191E; --ink-h: #2C3038; --on-ink: #FFFFFF;
   --bg: #F8F9FA; --surface: #FFFFFF; --surface-2: #F1F2F4; --line: #E3E5E8; --line-d: #D3D6DB;
   --text: #17191E; --text-2: #5F646D; --text-3: #868B95;
+  --logo-my: #13233E; --logo-voice: #3064DA;
   --scrim: rgba(12, 14, 18, .42);
   --sh-1: 0 1px 2px rgba(16, 20, 30, .05), 0 0 0 1px rgba(16, 20, 30, .02);
   --sh-2: 0 4px 14px rgba(16, 20, 30, .07);
@@ -36,6 +37,7 @@
     --ink: #EDEEF0; --ink-h: #FFFFFF; --on-ink: #111113;
     --bg: #111113; --surface: #18191B; --surface-2: #212225; --line: #2E3135; --line-d: #3A3F45;
     --text: #EDEEF0; --text-2: #A9AEB6; --text-3: #7D828A;
+    --logo-my: #EDEEF0; --logo-voice: #6E96FF;
     --scrim: rgba(0, 0, 0, .62);
     --sh-1: 0 1px 2px rgba(0, 0, 0, .4); --sh-2: 0 4px 14px rgba(0, 0, 0, .45); --sh-3: 0 14px 36px rgba(0, 0, 0, .6);
     --glow: rgba(84, 114, 228, .4);
@@ -52,6 +54,7 @@
   --ink: #EDEEF0; --ink-h: #FFFFFF; --on-ink: #111113;
   --bg: #111113; --surface: #18191B; --surface-2: #212225; --line: #2E3135; --line-d: #3A3F45;
   --text: #EDEEF0; --text-2: #A9AEB6; --text-3: #7D828A;
+  --logo-my: #EDEEF0; --logo-voice: #6E96FF;
   --scrim: rgba(0, 0, 0, .62);
   --sh-1: 0 1px 2px rgba(0, 0, 0, .4); --sh-2: 0 4px 14px rgba(0, 0, 0, .45); --sh-3: 0 14px 36px rgba(0, 0, 0, .6);
   --glow: rgba(84, 114, 228, .4);
@@ -150,7 +153,9 @@ body.has-dock #app { padding-bottom: calc(var(--safe-b) + 170px); }
   -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px);
 }
 .appbar .icon-btn:first-child { margin-left: -8px; }
-.appbar-title { font: 650 18px var(--font-d); letter-spacing: -.02em; }
+.appbar-title { display: inline-flex; align-items: center; gap: 7px; font: 800 18px var(--font-d); letter-spacing: -.02em; }
+.appbar-logo { width: 28px; height: auto; }
+.appbar-title .t-my { color: var(--logo-my); } .appbar-title .t-voice { color: var(--logo-voice); }
 .appbar-who { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1.25; border: 0; background: none; padding: 4px 6px; margin-left: -6px; border-radius: 10px; text-align: left; }
 .appbar-who:hover { background: var(--surface-2); }
 .appbar-who small { display: flex; align-items: center; gap: 2px; max-width: 100%; }
@@ -176,10 +181,12 @@ body.has-dock #app { padding-bottom: calc(var(--safe-b) + 170px); }
   display: flex; flex-direction: column; justify-content: center; gap: 32px;
 }
 .brand { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.brand-logo { width: 72px; height: 72px; border-radius: 18px; box-shadow: var(--sh-2); }
-.wordmark { margin: 18px 0 0; font: 700 32px/1.1 var(--font-d); letter-spacing: -.04em; }
-.wordmark .g { color: var(--text-2); font-weight: 500; }
-.wordmark .b { color: var(--text); }
+.brand-logo { width: 132px; height: auto; }
+/* 로고 글자 (12-09 새 로고): 글자 모양은 그림(마스크), 색은 테마 → 어두운 화면에서는 'My' 가 밝게 */
+.wordmark { position: relative; margin: 14px 0 0; width: 184px; aspect-ratio: 361 / 95; }
+.wordmark .wm { position: absolute; inset: 0; -webkit-mask: var(--wm) center / contain no-repeat; mask: var(--wm) center / contain no-repeat; }
+.wordmark .wm-my { --wm: url(../icons/wordmark-my.png); background: var(--logo-my); }
+.wordmark .wm-voice { --wm: url(../icons/wordmark-voice.png); background: var(--logo-voice); }
 .brand p { margin: 8px 0 0; color: var(--text-2); font-size: 15px; }
 .auth-form { display: flex; flex-direction: column; gap: 10px; }
 .auth-title { margin: 0 0 4px; font: 650 19px var(--font-d); letter-spacing: -.02em; }
@@ -225,7 +232,7 @@ body.has-dock #app { padding-bottom: calc(var(--safe-b) + 170px); }
 .emo-row:empty { display: none; }
 .emo-row .emo-chip { font-size: 13.5px; padding: 6px 12px; }
 .splash { min-height: 100dvh; display: grid; place-items: center; }
-.splash img { width: 72px; height: 72px; border-radius: 18px; box-shadow: var(--sh-2); animation: soft 1.8s ease-in-out infinite; }
+.splash img { width: 96px; height: auto; animation: soft 1.8s ease-in-out infinite; }
 @keyframes soft { 50% { opacity: .55; } }
 .flow-body .step-tag + .flow-title { margin-top: -10px; }
 .script-card {

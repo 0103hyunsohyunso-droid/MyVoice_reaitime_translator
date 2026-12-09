@@ -13,8 +13,8 @@ export function render(view, ctx) {
   view.innerHTML = `<div class="auth">
     <div class="banner-slot"></div>
     <div class="brand">
-      <img class="brand-logo" src="icons/icon.svg" alt="" width="72" height="72">
-      <h1 class="wordmark"><span class="g">My</span><span class="b">Voice</span></h1>
+      <img class="brand-logo" src="icons/logo-mark.png" alt="" width="132" height="104">
+      <h1 class="wordmark" aria-label="MyVoice"><span class="wm wm-my"></span><span class="wm wm-voice"></span></h1>
       <p>내 목소리 그대로, 여러 나라 말로</p>
     </div>
     <form class="auth-form" novalidate>

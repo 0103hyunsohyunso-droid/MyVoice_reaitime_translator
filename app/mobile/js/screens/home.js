@@ -12,7 +12,7 @@ export function render(view, ctx) {
   view.innerHTML = `<div class="home">
     <header class="appbar">
       <span class="avatar" style="--av:${avColor(name)}">${esc([...name][0] || "?")}</span>
-      <span class="appbar-title">MyVoice</span>
+      <span class="appbar-title"><img class="appbar-logo" src="icons/logo-mark.png" alt="" width="28" height="22"><span><span class="t-my">My</span><span class="t-voice">Voice</span></span></span>
       <span class="spacer"></span>
       <span class="demo-pill demo-only">데모</span>
       <button class="icon-btn" data-act="settings" aria-label="설정">${icon("gear")}</button>
