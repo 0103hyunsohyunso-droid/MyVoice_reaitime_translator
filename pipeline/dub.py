@@ -5,9 +5,13 @@
   1 소리 꺼내기        ffmpeg → 44.1 kHz 스테레오
   2 대사 / 배경 나누기  Demucs htdemucs_ft 의 'vocals' = 대사, 나머지 = 배경음악·효과음 (마지막에 다시 깔기)
   3 받아쓰기           whisper large-v3-turbo, 낱말마다 시각 · 놓친 곳만 한 번 더 (빠르게 겹치는 말)
+                      노래(OST) 가사(AST 소리 분류) · 이미 바꿀 언어로 한 대사(예: 영어)는 더빙하지 않고 원래 소리 그대로
   4 화자 나누기        말소리를 1.5초 창으로 훑어 창마다 목소리 특징(ECAPA+WeSpeaker) → 비슷한 창끼리 묶기
                       → 낱말마다 투표 (쉼 없이 바뀌어도 잡게) · 사람마다 대사만 남긴 트랙(speakers/spk*_track.wav)
+                      → 한 사람이 감정 때문에 여러 묶음으로 나뉜 것 합치기 (merge_similar)
+                      → (배우 목록을 주면) 목록의 배우와 맞추기 — pipeline/actor_bank
   5 목소리 맞추기      사람마다 대사 조각을 이어 참조(최대 25초) + 그 사람 ECAPA 평균 쪽으로 참조 조절 (앱과 같은 ref_tune)
+                      목록 배우는 장면을 건너 모은 참조를 쓰고, 참조가 다 찼으면 조절값을 다시 씀
   6 통역 + 목소리      문장(같은 사람이 이어 말한 조각들)마다 Gemini Live 통역(소리→소리, '원래 길이에 맞게 짧게' 지시문)
                       → 그 사람 목소리로 (Seed-VC)
   7 자리 맞추기        최대로 빨라도 넘칠 문장은 낱말 수를 정해 다시 통역(짧은 쪽) · 문장 안 긴 쉼을 줄이고, 그래도 원래 자리(다음 대사 시작 전까지)보다 길면 빠르게 (WSOLA, 높이 그대로, 최대 MAX_RATE배)
@@ -50,6 +54,13 @@ BIT_SIM = float(os.getenv("MYVOICE_DUB_BIT_SIM", "0.0"))      # 큰 사람들 �
 BIT_MIX = float(os.getenv("MYVOICE_DUB_BIT_MIX", "1.0"))      # 두 사람 섞인 소리 같으면(둘의 합과 더 닮은 정도가 이보다 크면) 단역 아님
 # 12-08 장면 4개(장면 4 = 6명 · 단역 둘)로 재 봄: 잘못 쪼개진 작은 묶음도 큰 사람과 닮음 0.04~0.53 · 섞임 -0.1~0.1 이라
 #   진짜 단역(F: 0.375 · -0.05)과 갈리지 않음. 켜면 평균 96.8% → 93.6%, 사람 수 맞은 장면 3/4 → 0/4 → 기본은 끔
+MERGE_SIM = float(os.getenv("MYVOICE_DUB_MERGE", "0.55"))     # 같은 장면 안 두 묶음 중심이 이만큼 닮으면 한 사람 (1 = 안 함)
+PITCH_RATIO = 1.7                  # … 단 목소리 높이가 이보다 많이 다르면 안 합침 (남녀는 보통 2배 안팎)
+# 12-08 드라마 5장면(대사로 정답 붙임): 한 사람이 나뉜 묶음끼리 0.10~0.67 · 다른 사람끼리 0.38 이하,
+#   연습 장면 4개 다른 사람끼리 0.49 이하 → 0.55. (WavLM 은 엄마~딸 0.96 처럼 다른 사람도 높아서 못 씀 · CAM++ 도 안 나음)
+SONG_CHECK = os.getenv("MYVOICE_DUB_SONG", "1") == "1"   # 노래(OST) 가사는 더빙하지 않고 원래 소리 그대로
+AST_MODEL = "MIT/ast-finetuned-audioset-10-10-0.4593"    # AudioSet 527가지 소리 분류 (BSD-3, 약 350 MB, 처음 한 번 받음)
+SONG_MIN = 0.15                    # 노래·음악 점수가 이 이상이고 '말' 점수보다 높으면 노래
 KEEP_NONSPEECH = os.getenv("MYVOICE_DUB_KEEP_NONSPEECH", "1") == "1"   # 받아 적은 말 밖의 목소리(웃음 · 숨 · 울음)는 원래대로 남김
 MAX_RATE = float(os.getenv("MYVOICE_DUB_MAX_RATE", "1.25"))  # 자리보다 길 때 최대 이만큼 빠르게
 PUSH_S = 1.0                       # 앞 더빙이 넘치면 다음 대사를 이만큼까지 늦게 시작 (그보다 넘치면 겹침)
@@ -322,24 +333,242 @@ def lines_of(chunks: list[dict], labels: list[int]) -> list[dict]:
 
 
 # ---------- 5 목소리 맞추기 ----------
-def speaker_ref(voc22: np.ndarray, sr: int, pieces: list[tuple[float, float]], path: Path) -> float:
-    """그 사람 대사 조각을 앞뒤 무음 자르고 0.15초 쉼으로 이어 참조 녹음 (앱의 등록 녹음 참조와 같은 방식). 길이(초)."""
+def ref_clips(voc22: np.ndarray, sr: int, pieces: list[tuple[float, float]], max_s: float = REF_MAX_S) -> list[np.ndarray]:
+    """참조로 쓸 말 조각: 긴 것부터(말이 또렷한 편) 앞뒤 무음 자르고 크기 맞춤, 0.4초 미만은 버림, 합이 max_s 될 때까지."""
     import librosa
-    import soundfile as sf
     from pipeline import voice_learn as VL
     ys, acc = [], 0.0
-    for a, b in sorted(pieces, key=lambda p: -(p[1] - p[0])):           # 긴 조각부터 (말이 또렷한 편)
+    for a, b in sorted(pieces, key=lambda p: -(p[1] - p[0])):
         y = voc22[int(max(0, a - 0.05) * sr): int((b + 0.05) * sr)]
         y = librosa.effects.trim(y, top_db=35)[0]
         if len(y) < 0.4 * sr:
             continue
-        ys += [VL.normalize(y, sr), np.zeros(int(0.15 * sr), np.float32)]
+        ys.append(VL.normalize(y, sr))
         acc += len(y) / sr
-        if acc >= REF_MAX_S:
+        if acc >= max_s:
             break
-    y = np.concatenate(ys)[: int(REF_MAX_S * sr)] if ys else np.zeros(sr, np.float32)
+    return ys
+
+
+def speaker_ref(voc22: np.ndarray, sr: int, pieces: list[tuple[float, float]], path: Path) -> float:
+    """그 사람 대사 조각을 0.15초 쉼으로 이어 참조 녹음 (앱의 등록 녹음 참조와 같은 방식). 길이(초)."""
+    import soundfile as sf
+    ys = ref_clips(voc22, sr, pieces)
+    gap = np.zeros(int(0.15 * sr), np.float32)
+    y = np.concatenate([x for c in ys for x in (c, gap)])[: int(REF_MAX_S * sr)] if ys else np.zeros(sr, np.float32)
     sf.write(path, y, sr)
-    return round(acc, 1)
+    return round(sum(len(c) for c in ys) / sr, 1)
+
+
+def voice_pitch(y16: np.ndarray, spans: list[tuple[float, float]], max_s: float = 12.0) -> float:
+    """목소리 높이 (가운데 F0, Hz): 긴 조각부터 max_s 초만 잼 (pyin 이 느려서). 못 재면 0."""
+    import librosa
+    f0s, acc = [], 0.0
+    for a, b in sorted(spans, key=lambda p: -(p[1] - p[0])):
+        x = y16[int(a * SR16): int(b * SR16)]
+        if len(x) < int(0.3 * SR16):
+            continue
+        f, v, _ = librosa.pyin(x, fmin=70, fmax=500, sr=SR16, frame_length=1024, hop_length=160)
+        f0s += list(f[v & ~np.isnan(f)])
+        acc += b - a
+        if acc >= max_s:
+            break
+    return float(np.median(f0s)) if f0s else 0.0
+
+
+def _ratio(f1: float, f2: float) -> float:
+    return max(f1, f2) / min(f1, f2) if f1 > 0 and f2 > 0 else 1.0
+
+
+def relabel(words: list[dict], wlab: list[int], mp: dict | None = None) -> tuple[list[int], dict]:
+    """번호 바꾸기(mp: 옛 번호 → 합칠 번호) 뒤 말을 많이 한 순서로 0, 1, … 다시 매김 → (새 번호들, {옛: 새})."""
+    mp = mp or {}
+    lab = [mp.get(l, l) for l in wlab]
+    talk = {}
+    for w, l in zip(words, lab):
+        talk[l] = talk.get(l, 0.0) + w["end"] - w["start"]
+    rn = {k: n for n, k in enumerate(sorted(talk, key=lambda k: -talk[k]))}
+    return [rn[l] for l in lab], {o: rn[mp.get(o, o)] for o in set(wlab)}
+
+
+def _talk_spans(words: list[dict], wlab: list[int]) -> tuple[dict, dict]:
+    talk, spans = {}, {}
+    for w, l in zip(words, wlab):
+        talk[l] = talk.get(l, 0.0) + w["end"] - w["start"]
+    for c in chunks_of(words, wlab):
+        spans.setdefault(c["spk"], []).append((c["start"], c["end"]))
+    return talk, spans
+
+
+def merge_similar(y16: np.ndarray, words: list[dict], wlab: list[int], cents: dict,
+                  th: float = MERGE_SIM) -> tuple[list[int], dict, list]:
+    """6 같은 장면 안에서 한 사람이 여러 묶음으로 나뉜 것 합치기 (12-08 드라마: 술 취한 여배우 한 사람이 6묶음).
+    묶음 중심끼리 평균 닮은 정도가 th 이상이고 목소리 높이가 PITCH_RATIO 배 안이면 합침 (가장 닮은 쌍부터 차례로).
+    → (새 번호들, 새 중심 {번호: 단위 벡터}, 합친 기록 [[묶음들], [묶음들], 닮은 정도])"""
+    C = {int(k): unit(v) for k, v in cents.items()}
+    if len(C) < 2 or th >= 1:
+        return wlab, C, []
+    talk, spans = _talk_spans(words, wlab)
+    f0 = {}
+
+    def gpitch(g):                                      # 묶음 무리의 높이 (말한 시간 가중 로그 평균, 필요할 때만 잼)
+        for k in g:
+            if k not in f0:
+                f0[k] = voice_pitch(y16, spans.get(k, []))
+        ks = [k for k in g if f0[k] > 0]
+        return float(np.exp(sum(np.log(f0[k]) * talk[k] for k in ks) / sum(talk[k] for k in ks))) if ks else 0.0
+    groups, done = [[k] for k in sorted(C)], []
+    while len(groups) > 1:
+        cand = sorted(((float(np.mean([C[a] @ C[b] for a in gi for b in gj])), i, j)
+                       for i, gi in enumerate(groups) for j, gj in enumerate(groups) if i < j), reverse=True)
+        best = next(((s, i, j) for s, i, j in cand
+                     if s >= th and _ratio(gpitch(groups[i]), gpitch(groups[j])) <= PITCH_RATIO), None)
+        if best is None:
+            break
+        s, i, j = best
+        done.append([sorted(groups[i]), sorted(groups[j]), round(s, 3)])
+        groups[i] = groups[i] + groups.pop(j)
+    if not done:
+        return wlab, C, []
+    new, o2n = relabel(words, wlab, {k: g[0] for g in groups for k in g})
+    cn = {o2n[g[0]]: unit(sum(C[k] * max(talk.get(k, 0.0), 0.1) for k in g)) for g in groups}
+    return new, cn, done
+
+
+def speech_rate(text: str, talk_s: float) -> float:
+    """말 빠르기 (음절/초): 한글·한자·가나 한 글자 = 1, 로마자 모음 묶음 = 1.5 (영어 한 음절이 더 길어 대략 맞춤).
+    12-09 드라마 5장면: 보통 대사 4.6~6.0 · 울거나 웃는 대사 3.0~3.7 · 말이 아닌 묶음(웃음·숨·노래·섞인 조각) 1.2~2.4."""
+    import re
+    n = sum(1 for ch in text if "가" <= ch <= "힣" or "一" <= ch <= "鿿" or "぀" <= ch <= "ヿ")
+    return (n + 1.5 * len(re.findall(r"[aeiouyAEIOUY]+", text))) / max(float(talk_s), 0.1)
+
+
+def bank_assign(B, y16: np.ndarray, words: list[dict], wlab: list[int], cents: dict, log=_log,
+                scene: str = "") -> tuple[list[int], dict]:
+    """배우 목록(pipeline/actor_bank)과 맞추기 (규칙은 actor_bank 맨 위 설명): match·borrow·attach 로 같은 배우가 된
+    묶음들은 한 사람으로 합치고, 남은 큰 말 묶음은 새 배우. 후보(maybe)는 자기 목소리 그대로 두고 목록에 적어만 둠.
+    → (새 번호들, {새 번호: {actor, how: match|borrow|attach|new|maybe, sim, cen, f0, talk, spans, learn}})
+    learn=True(match·new)만 목록을 바꿈 (참조·중심에는 처음 맞춘 묶음 소리만 — 붙은 조각은 빼고)."""
+    from pipeline import actor_bank as AB
+    talk, spans = _talk_spans(words, wlab)
+    text, span_s = {}, {}
+    for c in chunks_of(words, wlab):
+        text[c["spk"]] = text.get(c["spk"], "") + c["text"]
+        span_s[c["spk"]] = span_s.get(c["spk"], 0.0) + c["end"] - c["start"]
+    labs = sorted(talk, key=lambda k: -talk[k])
+    people = {k: {"cen": cents[k], "talk": talk[k], "f0": voice_pitch(y16, spans.get(k, [])),
+                  "rate": round(speech_rate(text.get(k, ""), span_s.get(k, 0.0)), 2)} for k in labs if k in cents}
+    got = B.assign(people)
+    joined = {k: g for k, g in got.items() if g[0] and g[1] in ("match", "borrow", "attach")}
+    first = {}
+    for k in labs:
+        if k in joined:
+            first.setdefault(joined[k][0], k)
+    new, o2n = relabel(words, wlab, {k: first[joined[k][0]] for k in joined})
+    out = {}
+    for k in labs:
+        a, how, sim = got.get(k, (None, "", 0.0))
+        if a and how in ("match", "borrow"):
+            out[o2n[k]] = {"actor": a, "how": how, "sim": sim, "cen": people[k]["cen"], "f0": people[k]["f0"],
+                           "talk": round(talk[k], 1), "spans": spans.get(k, []), "learn": how == "match"}
+    for k in labs:
+        a, how, sim = got.get(k, (None, "", 0.0))
+        if a and how == "attach":
+            out.setdefault(o2n[k], {"actor": a, "how": how, "sim": sim, "cen": None, "f0": 0.0, "learn": False})
+            log(f"배우 목록: 묶음 {k} → {B.info(a)['name']} 에 붙임 (닮은 정도 {sim})")
+        elif a and how == "maybe":
+            out[o2n[k]] = {"actor": a, "how": how, "sim": sim, "learn": False}
+            B.note(a, scene, "maybe", sim, talk[k], who=f"사람 {o2n[k]}")
+    for k in labs:
+        if k in people and not AB.speaks(people[k]):
+            log(f"배우 목록: 묶음 {k} 은 말 빠르기 {people[k]['rate']}음절/초 (기준 {AB.RATE_MIN}) — 말이 아닌 소리로 보고 목록과 짝짓지 않음")
+    talk2, _ = _talk_spans(words, new)
+    for k in labs:
+        n = o2n[k]
+        if n not in out and k in people and AB.speaks(people[k]) and talk2.get(n, 0.0) >= AB.NEW_MIN_S:
+            a = B.add(people[k]["f0"])
+            out[n] = {"actor": a, "how": "new", "sim": 0.0, "cen": people[k]["cen"], "f0": people[k]["f0"],
+                      "talk": round(talk[k], 1), "spans": spans.get(k, []), "learn": True}
+    for n, o in sorted(out.items()):
+        name = B.info(o["actor"])["name"]
+        if o["how"] == "maybe":
+            log(f"배우 목록: 사람 {n} 은 {name} 와 닮음 {o['sim']} — 다른 사람일 수 있어(기준 {AB.SURE} 밑) 이 장면 자기 목소리로 함 (확인 필요)")
+            continue
+        if o["how"] == "borrow":
+            B.note(o["actor"], scene, "borrow")
+        log(f"배우 목록: 사람 {n} = {name} ({ {'match': '같은 배우', 'borrow': '목소리만 빌려 씀', 'attach': '붙임', 'new': '새 배우'}[o['how']] }"
+            + (f", 닮은 정도 {o['sim']}" if o["sim"] else "") + ")")
+    return new, out
+
+
+EMPTY_PEAK = 0.01                  # Gemini 소리가 이보다 작으면 말이 없는 것 (보통 말소리 최고값 0.3~0.9)
+
+
+def empty_dub(g: dict, peak: float = EMPTY_PEAK) -> bool:
+    """Gemini 가 말 없이 (거의) 무음만 돌려준 대사 ('음...', '흐흐흐', '아' 같은 추임새·웃음).
+    12-09 드라마 5장면 186줄 중 7줄: 최고값 0.002 인 무음 7~9초가 와서 더빙 자리를 차지하고 다음 대사를 밀었고,
+    배우의 원래 웃음·추임새는 지워졌음 → 더빙하지 않고 원래 소리를 그대로 둠."""
+    y = g.get("y")
+    if y is None or not len(y) or g.get("keep"):
+        return False
+    return not str(g.get("out", "")).strip() or float(np.abs(y).max()) < peak
+
+
+def already_target(text: str, target: str) -> bool:
+    """이미 바꿀 언어로 한 대사인지 (12-08 드라마: 한 사람이 영어로 말함 → 영어로 '통역'해서 배우 목소리로 바꿀 까닭이 없음).
+    지금은 영어만: 한글이 하나도 없고 글자 대부분(80%↑)이 로마자. 그런 대사는 원래 목소리 그대로 둔다."""
+    if target != "en":
+        return False
+    t = "".join(ch for ch in text if ch.isalpha())
+    if not t or any("가" <= ch <= "힣" or "ㄱ" <= ch <= "ㆎ" for ch in t):
+        return False
+    latin = sum(ch.isascii() for ch in t)
+    return latin >= 3 and latin / len(t) >= 0.8
+
+
+_ast = {}
+_SONG_LABELS = ("Music", "Singing", "Song", "Vocal music", "Male singing", "Female singing", "Child singing", "Choir")
+
+
+def song_scores(y16: np.ndarray, lines: list[dict]) -> list[tuple[float, float]] | None:
+    """문장마다 (말 점수, 노래·음악 점수 중 가장 높은 것) — 대사 소리(vocals)를 AudioSet 분류(AST)에. 못 쓰면 None.
+    12-08 드라마 한 장면: OST 가사 6줄 = 말 0.03~0.19 · 노래/음악 0.15~0.54, 대사 70여 줄(액션 장면 포함) = 음악 0.10 이하."""
+    import torch
+    try:
+        if "m" not in _ast:
+            from transformers import ASTFeatureExtractor, ASTForAudioClassification
+            dev = "cuda" if torch.cuda.is_available() else "cpu"
+            m = ASTForAudioClassification.from_pretrained(AST_MODEL).eval().to(dev)
+            lab = {v: int(k) for k, v in m.config.id2label.items()}
+            _ast.update(fe=ASTFeatureExtractor.from_pretrained(AST_MODEL), m=m, dev=dev, speech=lab["Speech"],
+                        song=[lab[k] for k in _SONG_LABELS if k in lab])
+    except Exception as e:                                             # 모델을 못 받으면 노래 확인 없이 계속
+        _log(f"노래 알아보기 모델을 못 써서 건너뜀: {e!r}"[:200])
+        return None
+    out = []
+    for L in lines:
+        x = y16[int(L["start"] * SR16): int(L["end"] * SR16)]
+        x = np.pad(x, (0, max(0, SR16 - len(x))))
+        with torch.no_grad():
+            f = _ast["fe"](x, sampling_rate=SR16, return_tensors="pt").to(_ast["dev"])
+            pr = torch.sigmoid(_ast["m"](**f).logits[0]).float().cpu().numpy()
+        out.append((float(pr[_ast["speech"]]), float(max(pr[i] for i in _ast["song"]))))
+    return out
+
+
+def is_song(speech_p: float, song_p: float) -> bool:
+    return song_p >= SONG_MIN and song_p > speech_p
+
+
+def song_flags(spans: list[tuple[float, float]], scores: list[tuple[float, float]], near_s: float = 15.0) -> list[bool]:
+    """노래 같은 문장(is_song)이 혼자 뚝 떨어져 있으면 음악이 깔린 대사로 봄: near_s 초 안에 노래 같은 문장이 또 있거나,
+    3초 넘게 길고 노래 점수가 말의 2배 이상이어야 노래. (12-08 술집 장면: 배경 음악 때문에 '누나,' · '고맙습니다.' 가
+    30초 떨어져 하나씩 노래처럼 나옴 · 재회 장면 OST 가사는 6줄이 몇 초 간격으로 이어짐)"""
+    like = [is_song(sp, so) for sp, so in scores]
+    gap = lambda i, j: max(0.0, max(spans[i][0], spans[j][0]) - min(spans[i][1], spans[j][1]))
+    return [like[i] and (any(like[j] and gap(i, j) <= near_s for j in range(len(spans)) if j != i)
+                         or (spans[i][1] - spans[i][0] >= 3.0 and scores[i][1] >= 2 * scores[i][0]))
+            for i in range(len(spans))]
 
 
 def nonspeech_mask(chunks: list[dict], n: int, sr: int, pad: tuple = (0.12, 0.2), fade_s: float = 0.05) -> np.ndarray:
@@ -539,10 +768,14 @@ def active_rms(y: np.ndarray, sr: int) -> float:
     return float(np.sqrt(np.mean(e ** 2))) if len(e) else 0.0
 
 
-def run(video: str | Path, out: str | Path, target: str = "en", tune: bool = True, log=_log, progress=None) -> dict:
+def run(video: str | Path, out: str | Path, target: str = "en", tune: bool = True, log=_log, progress=None,
+        bank: str | None = None, scene: str | None = None) -> dict:
     """영상 하나 더빙. 결과: out/dubbed.mp4 · dub_mix.wav · lines.json · lines/*.wav
     · speakers/spk*_ref.wav (목소리 참조) · spk*_track.wav (그 사람 대사만 남긴 원래 소리) · spk*_dub.wav (그 사람 더빙만)
-    · nonspeech.wav (말 밖의 목소리: 웃음 · 숨, 더빙에 다시 깖) · subs_<언어>.vtt/.srt · subs_ko.vtt/.srt (자막, 영상에도 넣음)"""
+    · nonspeech.wav (말 밖의 목소리: 웃음 · 숨, 더빙에 다시 깖) · subs_<언어>.vtt/.srt · subs_ko.vtt/.srt (자막, 영상에도 넣음)
+    bank: 배우 목록 이름 (pipeline/actor_bank). 주면 장면을 건너 같은 배우를 알아보고 그 배우 목소리(참조·조절값)를 계속 씀.
+    scene: 목록에 적을 장면 이름 (없으면 영상 파일 이름)."""
+    import shutil
     import librosa
     import soundfile as sf
     import torch
@@ -577,12 +810,34 @@ def run(video: str | Path, out: str | Path, target: str = "en", tune: bool = Tru
     if SECOND_PASS:
         words, n2 = transcribe2(y16, words)
     wlab, dinfo = diarize(y16, words)
+    n_diar = len(set(wlab))
+    wlab, cents, merged = merge_similar(y16, words, wlab, dinfo.get("centroids", {}))
+    for g1, g2, s_ in merged:
+        log(f"한 사람이 나뉜 것 합침: 묶음 {g1} + {g2} (닮은 정도 {s_})")
+    B, bank_of, scene = None, {}, scene or Path(video).stem
+    if bank:
+        from pipeline import actor_bank as AB
+        B = AB.Bank(bank)
+        wlab, bank_of = bank_assign(B, y16, words, wlab, cents, log=log, scene=scene)
     chunks = chunks_of(words, wlab)                  # 쉼 · 사람이 바뀌는 곳에서 자름
     labels = [c["spk"] for c in chunks]
     lines = lines_of(chunks, labels)
+    for L in lines:                                  # 이미 바꿀 언어로 한 대사(예: 영어) → 통역·더빙 없이 원래 목소리
+        if already_target(L["text"], target):
+            L["keep"] = "lang"
+    if SONG_CHECK and lines:                         # 노래(OST) 가사 → 더빙하지 않고 원래 노래 그대로
+        rest_ = [L for L in lines if not L.get("keep")]
+        sc_ = song_scores(y16, rest_) or []
+        for L, (sp, so), f in zip(rest_, sc_, song_flags([(L["start"], L["end"]) for L in rest_], sc_) if sc_ else []):
+            L.update(speech_p=round(sp, 2), song_p=round(so, 2))
+            if f:
+                L["keep"] = "song"
+                log(f"노래로 보여 그대로 둠: {L['start']:.1f}초 '{L['text'][:30]}' (말 {sp:.2f} · 노래 {so:.2f})")
     T["asr_diar"] = round(time.time() - t1, 1)
     spks = sorted(set(labels))
-    log(f"받아쓰기 · 화자 나누기 {T['asr_diar']}초: 조각 {len(chunks)} · 사람 {len(spks)}명 · 통역할 문장 {len(lines)}"
+    log(f"받아쓰기 · 화자 나누기 {T['asr_diar']}초: 조각 {len(chunks)} · 사람 {len(spks)}명 (처음 {n_diar}명) · "
+        f"통역할 문장 {sum(not L.get('keep') for L in lines)} (원래 그대로: 이미 {target} "
+        f"{sum(L.get('keep') == 'lang' for L in lines)} · 노래 {sum(L.get('keep') == 'song' for L in lines)})"
         f" · 두 번째 받아쓰기로 더한 낱말 {n2}")
 
     t2 = time.time()
@@ -593,32 +848,80 @@ def run(video: str | Path, out: str | Path, target: str = "en", tune: bool = Tru
     for si, s in enumerate(spks):
         P("voices", si, len(spks))
         pieces = [(c["start"], c["end"]) for c, l in zip(chunks, labels) if l == s]
+        talk_s = round(sum(b - a for a, b in pieces), 1)
         ref = out / "speakers" / f"spk{s}_ref.wav"
-        ref_s = speaker_ref(y22, 22050, pieces, ref)
         speaker_track(y22, 22050, pieces, out / "speakers" / f"spk{s}_track.wav")
         segs = [y16[int(a * SR16): int(b * SR16)] for a, b in pieces if b - a >= MIN_EMB_S]
         target_e = unit(np.mean([unit(emb_ecapa(x)) for x in segs], 0)).astype(np.float32) if segs else None
+        bo = bank_of.get(s)
+        maybe = bo if bo and bo["how"] == "maybe" else None
+        if maybe:                                     # 후보: 목록 배우와 닮았지만 확실하지 않음 → 자기 목소리
+            bo = None
+        if bo and not bo.get("learn") and not B.ref_path(bo["actor"]).exists():
+            bo = None                                 # 빌릴 참조가 없으면 자기 목소리
+        grew = False
+        if bo:                                        # 목록 배우: 그 배우 참조를 씀
+            a_ = bo["actor"]
+            if bo.get("learn"):                       # match·new 만 목록을 바꿈: 처음 맞춘 묶음 소리로만 (붙은 조각은 뺌)
+                own = bo.get("spans") or pieces
+                segs_b = [y16[int(a * SR16): int(b * SR16)] for a, b in own if b - a >= MIN_EMB_S]
+                e_b = unit(np.mean([unit(emb_ecapa(x)) for x in segs_b], 0)).astype(np.float32) if segs_b else None
+                B.observe(a_, scene, bo.get("talk", talk_s), cen=bo["cen"], ecapa=e_b, f0=bo["f0"])
+                grew = B.grow_ref(a_, ref_clips(y22, 22050, own))
+            shutil.copy(B.ref_path(a_), ref)
+            ref_s = round(B.ref_len(a_), 1)
+            goal = B.ecapa(a_)
+        else:
+            ref_s = speaker_ref(y22, 22050, pieces, ref)
+            goal = target_e
         vc = StreamVC(ck, cfg, str(ref), params=p, models=shared)
         if shared is None:
             shared = (vc.model, vc.semantic_fn, vc.vocoder, vc.campplus, vc.to_mel, vc.mel_args)
-        tuned = False
-        if tune and target_e is not None and ref_s >= 3.0:
-            ref_tune.tune(vc, target_e, log=lambda m: None)
-            tuned = True
+        tuned, reused = False, False
+        if tune and goal is not None and ref_s >= 3.0:
+            if bo and not grew and B.tune_path(bo["actor"]).exists() and \
+                    ref_tune.load(vc, B.tune_path(bo["actor"]), B.ref_path(bo["actor"])):
+                tuned = reused = True                 # 참조가 그대로라 전에 만든 조절값을 다시 씀 (약 45초 아낌)
+            else:
+                ref_tune.tune(vc, goal, log=lambda m: None)
+                tuned = True
+                if bo:
+                    ref_tune.save(vc, B.tune_path(bo["actor"]), B.ref_path(bo["actor"]), info={"scene": scene})
         vcs[s] = vc
-        spk_info[s] = {"talk_s": round(sum(b - a for a, b in pieces), 1), "ref_s": ref_s, "tuned": tuned}
-        log(f"사람 {s}: 말한 시간 {spk_info[s]['talk_s']}초 · 참조 {ref_s}초 · 맞추기 {'함' if tuned else '안 함'}")
+        spk_info[s] = {"talk_s": talk_s, "ref_s": ref_s, "tuned": tuned}
+        if bo:
+            spk_info[s].update(actor=bo["actor"], actor_name=B.info(bo["actor"])["name"], actor_how=bo["how"],
+                               actor_sim=bo["sim"], tune_reused=reused, ref_grew=grew)
+        elif maybe:
+            spk_info[s].update(maybe_actor=maybe["actor"], maybe_name=B.info(maybe["actor"])["name"],
+                               maybe_sim=maybe["sim"])
+        log(f"사람 {s}: 말한 시간 {talk_s}초 · 참조 {ref_s}초 · 맞추기 {'다시 씀' if reused else '함' if tuned else '안 함'}"
+            + (f" · {B.info(bo['actor'])['name']}" if bo else ""))
     T["voices"] = round(time.time() - t2, 1)
+    # 사람 찾기·목소리 준비까지의 결과 (뒤에서 멈춰도 누가 누구였는지 볼 수 있게)
+    (out / "people.json").write_text(json.dumps({"speakers": spk_info, "merged": merged, "n_diar": n_diar,
+                                                 "chunks": [dict(c, spk=l) for c, l in zip(chunks, labels)]},
+                                                ensure_ascii=False, indent=1))
 
     t3 = time.time()
-    P("translate", 0, len(lines))
-    gem = asyncio.run(translate_lines(y16, lines, target, system=DUB_SYSTEM.format(lang=LANG_EN.get(target, target)),
-                                      on_done=lambda d, n: P("translate", d, n)))
+    todo = [L for L in lines if not L.get("keep")]
+    P("translate", 0, len(todo))
+    got = iter(asyncio.run(translate_lines(y16, todo, target, system=DUB_SYSTEM.format(lang=LANG_EN.get(target, target)),
+                                           on_done=lambda d, n: P("translate", d, n))))
+    gem = [{"y": np.zeros(0, np.float32), "sr": 24000, "src": L["text"], "out": L["text"], "keep": True}
+           if L.get("keep") else next(got) for L in lines]
+    n_empty = 0
+    for L, g in zip(lines, gem):                      # 말 없이 무음만 온 대사 → 원래 소리(웃음·추임새) 그대로
+        if empty_dub(g):
+            L["keep"], g["y"] = "empty", np.zeros(0, np.float32)
+            n_empty += 1
+    if n_empty:
+        log(f"Gemini 가 말 없이 무음만 준 대사 {n_empty}개 → 원래 소리 그대로 둠")
     P("tighten")
     n_tight = asyncio.run(tighten(y16, lines, gem, target, len(mix) / SR_MIX, log=log)) if RETRANSLATE else 0
     T["translate"] = round(time.time() - t3, 1)
-    log(f"Gemini 통역 {len(lines)}문장 {T['translate']}초")
-    if lines and all(g.get("error") for g in gem):    # 한 줄도 못 받음 = 연결·키 문제 → 소리 없는 영상을 만들지 않고 멈춤
+    log(f"Gemini 통역 {len(todo)}문장 {T['translate']}초")
+    if todo and all(g.get("error") for g in gem if not g.get("keep")):   # 한 줄도 못 받음 = 연결·키 문제 → 멈춤
         raise RuntimeError("GEMINI 통역을 한 줄도 받지 못했어요 (연결 또는 키 문제)")
 
     t4 = time.time()
@@ -660,8 +963,13 @@ def run(video: str | Path, out: str | Path, target: str = "en", tune: bool = Tru
                  over_s=round(max(0.0, len(y) / vc.sr - slot), 2))
     dub44 = librosa.resample(track, orig_sr=22050, target_sr=SR_MIX)[:n_mix]
     final = rest + dub44[:, None]
-    if KEEP_NONSPEECH:                                # 말 밖의 목소리(웃음 · 숨)는 원래 배우 소리 그대로
-        keep = voc * nonspeech_mask(chunks, n_mix, SR_MIX)[:, None]
+    kept = [L for L in lines if L.get("keep")]       # 이미 바꿀 언어로 한 대사 → 원래 목소리 그대로
+    if KEEP_NONSPEECH or kept:                        # 말 밖의 목소리(웃음 · 숨)도 원래 배우 소리 그대로
+        dubbed = [c for c in chunks if not any(L["start"] - 1e-3 <= c["start"] and c["end"] <= L["end"] + 1e-3 for L in kept)]
+        m = nonspeech_mask(dubbed, n_mix, SR_MIX)
+        if not KEEP_NONSPEECH:                        # 말 밖 목소리는 빼고 그대로 둘 대사 자리만
+            m = m * (1.0 - nonspeech_mask([{"start": L["start"], "end": L["end"]} for L in kept], n_mix, SR_MIX))
+        keep = voc * m[:, None]
         sf.write(out / "nonspeech.wav", keep, SR_MIX)
         final = final + keep
     peak = np.abs(final).max()
@@ -672,7 +980,8 @@ def run(video: str | Path, out: str | Path, target: str = "en", tune: bool = Tru
     for s_, y_ in by_spk.items():
         sf.write(out / "speakers" / f"spk{s_}_dub.wav", np.clip(y_[: int(total * 22050)], -1, 1), 22050)
     P("finish")
-    tr_cues = [(L["dub_at"], L["dub_at"] + L["dub_s"], L.get("tr", "")) for L in lines if L.get("dub_s")]
+    tr_cues = sorted([(L["dub_at"], L["dub_at"] + L["dub_s"], L.get("tr", "")) for L in lines if L.get("dub_s")]
+                     + [(L["start"], L["end"], L["text"]) for L in kept if L["keep"] == "lang"])   # 노래 가사는 자막 없음
     ko_cues = [(L["start"], L["end"], L["text"]) for L in lines]
     for ext in ("vtt", "srt"):                        # 자막: 통역(더빙 소리 나오는 때) · 한국어 받아쓰기(원래 때)
         subtitles(tr_cues, out / f"subs_{target}.{ext}")
@@ -702,10 +1011,15 @@ def run(video: str | Path, out: str | Path, target: str = "en", tune: bool = Tru
         mux(["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"])
     T["voice_mix"] = round(time.time() - t4, 1)
     T["total"] = round(time.time() - t0, 1)
+    if B:                                             # 배우 목록은 더빙이 끝까지 된 장면만 남김 (중간에 멈추면 그대로)
+        B.save()
+        log(B.summary())
     res = {"video": str(video), "target": target, "seconds": round(total, 1), "times": T, "speakers": spk_info,
            "chunks": [dict(c, spk=l) for c, l in zip(chunks, labels)], "lines": lines,
            "diar": {"emb": DIAR_EMB if not _ws.get("off") else "ecapa", "th": DIAR_TH, "n_win": dinfo.get("n_win", 0)},
-           "keep_nonspeech": KEEP_NONSPEECH, "retranslated": n_tight, "second_pass_words": n2}
+           "keep_nonspeech": KEEP_NONSPEECH, "retranslated": n_tight, "second_pass_words": n2,
+           "merged": merged, "n_diar": n_diar, "kept_lines": len(kept), "song_lines": sum(L["keep"] == "song" for L in kept), "empty_lines": n_empty,
+           "bank": {"name": B.name, "dir": str(B.dir)} if B else None}
     (out / "lines.json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
     log(f"끝: {T['total']}초 (영상 {total:.0f}초) → {out / 'dubbed.mp4'}")
     del vcs

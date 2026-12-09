@@ -935,3 +935,35 @@ def test_dub_jobs_upload_chunks_queue_and_files(tmp_path, monkeypatch):
     assert c.get(f"/api/dub/{jid}/file/job.json").status_code == 404           # 정해진 파일만
     assert c.get(f"/api/dub/{jid}/file/../job.json").status_code == 404
     assert c.delete(f"/api/dub/{jid}", headers=H).json()["ok"] and not (DJ.DIR / jid).exists()
+
+
+def test_vc_stream_fades_out_when_speech_stops():
+    """말이 끝나 조용해질 때 뚝 끊기지(퍽) 않고 직전 조각이 이어서 낼 소리를 서서히 줄여 내보냄 (모델 없이)."""
+    import torch
+    from pipeline.vc_stream import StreamVC, VCParams
+    vc = object.__new__(StreamVC)
+    vc.torch, vc.p, vc.device, vc.sr = torch, VCParams(block_time=0.24, out_gain=0.7), torch.device("cpu"), 22050
+    vc.reset()
+    vc.sr_in = 24000
+    vc.sola[:] = 0.5                                   # 직전 조각이 이어서 낼 소리
+    quiet = np.zeros(vc.block // vc.zc * 480, np.float32)
+    out = vc._step(quiet)
+    n = vc.sola_buf
+    assert len(out) == vc.block
+    assert abs(out[0] - 0.35) < 1e-3                   # 0.5 × out_gain 0.7 에서 시작해서
+    assert np.all(np.diff(out[:n]) <= 1e-6) and out[n - 1] < 0.01 and not out[n:].any()   # 서서히 0 으로
+    assert not vc.sola.any() and vc.n_silent == 1
+    assert not vc._step(quiet).any()                   # 이어지는 무음은 그대로 0
+
+
+def test_dub_empty_gemini_line_keeps_original():
+    """Gemini 가 말 없이 무음만 준 대사('음...', 웃음) → 더빙하지 않고 원래 소리 그대로 (자리 차지·다음 대사 밀기 막기)."""
+    from pipeline import dub
+    quiet = np.full(24000 * 8, 0.002, np.float32)                      # 12-09 실제: 최고값 0.002 · 7~9초 · 받아쓰기 없음
+    speech = (0.4 * np.sin(np.arange(24000) / 24000 * 2 * np.pi * 200)).astype(np.float32)
+    assert dub.empty_dub({"y": quiet, "out": ""})
+    assert dub.empty_dub({"y": quiet, "out": "Hmm."})                  # 글이 있어도 소리가 없으면
+    assert dub.empty_dub({"y": speech, "out": "  "})                   # 소리가 있어도 글이 없으면
+    assert not dub.empty_dub({"y": speech, "out": "Nice to meet you."})
+    assert not dub.empty_dub({"y": np.zeros(0, np.float32), "out": ""})   # 통역 실패(빈 소리)는 따로 처리
+    assert not dub.empty_dub({"y": quiet, "out": "", "keep": True})       # 이미 그대로 둘 대사

@@ -8,6 +8,8 @@ profiles/*/
 accounts.json
 data/corpus/
 data/bank/
+# 배우 목록 (실제 배우 목소리 참조 · 조절값) — 절대 올리지 않음
+data/actor_banks/
 eval_*/*
 !eval_*/results.json
 logs/*.log

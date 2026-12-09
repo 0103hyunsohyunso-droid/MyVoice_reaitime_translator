@@ -277,12 +277,19 @@ class StreamVC:
         # 이번 출력이 다루는 입력 구간(+미리 보기)이 조용하면 변환 생략
         span = 320 * (self.ret_len + self.skip_tail)
         if float(self.in16[-span:].square().mean().sqrt()) < self.p.silence_rms:
+            # 12-09 말 끝 '퍽': 직전 조각이 소리가 남은 채 끝나고 바로 0 이 오면 뚝 끊겨 튄다 (더빙 186줄 중 12줄).
+            # 직전 조각이 이어서 낼 소리(SOLA 꼬리)를 서서히 줄여 내보내고 나서 무음.
+            out = np.zeros(self.block, np.float32)
+            tail = (self.sola * self.fade_out).cpu().numpy().astype(np.float32) * self.env_g
+            if self.p.out_gain != 1.0:
+                tail = np.clip(tail * self.p.out_gain, -1.0, 1.0)
+            out[: len(tail)] = tail[: self.block]
             self.sola.zero_()
             self.env_g = 1.0
             self.env_age = 0
             self.n_silent += 1
             self.proc_ms.append((time.perf_counter() - t0) * 1000)
-            return np.zeros(self.block, np.float32)
+            return out
 
         with torch.no_grad():
             wav = self._infer()

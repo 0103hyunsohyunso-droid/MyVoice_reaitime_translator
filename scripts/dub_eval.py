@@ -74,6 +74,7 @@ def main():
     ap.add_argument("--lang", default="en")
     ap.add_argument("--no-tune", action="store_true")
     ap.add_argument("--reuse", action="store_true", help="이미 더빙한 결과(lines.json)로 채점만")
+    ap.add_argument("--bank", help="배우 목록 이름 (pipeline/actor_bank) — 장면을 건너 같은 사람 알아보기 시험")
     a = ap.parse_args()
     from pipeline import dub
     from pipeline.speaker_verify import emb_ecapa, emb_wavlm
@@ -82,7 +83,7 @@ def main():
     if a.reuse and (out / "lines.json").exists():
         res = json.loads((out / "lines.json").read_text())
     else:
-        res = dub.run(scene / "scene.mp4", out, target=a.lang, tune=not a.no_tune)
+        res = dub.run(scene / "scene.mp4", out, target=a.lang, tune=not a.no_tune, bank=a.bank, scene=scene.name)
     end = res["seconds"]
     d = diar_score(truth["turns"], res["chunks"], end)
     print(f"[eval] 화자 나누기: 맞힌 비율 {d['acc']}% · 대사로 잡은 비율 {d['cover']}% · 찾은 사람 {d['found']}명 (정답 {d['true']}명) · 짝 {d['map']}", flush=True)
