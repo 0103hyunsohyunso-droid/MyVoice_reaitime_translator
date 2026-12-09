@@ -390,7 +390,7 @@ def test_voice_waits_until_tuned(tmp_path, monkeypatch):
     with c.websocket_connect("/ws/live?profile=새사람") as ws:
         m = ws.receive_json()
     assert m["code"] == "tuning" and len(spawned) == 4 and tries() == 1
-    assert live.voice_ready("이현서_ft", start=True) == {"ready": True, "status": "fixed"} and len(spawned) == 4
+    assert live.voice_ready("이현서", start=True) == {"ready": True, "status": "fixed"} and len(spawned) == 4
 
 
 def test_quick_tune_in_server(tmp_path, monkeypatch):
@@ -640,7 +640,7 @@ def test_live_lang_choice(monkeypatch):
     from pipeline import live_translate as LT
     loaded = []
     monkeypatch.setattr(live, "new_vc", lambda profile: loaded.append(profile))
-    with TestClient(S.app).websocket_connect("/ws/live?profile=이현서_ft&lang=it") as ws:
+    with TestClient(S.app).websocket_connect("/ws/live?profile=이현서&lang=it") as ws:
         m = ws.receive_json()
     assert m["type"] == "error" and m["code"] == "lang" and "it" in m["message"] and "일본어 ja" in m["message"] and not loaded
     assert set(live.LANGS) == {"en", "zh", "ja", "es", "fr", "de"}
@@ -698,7 +698,7 @@ def test_live_switch_lang_midway(monkeypatch):
     monkeypatch.setattr(live, "learn_target", lambda p, q: None)
     monkeypatch.setattr(LT, "LiveTranslator", FakeLT)
     chunk = np.full(1600, 8000, "<i2").tobytes()
-    with TestClient(S.app).websocket_connect("/ws/live?profile=이현서_ft&gate=0") as ws:
+    with TestClient(S.app).websocket_connect("/ws/live?profile=이현서&gate=0") as ws:
         assert ws.receive_json()["lang"] == "en"
         ws.send_bytes(chunk)
         assert ws.receive_json() == {"type": "en", "text": "[en]"}
@@ -967,3 +967,46 @@ def test_dub_empty_gemini_line_keeps_original():
     assert not dub.empty_dub({"y": speech, "out": "Nice to meet you."})
     assert not dub.empty_dub({"y": np.zeros(0, np.float32), "out": ""})   # 통역 실패(빈 소리)는 따로 처리
     assert not dub.empty_dub({"y": quiet, "out": "", "keep": True})       # 이미 그대로 둘 대사
+
+
+def test_ft_voice_renamed_and_uses_phone_ref(tmp_path, monkeypatch):
+    """12-09: 전용 학습 목소리 이름 이현서_ft → 이현서 (옛 이름으로 불러도 같은 목소리, 같은 이름으로 녹음 덧붙이기는 막음).
+    profiles/이현서/ft_voice/{ref.wav, tune.pt} 가 있으면 그 참조 + 조절값 (휴대폰 평온 녹음 + 참조 조절: WavLM 86.5 → 95.0),
+    없으면 예전처럼 코퍼스 C3 참조. MYVOICE_VC_REF 로 직접 정하면 조절값 없이 그 참조."""
+    from app import live
+    from app import server as S
+    from fastapi.testclient import TestClient
+    from pipeline import profile
+    monkeypatch.setattr(config, "PROFILE_DIR", tmp_path)
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "ft_model.pth").write_bytes(b"")
+    (run / "config.yml").write_text("")
+    monkeypatch.setenv("MYVOICE_VC_RUN", str(run))
+    monkeypatch.delenv("MYVOICE_VC_REF", raising=False)
+    d = tmp_path / "이현서"
+    d.mkdir()
+    assert profile.profile_dir("이현서_ft") == d
+    ck, cfg, ref, kind, tune = live._voice("이현서")
+    assert ck == str(run / "ft_model.pth") and ref.endswith("C3_001.wav") and tune is None and kind == "전용 학습"
+
+    fv = d / "ft_voice"
+    fv.mkdir()
+    sf.write(fv / "ref.wav", voice(200, 1.0), SR)
+    for name in ("이현서", "이현서_ft"):                     # 조절값이 아직 없으면 참조만
+        assert live._voice(name)[2:] == (str(fv / "ref.wav"), "전용 학습", None)
+    (fv / "tune.pt").write_bytes(b"x")
+    for name in ("이현서", "이현서_ft"):
+        assert live._voice(name)[2:] == (str(fv / "ref.wav"), "전용 학습 + 참조 조절", str(fv / "tune.pt"))
+    monkeypatch.setenv("MYVOICE_VC_REF", "/x/ref.wav")
+    assert live._voice("이현서")[2:] == ("/x/ref.wav", "전용 학습", None)
+
+    assert live.voice_ready("이현서_ft") == {"ready": True, "status": "fixed"}
+    assert live.learn_target("이현서", "1") is None and live.learn_target("이현서_ft", "1") is None
+    c = TestClient(S.app)
+    for name in ("이현서", "이현서_ft"):                     # '이현서'는 흔한 이름: 전용 목소리 폴더에 다른 녹음이 섞이면 안 됨
+        r = c.post("/api/enroll/build", data={"name": name})
+        assert r.status_code == 400 and "전용" in r.json()["error"]
+    r = c.post("/api/enroll/clip", data={"name": "이현서", "emotion": "neutral"},
+               files={"file": ("a.wav", open(fv / "ref.wav", "rb"), "audio/wav")})
+    assert r.status_code == 400 and "전용" in r.json()["error"] and not (d / "clips").exists()

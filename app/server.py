@@ -117,6 +117,12 @@ def profiles():
 
 
 PRESET_BUSY = "기본 목소리 이름이라 쓸 수 없어요. 다른 이름으로 해 주세요"
+FT_BUSY = "전용으로 학습한 목소리 이름이라 쓸 수 없어요. 다른 이름으로 해 주세요"
+
+
+def _is_ft(name: str) -> bool:
+    """전용 학습 목소리(live.FT_PROFILES, 옛 이름 포함). 앱은 이미 있는 이름이면 이현서_2 처럼 피하지만 서버에서도 막음 (12-09)."""
+    return prof.profile_dir(name).name in {prof.profile_dir(n).name for n in live.FT_PROFILES}
 
 
 @app.get("/api/profiles/{name}/sample")
@@ -134,6 +140,8 @@ async def enroll_clip(name: str = Form(...), emotion: str = Form(...), file: Upl
         return JSONResponse({"error": "unknown emotion"}, 400)
     if prof.is_preset(name):                         # 기본 목소리 폴더에 다른 사람 녹음이 섞이지 않게
         return JSONResponse({"error": PRESET_BUSY}, 400)
+    if _is_ft(name):
+        return JSONResponse({"error": FT_BUSY}, 400)
     y, sr = sf.read(io.BytesIO(await file.read()), dtype="float32")
     if y.ndim > 1:
         y = y.mean(1)
@@ -154,6 +162,8 @@ async def enroll_clip(name: str = Form(...), emotion: str = Form(...), file: Upl
 async def enroll_build(name: str = Form(...)):
     if prof.is_preset(name):
         return JSONResponse({"error": PRESET_BUSY}, 400)
+    if _is_ft(name):
+        return JSONResponse({"error": FT_BUSY}, 400)
     try:
         async with gpu_lock:
             meta = await asyncio.to_thread(prof.build, name)

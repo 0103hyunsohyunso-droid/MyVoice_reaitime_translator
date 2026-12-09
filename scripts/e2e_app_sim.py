@@ -212,7 +212,7 @@ async def main_async(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--server", required=True)
-    ap.add_argument("--profile", default="이현서_ft")
+    ap.add_argument("--profile", default="이현서")
     ap.add_argument("--sentence", default="T1_000")
     ap.add_argument("--wait_s", type=float, default=14.0)
     ap.add_argument("--dump", help="앱이 서버로 보낸 마이크 소리(16 kHz)를 이 wav 로 저장 (내 목소리라 out/ 밖 임시 폴더 권장)")

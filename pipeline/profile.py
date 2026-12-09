@@ -58,8 +58,15 @@ def _safe(name: str) -> str:
     return s or "user"
 
 
+# 이름을 바꾼 목소리: 옛 이름으로 불러도 새 폴더 (앱에 저장된 예전 선택·옛 스크립트가 그대로 동작하게)
+#   12-09 사용자 요청: 전용 학습 목소리 '이현서_ft' → '이현서'
+RENAMED = {"이현서_ft": "이현서"}
+
+
 def profile_dir(name: str) -> Path:
     safe = _safe(name)
+    if safe in RENAMED and not (config.PROFILE_DIR / safe).exists():
+        safe = RENAMED[safe]
     d = config.PROFILE_DIR / safe
     if not d.exists() and config.PROFILE_DIR.exists():  # macOS·Drive에서 온 폴더는 한글이 NFD(분해형)일 수 있음
         for c in config.PROFILE_DIR.iterdir():

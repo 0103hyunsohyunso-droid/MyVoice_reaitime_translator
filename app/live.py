@@ -14,8 +14,8 @@
 
 환경변수
   GEMINI_API_KEY          Gemini 키 (서버를 켤 때 ssh 로 넘김. 파일에 쓰지 않음)
-  누구의 목소리로?  연결 주소 ?profile=<목소리 이름> (앱이 고른 목소리. 없으면 MYVOICE_LIVE_PROFILE, 기본 이현서_ft)
-    · 그 목소리 전용으로 학습한 Seed-VC 가 있으면 그것 (지금은 이현서_ft → MYVOICE_VC_RUN)
+  누구의 목소리로?  연결 주소 ?profile=<목소리 이름> (앱이 고른 목소리. 없으면 MYVOICE_LIVE_PROFILE, 기본 이현서)
+    · 그 목소리 전용으로 학습한 Seed-VC 가 있으면 그것 (지금은 이현서 → MYVOICE_VC_RUN. 12-09 전 이름 이현서_ft 도 같은 목소리)
     · '쓸수록 닮아 가기'로 학습해서 더 나았던 설정이 있으면 그것 (profiles/<이름>/voice.json, pipeline.vc_train)
       voice.json 에 "tune" 이 있으면 참조 조절값(pipeline.ref_tune)으로 참조를 바꿔 씀
     · 없으면 기본 Seed-VC(학습 없이 흉내, zero-shot) + 그 사람의 평온 등록 녹음(profiles/<이름>/clips)으로 만든 참조
@@ -23,8 +23,9 @@
       + '목소리 만들기' 직후 등록 녹음으로 참조 조절해 둔 값이 있으면 그것 (profiles/<이름>/tune_enroll.pt,
         vc_train --mode enroll, 약 1~2분 뒤부터). 조절값은 참조 음성이 그대로일 때만 씀 (녹음을 다시 하면 다시 조절)
       → 앱에서 녹음하고 '목소리 만들기'를 한 사람은 누구나 바로 자기 목소리로 동시통역
-  MYVOICE_VC_RUN          이현서_ft 전용 파인튜닝 폴더 (기본 /workspace/seed-vc/runs/myvoice_1000)
-  MYVOICE_VC_REF          이현서_ft 참조 녹음 (기본 data/corpus/hyunseo/wavs/C3_001.wav — 오프라인 B 와 같음)
+  MYVOICE_VC_RUN          이현서 전용 파인튜닝 폴더 (기본 /workspace/seed-vc/runs/myvoice_1000)
+  MYVOICE_VC_REF          이현서 참조 녹음을 직접 지정 (조절값 없이). 없으면 profiles/이현서/ft_voice/ref.wav + tune.pt
+                          (12-09 휴대폰 평온 녹음 + 참조 조절), 그것도 없으면 data/corpus/hyunseo/wavs/C3_001.wav
   MYVOICE_VC_BLOCK/STEPS  조각 길이(초) / 변환 반복 횟수 (기본 0.24 / 15)
   MYVOICE_VC_PROMPT/CTX/GAIN  참조 음성 최대 길이(초) / 변환 앞쪽 문맥(초) / 출력 크기 배율
   MYVOICE_LIVE_PRELOAD=1  서버 시작할 때 변환 모델을 미리 GPU 에 올림 (첫 연결이 빨라짐)
@@ -56,7 +57,7 @@ GATE_RMS = 0.015              # 말 들리기 전 거르기: 마이크 조각 RM
 GATE_PREROLL_S = 0.3          # 말 시작 직전 이만큼은 같이 보냄 (첫 소리가 잘리지 않게)
 _models: "OrderedDict[str, tuple]" = OrderedDict()   # 변환 모델 묶음 {가중치 파일: 묶음} (최근 쓴 순서)
 MAX_MODELS = int(os.getenv("MYVOICE_VC_MAX_MODELS", "8"))  # 사람마다 다른 부분(약 114 MB)만 따로, 이 수를 넘으면 오래된 것부터 내림
-FT_PROFILES = ("이현서_ft",)   # 전용 파인튜닝 Seed-VC 가 있는 목소리
+FT_PROFILES = ("이현서", "이현서_ft")   # 전용 파인튜닝 Seed-VC 가 있는 목소리 (이현서_ft = 12-09 전 이름, pipeline.profile.RENAMED)
 REF_MAX_S = 25.0              # 등록 녹음으로 만드는 참조 길이 상한 (VCParams.max_prompt_length 와 같게)
 _load_lock = threading.Lock()
 _gpu_lock = threading.Lock()  # GPU 계산은 한 번에 한 조각씩
@@ -126,13 +127,29 @@ def _profile_ref(name: str) -> str:
     return str(out)
 
 
+def _ft_voice_dir(profile: str) -> Path:
+    """전용 학습 목소리(FT_PROFILES)의 참조 녹음·참조 조절값 폴더."""
+    from pipeline import profile as prof
+    return prof.profile_dir(profile) / "ft_voice"
+
+
 def _voice(profile: str) -> tuple[str, str, str, str, str | None]:
     """목소리 이름 → (가중치, 설정, 참조 음성, 방식, 참조 조절 파일 또는 None)."""
     if profile in FT_PROFILES:
         sv = Path(os.getenv("SEEDVC_DIR", "/workspace/seed-vc"))
         run = Path(os.getenv("MYVOICE_VC_RUN", str(sv / "runs" / "myvoice_1000")))
+        ck, cfg = str(run / "ft_model.pth"), str(next(run.glob("*.yml")))
+        # 12-09: 참조를 휴대폰 평온 녹음으로 + 참조 조절 → 학습에 안 쓴 진짜 내 녹음과 닮음 WavLM 86.5 → 95.0
+        #   (진짜 내 녹음끼리 96.3 · 남 69.3). 감정 녹음까지 더 학습한 모델은 같은 95.0 이라 가중치는 그대로.
+        #   profiles/<이름>/ft_voice/{ref.wav, tune.pt} (목소리 파일이라 git 에 안 올림). 조절값은 이 가중치로 맞춘 것.
+        fv = _ft_voice_dir(profile)
+        if not os.getenv("MYVOICE_VC_REF") and (fv / "ref.wav").exists():
+            tune = fv / "tune.pt"
+            if tune.exists():
+                return ck, cfg, str(fv / "ref.wav"), "전용 학습 + 참조 조절", str(tune)
+            return ck, cfg, str(fv / "ref.wav"), "전용 학습", None
         ref = os.getenv("MYVOICE_VC_REF", str(config.ROOT / "data" / "corpus" / "hyunseo" / "wavs" / "C3_001.wav"))
-        return str(run / "ft_model.pth"), str(next(run.glob("*.yml"))), ref, "전용 학습", None
+        return ck, cfg, ref, "전용 학습", None
     ck, cfg = _seedvc_base()
     from pipeline import profile as prof
     vj = prof.profile_dir(profile) / "voice.json"
@@ -290,7 +307,7 @@ def quick_tune(name: str, tries: int = 1) -> None:
 def new_vc(profile: str | None = None):
     """연결마다 변환 상태 하나 (모델은 같은 가중치끼리 공유). → (StreamVC, 방식)"""
     from pipeline.vc_stream import StreamVC, VCParams
-    profile = profile or os.getenv("MYVOICE_LIVE_PROFILE", "이현서_ft")
+    profile = profile or os.getenv("MYVOICE_LIVE_PROFILE", "이현서")
     # 기본값 = 2026-12-04 실험(scripts/vc_stream_bench.py, 같은 무작위값으로 짝지어 비교)에서 고른 설정:
     #   0.24초 조각 · 반복 15 · 앞쪽 문맥 2초 → 목소리 유사도 78.0% (0.18초·반복10·문맥0.5초는 67.8%)
     #   참조 음성 전부 사용(실시간 GUI 기본 3초 → 25초 한도) · 보코더 클리핑 해제 후 0.7배
@@ -305,19 +322,20 @@ def new_vc(profile: str | None = None):
         if tune:                          # 참조 조절값 (실패하면 조절 전 참조 그대로)
             from pipeline import ref_tune
             if not ref_tune.load(vc, tune, ref):
-                kind = "학습 없이 흉내" if ck == _seedvc_base()[0] else "내 목소리로 학습"
+                kind = ("학습 없이 흉내" if ck == _seedvc_base()[0] else
+                        "전용 학습" if profile in FT_PROFILES else "내 목소리로 학습")
     return vc, kind
 
 
 def preload() -> None:
     """모델을 GPU 에 올리고 한 번 돌려 데우기 (첫 계산은 느리므로)."""
     t = time.monotonic()
-    vc, _ = new_vc()                       # 이현서_ft (전용 학습 가중치)
+    vc, _ = new_vc()                       # 이현서 (전용 학습 가중치)
     try:                                   # 기본 가중치도 미리 (새 사용자 첫 연결이 빨라지게)
         ck, cfg = _seedvc_base()
         from pipeline.vc_stream import StreamVC
         with _load_lock, _gpu_lock:
-            b = StreamVC(ck, cfg, _voice("이현서_ft")[2], params=vc.p)
+            b = StreamVC(ck, cfg, _voice(FT_PROFILES[0])[2], params=vc.p)
             _models[ck] = (b.model, b.semantic_fn, b.vocoder, b.campplus, b.to_mel, b.mel_args)
     except Exception as e:
         print(f"[live] 기본 Seed-VC 준비 실패: {e!r}", flush=True)
@@ -430,7 +448,7 @@ async def ws_live(sock: WebSocket):
         from pipeline import voice_learn
         col = voice_learn.Collector(learn_name)
     t = {"mic0": None, "gem0": None, "out0": None}
-    who = profile or os.getenv("MYVOICE_LIVE_PROFILE", "이현서_ft")
+    who = profile or os.getenv("MYVOICE_LIVE_PROFILE", "이현서")
     rm, st = await asyncio.to_thread(_rate_match, who, sock.query_params.get("rate"), lang)
     # 지금 쓰는 Gemini 세션 · 언어 · 말 빠르기. 통역 중에 언어를 바꾸면 이것만 바꿔 끼움 (12-08)
     g = {"lt": None, "lang": lang, "rm": rm, "st": st}

@@ -27,7 +27,8 @@ if has corpus && [ ! -f data/corpus/hyunseo/test.csv ]; then
   python scripts/prep_corpus.py --src voice_corpus
 fi
 
-if has profile && [ ! -d "profiles/이현서_ft" ]; then
+# 12-09 이현서_ft → 이현서 로 이름 바꿈 (옛 이름도 같은 폴더로 찾음, pipeline/profile.py RENAMED). 바뀐 폴더가 있으면 다시 만들지 않음
+if has profile && [ ! -d "profiles/이현서_ft" ] && [ ! -f "profiles/이현서/ft_voice/ref.wav" ]; then
   stamp "3. 파인튜닝 모델(ft_all)용 프로필 만들기"
   python scripts/make_profile.py --ft models/ft_all.pth --name 이현서_ft --clips profiles/이현서/clips
 fi

@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 CMD="${1:-}"; POD="${2:-}"
 KEY="$HOME/.runpod/ssh/runpodctl-ssh-key"
 VOLUME=17imfkwt85
-PROFILE="${MYVOICE_DEMO_PROFILE:-이현서_ft}"     # 점검할 때 쓸 목소리 (맞추기 끝난 목소리여야 함)
+PROFILE="${MYVOICE_DEMO_PROFILE:-이현서}"     # 점검할 때 쓸 목소리 (맞추기 끝난 목소리여야 함)
 
 say() { printf '\033[1m[시연]\033[0m %s\n' "$*"; }
 die() { printf '\033[31m[시연] %s\033[0m\n' "$*"; exit 1; }
