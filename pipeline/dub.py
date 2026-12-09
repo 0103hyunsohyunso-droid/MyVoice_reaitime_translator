@@ -619,8 +619,18 @@ DUB_SYSTEM = ("You are dubbing a Korean TV drama into {lang}. Translate each lin
               "brief everyday phrasing, but keep the meaning and the emotion. Do not add anything.")
 
 
-async def _translate_one(y16: np.ndarray, target: str, max_tail_s: float = 8.0, system: str | None = None) -> dict:
-    """한 문장: Gemini Live 에 실시간 속도로 넣고, 말이 끝난 뒤 소리가 1.5초 안 오면 끝."""
+# 대사를 Gemini 에 들려주는 방식 (12-09)
+#   realtime : 실시간 속도로 조금씩 (기본)
+#   whole    : 대사를 통째로 한 번에 보낸 뒤 무음을 이어 보냄. 12-09 시험(5줄 × 2번): 그래도 Gemini 는 첫 낱말을 말하고
+#              0.6~1.2초 쉬었다 나머지를 말함 → 듣는 속도 탓이 아니라 실시간 통역 모델의 버릇. 쉼은 GAP_IN_S 로 줄임
+DUB_FEED = os.getenv("MYVOICE_DUB_FEED", "realtime")
+GAP_IN_S = 0.18      # 목소리 바꾸기 전에 문장 안 쉼을 이 길이까지 줄임 (쉼표 정도는 남음)
+BLIP_S = 0.07        # 앞뒤가 조용한 이보다 짧은 소리 조각은 뺌 (숨 · 더듬는 소리)
+
+
+async def _translate_one(y16: np.ndarray, target: str, max_tail_s: float = 8.0, system: str | None = None,
+                         feed: str | None = None) -> dict:
+    """한 문장 통역: 대사를 Gemini Live 에 넣고(DUB_FEED), 말이 끝난 뒤 소리가 1.5초 안 오면 끝."""
     from pipeline.live_translate import OUT_SR, LiveTranslator
     audio, src, out = [], [], []
     last = {"t": None}
@@ -639,9 +649,11 @@ async def _translate_one(y16: np.ndarray, target: str, max_tail_s: float = 8.0, 
         n = int(0.04 * SR16)
         pcm = (np.clip(y16, -1, 1) * 32767).astype("<i2")
         t0 = time.monotonic()
+        whole = (feed or DUB_FEED) != "realtime"
         for i in range(0, len(pcm), n):
             await lt.send(pcm[i:i + n].tobytes())
-            await asyncio.sleep(max(0.0, t0 + (i + n) / SR16 - time.monotonic()))
+            if not whole:
+                await asyncio.sleep(max(0.0, t0 + (i + n) / SR16 - time.monotonic()))
         sil, t_end = bytes(2 * n), time.monotonic()
         while time.monotonic() - t_end < max_tail_s:                     # 통역이 끝날 때까지 무음을 이어 보냄
             await lt.send(sil)
@@ -735,10 +747,14 @@ async def translate_lines(y16: np.ndarray, lines: list[dict], target: str, syste
 
 
 # ---------- 7 · 8 자리 맞추기 · 섞기 ----------
-def squeeze(y: np.ndarray, sr: int, max_gap: float = 0.25, top_db: float = 40) -> np.ndarray:
-    """문장 안의 긴 쉼(max_gap 초 넘게)을 max_gap 으로 줄임 — 빠르게 하기 전에 먼저 (목소리는 그대로)."""
+def squeeze(y: np.ndarray, sr: int, max_gap: float = 0.25, top_db: float = 40, min_part: float = 0.0) -> np.ndarray:
+    """문장 안의 긴 쉼(max_gap 초 넘게)을 max_gap 으로 줄임 — 빠르게 하기 전에 먼저 (목소리는 그대로).
+    min_part: 앞뒤가 조용한 이보다 짧은 소리 조각은 뺌 (Gemini 가 낸 '흡'·'트' 같은 숨·더듬는 소리, 12-09)"""
     import librosa
     iv = librosa.effects.split(y, top_db=top_db, frame_length=1024, hop_length=256)
+    if min_part > 0 and len(iv) > 1:
+        keep = [(a, b) for a, b in iv if (b - a) / sr >= min_part]
+        iv = np.array(keep) if keep else iv
     if len(iv) < 2:
         return y
     parts, g = [], int(max_gap * sr)
@@ -942,7 +958,10 @@ def run(video: str | Path, out: str | Path, target: str = "en", tune: bool = Tru
         vc = vcs[L["spk"]]
         torch.manual_seed(0)
         vc.reset()
-        x = g["y"]
+        # 12-09: 목소리를 바꾸기 '전에' Gemini 영어의 문장 중간 쉼을 줄이고 숨·더듬는 짧은 조각을 뺌.
+        #   Gemini 실시간 통역은 첫 낱말을 말하고 0.7~1.4초 기다렸다 나머지를 말함 ("I'm … sorry"). 대사를 통째로 먼저
+        #   들려줘도 같았음(5줄 × 2번). 쉼을 그대로 목소리 바꾸기에 넣으면 다시 말이 시작되는 자리에서 '퍽'.
+        x = squeeze(g["y"], g["sr"], max_gap=GAP_IN_S, min_part=BLIP_S)
         step = g["sr"] // 10
         y = np.concatenate([vc.push(x[k:k + step], g["sr"]) for k in range(0, len(x), step)] + [vc.flush()])
         y = librosa.effects.trim(y, top_db=40)[0]

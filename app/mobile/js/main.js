@@ -72,6 +72,8 @@ function show(want) {
   paintBanners();
 }
 
+const RENAMED = { "이현서_ft": "이현서" };   // 서버 pipeline/profile.py RENAMED 와 같게
+
 // 서버 상태 새로 보기: 프로필 목록 + 녹음 대본
 async function refresh() {
   try {
@@ -81,8 +83,13 @@ async function refresh() {
     if (script?.neutral?.text) ctx.script = script;
     ctx.online = true;
     ctx.error = "";
+    // 이름이 바뀐 목소리는 새 이름으로 (12-09 이현서_ft → 이현서)
+    const has = (n) => ctx.profiles.some((p) => p.name === n);
+    if (!state.demo && state.profile && !has(state.profile) && has(RENAMED[state.profile])) {
+      update({ profile: RENAMED[state.profile] });
+    }
     // 서버에 지금 쓰는 목소리가 없으면(서버를 새로 만든 경우 등) 다시 고르거나 녹음하게 한다
-    if (!state.demo && state.profile && !ctx.profiles.some((p) => p.name === state.profile)) {
+    if (!state.demo && state.profile && !has(state.profile)) {
       update({ profile: "" });
       if (current === "live") {
         toast("서버에 이 목소리가 없어서 다시 녹음해야 해요", "error");

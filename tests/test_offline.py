@@ -75,6 +75,85 @@ def test_apply_prosody_closed_loop():
     assert info["gain_db"] == 2.0
 
 
+def test_turn_mode_uses_same_voice_converter(tmp_path, monkeypatch):
+    """12-09: 문장 단위(/ws)도 XTTS 영어를 동시통역과 같은 목소리 변환기(Seed-VC)에 넣음.
+    스트리밍은 조각마다 바로 + 끝에 꼬리, 품질 우선은 통째로. 내보내는 WAV 는 변환기 샘플레이트(22050)."""
+    config.PROFILE_DIR = tmp_path
+    from fastapi.testclient import TestClient
+    import app.server as S
+    from app import live
+    monkeypatch.setenv("MYVOICE_TURN_VC", "1")
+    made, log = [], []
+
+    class FakeVC:
+        sr = 22050
+        def reset(self): log.append("reset")
+        def push(self, x, sr_in):
+            assert sr_in == config.TTS_SAMPLE_RATE
+            log.append("push")
+            return np.full(len(x) * 22050 // sr_in, 0.1, np.float32)
+        def flush(self):
+            log.append("flush")
+            return np.full(500, 0.1, np.float32)
+
+    def fake_new_vc(profile):
+        made.append(profile)
+        return FakeVC(), "전용 학습 + 참조 조절"
+    monkeypatch.setattr(live, "new_vc", fake_new_vc)
+    monkeypatch.setattr(live, "voice_ready", lambda p, start=False: {"ready": True, "status": "fixed"})
+
+    class Fake:
+        def process(self, y, name, **kw):
+            return {"text": "안녕", "translation": "Hi", "emotion": "neutral", "confidence": 1.0, "scores": {},
+                    "acoustic_scores": {}, "text_emotion": "neutral", "prosody": {}, "delta": {}, "adjust": {},
+                    "emotion_transfer": True, "timings": {"total_ms": 1}, "wav": np.zeros(2400, np.float32)}
+
+        def process_stream(self, y, name, **kw):
+            r = self.process(y, name); r.pop("wav"); r.pop("timings")
+            yield "meta", r
+            for _ in range(3):
+                yield "audio", np.zeros(2400, np.float32)
+            yield "done", {"timings": {"total_ms": 20}}
+
+        def warmup(self):
+            pass
+
+    S._engine = Fake()
+    from pipeline import metrics
+    monkeypatch.setattr(S, "tracker", metrics.Tracker())              # 다른 시험의 지표 수에 섞이지 않게
+    c = TestClient(S.app)
+    sig = np.concatenate([np.zeros(SR), voice(130, 1.5), np.random.randn(SR) * 0.001])
+    pcm = (sig * 32767).astype(np.int16)
+
+    def run(stream):
+        got, wavs = {}, []
+        with c.websocket_connect("/ws") as ws:
+            ws.send_text(json.dumps({"type": "config", "profile": "이현서", "stream": stream}))
+            for i in range(0, len(pcm), 1600):
+                ws.send_bytes(pcm[i:i + 1600].tobytes())
+            while "done" not in got and not (wavs and "result" in got):
+                m = ws.receive()
+                if m.get("bytes"):
+                    w, sr = sf.read(io.BytesIO(m["bytes"]))
+                    wavs.append((len(w), sr))
+                else:
+                    d = json.loads(m["text"]); got[d["type"]] = d
+        return got, wavs
+
+    got, wavs = run(True)
+    assert [sr for _, sr in wavs] == [22050] * 4                     # 조각 3개 + 꼬리 1개, 모두 변환기 소리
+    assert wavs[-1][0] == 500 and got["meta"]["vc"] == "전용 학습 + 참조 조절"
+    assert "vc_first_ms" in got["done"]["timings"] and log[0] == "reset" and log[-1] == "flush"
+    got, wavs = run(False)
+    assert wavs == [(2400 * 22050 // config.TTS_SAMPLE_RATE + 500, 22050)]
+    assert got["result"]["vc"] == "전용 학습 + 참조 조절" and "vc_ms" in got["result"]["timings"]
+    assert made == ["이현서", "이현서"]                               # 연결마다 한 번만 준비
+
+    monkeypatch.setenv("MYVOICE_TURN_VC", "0")                        # 끄면 예전처럼 XTTS 소리 그대로
+    got, wavs = run(False)
+    assert wavs == [(2400, config.TTS_SAMPLE_RATE)] and "vc" not in got["result"]
+
+
 def test_server_ws_with_fake_engine(tmp_path):
     config.PROFILE_DIR = tmp_path
     from fastapi.testclient import TestClient

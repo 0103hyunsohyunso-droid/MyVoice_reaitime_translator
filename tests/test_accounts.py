@@ -50,3 +50,17 @@ def test_passwords_and_tokens_not_stored_in_plain_text(tmp_path, monkeypatch):
     raw = (tmp_path / "accounts.json").read_text()
     assert "hunter22" not in raw and tok not in raw
     assert json.loads(raw)["users"]["x@y.zz"]["pw"].startswith("scrypt$")
+
+
+def test_renamed_voice_follows_new_name(tmp_path, monkeypatch):
+    """12-09: 계정에 옛 목소리 이름(이현서_ft)이 남아 있어도 새 이름(이현서)으로 돌려줌 → 앱이 녹음 화면을 띄우지 않음."""
+    c, accounts = _client(tmp_path, monkeypatch)
+    tok = c.post("/api/auth/signup", json={"email": "t6@test.com", "password": "secret1"}).json()["token"]
+    h = {"Authorization": f"Bearer {tok}"}
+    db = json.loads((tmp_path / "accounts.json").read_text())
+    db["users"]["t6@test.com"]["profile"] = "이현서_ft"          # 이름 바꾸기 전에 저장된 계정
+    (tmp_path / "accounts.json").write_text(json.dumps(db, ensure_ascii=False))
+    assert c.get("/api/auth/me", headers=h).json()["user"]["profile"] == "이현서"
+    assert c.post("/api/auth/login", json={"email": "t6@test.com", "password": "secret1"}).json()["user"]["profile"] == "이현서"
+    assert c.post("/api/auth/me", headers=h, json={"profile": "이현서_ft"}).json()["user"]["profile"] == "이현서"
+    assert json.loads((tmp_path / "accounts.json").read_text())["users"]["t6@test.com"]["profile"] == "이현서"

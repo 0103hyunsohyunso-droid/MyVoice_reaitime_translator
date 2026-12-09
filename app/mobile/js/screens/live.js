@@ -10,7 +10,7 @@ import { sfx } from "../sfx.js";
 import { icon } from "../icons.js";
 import { avColor, esc, h, sheet, sign, toast } from "../ui.js";
 import { tuneLeft, voiceLabel, voiceSheet } from "./voices.js";
-import { levelMini, miniSupported, miniWin, openMini, updateMini } from "../mini.js";
+import { levelMini, miniSupported, miniWin, openMini, refreshOut, updateMini } from "../mini.js";
 
 const SKIP_MS = 300; // 시작 효과음이 마이크로 들어가지 않게 처음 0.3초는 보내지 않는다
 
@@ -457,7 +457,12 @@ function mini() {
       update({ sink: id, sinkLabel: label });
     },
     onClose: () => { if (S.live) loop(); },
-  }).then(() => { if (S.live) loop(); })
+  }).then(async () => {
+    if (S.live) loop();
+    // 새 서버 주소에서는 크롬이 마이크를 허용받기 전까지 BlackHole 같은 출력 장치를 숨김.
+    // 허용 창은 원래 탭에만 뜨니, 사용자가 이 탭을 보고 있는 지금(작은 창을 막 띄운 때) 미리 물어 둠 (12-09)
+    if (sinkSupported() && sinksLocked(await listSinks()) && await unlockDevices()) refreshOut();
+  })
     .catch((e) => toast(`작은 창을 띄우지 못했어요: ${e.message || e}`, "error"));
 }
 

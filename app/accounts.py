@@ -76,8 +76,16 @@ def _th(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _renamed(p: str) -> str:
+    """이름이 바뀐 목소리는 새 이름으로 (12-09 이현서_ft → 이현서). 계정에 옛 이름이 남아 있으면 앱이 목소리가
+    목록에 없다고 보고 녹음 화면을 띄웠음."""
+    from pipeline.profile import RENAMED
+    return RENAMED.get(p, p)
+
+
 def _public(email: str, u: dict) -> dict:
-    return {"email": email, "name": u.get("name", ""), "profile": u.get("profile", ""), "voice": u.get("voice", "")}
+    return {"email": email, "name": u.get("name", ""), "profile": _renamed(u.get("profile", "")),
+            "voice": _renamed(u.get("voice", ""))}
 
 
 def _issue(db: dict, email: str) -> str:
@@ -153,9 +161,9 @@ def update(token: str, name: str | None = None, profile: str | None = None, voic
         if name is not None:
             u["name"] = name
         if profile is not None:
-            u["profile"] = profile
+            u["profile"] = _renamed(profile)
         if voice is not None:
-            u["voice"] = voice
+            u["voice"] = _renamed(voice)
         _save(db)
         return _public(email, u)
 

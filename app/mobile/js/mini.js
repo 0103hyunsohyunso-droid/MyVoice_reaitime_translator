@@ -47,7 +47,7 @@ export async function openMini(o) {
     if (out.value === FIND) {                                       // 마이크를 허용받고 목록을 다시 채움
       const find = out.selectedOptions[0];
       out.value = "";
-      find.textContent = "마이크 허용을 기다리는 중…";
+      find.textContent = "MyVoice 탭에서 마이크를 허용해 주세요…";   // 허용 창은 작은 창이 아니라 원래 탭에 뜸
       if (await opts.findSinks?.()) { out.dataset.list = ""; fillOut(); }
       else if (find.isConnected) find.textContent = "마이크를 허용해야 보여요 (다시 누르기)";
       return;
@@ -88,6 +88,12 @@ async function fillOut() {
   const cur = opts.curSink();
   sel.value = list.some((d) => d.id === cur) ? cur : "";
   box.hidden = false;
+}
+
+// 장치 목록을 처음부터 다시 채움 (마이크를 허용해 숨겨졌던 장치가 보이게 된 뒤)
+export function refreshOut() {
+  const sel = el?.querySelector(".mini-out select");
+  if (sel) { sel.dataset.list = ""; fillOut(); }
 }
 
 export function closeMini() {

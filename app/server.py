@@ -295,10 +295,11 @@ async def ws(sock: WebSocket):
     queue: asyncio.Queue = asyncio.Queue()
     play = {"end": 0.0}                  # 휴대폰이 보낸 영어를 다 재생할 시각 (추정, time.monotonic)
     floor = voice_learn.Floor()          # 이 연결 마이크의 조용할 때 크기 (모을 조각 고르기용)
+    tv = live.TurnVoice()                # 12-09: XTTS 영어 → 동시통역과 같은 목소리 변환 (Seed-VC)
 
-    def played(n_samples: int) -> None:
+    def played(n_samples: int, sr: int = config.TTS_SAMPLE_RATE) -> None:
         now = time.monotonic()
-        play["end"] = max(play["end"], now) + n_samples / config.TTS_SAMPLE_RATE
+        play["end"] = max(play["end"], now) + n_samples / sr
 
     def learn_utt(utt) -> None:
         """말 한 마디를 '쓸수록 닮아 가기'에 넘김 (스레드). 영어 재생이 끝나고 0.3초 안에 시작한 말은 안 씀
@@ -315,12 +316,33 @@ async def ws(sock: WebSocket):
         """엔진 제너레이터를 별도 스레드에서 돌리고, 나오는 청크를 바로바로 전송."""
         loop = asyncio.get_running_loop()
         q: asyncio.Queue = asyncio.Queue()
+        out = {"sr": config.TTS_SAMPLE_RATE}
 
         def produce():
+            put = lambda it: loop.call_soon_threadsafe(q.put_nowait, it)
             try:
-                for item in engine().process_stream(y, opts["profile"], emotion_transfer=opts["transfer"],
-                                                    emotion_override=opts["emotion"]):
-                    loop.call_soon_threadsafe(q.put_nowait, item)
+                vc = tv.get(opts["profile"])
+                if vc is not None:
+                    tv.start(vc)
+                    out["sr"] = vc.sr
+                t_xtts = t_vc = None
+                for kind, val in engine().process_stream(y, opts["profile"], emotion_transfer=opts["transfer"],
+                                                         emotion_override=opts["emotion"]):
+                    if vc is not None and kind == "audio":     # XTTS 조각 → 내 목소리 (나오는 대로 바로)
+                        t_xtts = t_xtts or time.monotonic()
+                        val = tv.push(vc, val, config.TTS_SAMPLE_RATE)
+                        if not len(val):
+                            continue
+                        t_vc = t_vc or time.monotonic()
+                    elif vc is not None and kind == "done" and not val.get("empty"):
+                        rest = tv.tail(vc)
+                        if len(rest):
+                            put(("audio", rest))
+                        if t_xtts and t_vc:                     # 목소리 바꾸기로 늘어난 첫 소리 시간
+                            val.setdefault("timings", {})["vc_first_ms"] = round((t_vc - t_xtts) * 1000)
+                    elif kind == "meta" and vc is not None:
+                        val = {**val, "vc": tv.kind}
+                    put((kind, val))
             except Exception as e:
                 import traceback; traceback.print_exc()
                 loop.call_soon_threadsafe(q.put_nowait, ("error", repr(e)))
@@ -334,8 +356,8 @@ async def ws(sock: WebSocket):
                 meta = val
                 await sock.send_text(json.dumps({"type": "meta", "id": uid, **val}, ensure_ascii=False))
             elif kind == "audio":
-                await sock.send_bytes(wav_bytes(val, config.TTS_SAMPLE_RATE))
-                played(len(val))
+                await sock.send_bytes(wav_bytes(val, out["sr"]))
+                played(len(val), out["sr"])
             elif kind == "done":
                 if val.get("empty"):
                     await sock.send_text(json.dumps({"type": "empty", "id": uid}))
@@ -375,11 +397,20 @@ async def ws(sock: WebSocket):
             if res.get("empty"):
                 await sock.send_text(json.dumps({"type": "empty", "id": uid}))
                 continue
-            wav = res.pop("wav")
+            wav, sr = res.pop("wav"), config.TTS_SAMPLE_RATE
+            try:                                       # 동시통역과 같은 목소리로 (못 하면 XTTS 소리 그대로)
+                vc = await asyncio.to_thread(tv.get, opts["profile"])
+                if vc is not None:
+                    t0 = time.monotonic()
+                    wav, sr = await asyncio.to_thread(tv.whole, vc, wav, sr), vc.sr
+                    res["vc"] = tv.kind
+                    res.setdefault("timings", {})["vc_ms"] = round((time.monotonic() - t0) * 1000)
+            except Exception as e:
+                print(f"[ws] 목소리 바꾸기 실패 → XTTS 소리 그대로: {e!r}", flush=True)
             tracker.add(res)
             await sock.send_text(json.dumps({"type": "result", "id": uid, **res}, ensure_ascii=False))
-            await sock.send_bytes(wav_bytes(wav, config.TTS_SAMPLE_RATE))
-            played(len(wav))
+            await sock.send_bytes(wav_bytes(wav, sr))
+            played(len(wav), sr)
 
     task = asyncio.create_task(worker())
     was_speech = False

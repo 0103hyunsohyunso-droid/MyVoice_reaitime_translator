@@ -355,6 +355,51 @@ def _locked(fn, *args):
         return fn(*args)
 
 
+class TurnVoice:
+    """문장 단위(/ws)도 동시통역과 같은 목소리로 (12-09 사용자: "문장 단위나 동시통역이나 Seed-VC 는 같이 가야").
+    XTTS 가 만든 영어(감정 · 빠르기 · 높낮이 반영)를 동시통역과 같은 변환기(전용 학습 · 참조 조절)에 한 번 더 넣음.
+    연결마다 하나. 목소리를 아직 맞추는 중이면 None → 그 문장은 XTTS 소리 그대로 (다음 문장에서 다시 확인).
+    MYVOICE_TURN_VC=0 이면 예전처럼 XTTS 만."""
+
+    def __init__(self):
+        self.name = self.vc = self.kind = None
+
+    def get(self, profile: str | None):
+        if os.getenv("MYVOICE_TURN_VC", "1") == "0" or not profile:
+            return None
+        if profile == self.name and self.vc is not None:
+            return self.vc
+        self.name, self.vc, self.kind = profile, None, None
+        ts = voice_ready(profile, start=True)
+        if not ts["ready"]:
+            print(f"[ws] '{profile}' 목소리를 아직 맞추는 중 → 이 문장은 XTTS 소리 그대로", flush=True)
+            return None
+        vc, kind = new_vc(profile)
+        if ts["status"] == "tuned" and kind == "학습 없이 흉내":    # 맞춘 값을 못 불러옴 → 동시통역처럼 안 씀
+            return None
+        self.vc, self.kind = vc, kind
+        print(f"[ws] 문장 단위 목소리: '{profile}' · {kind}", flush=True)
+        return vc
+
+    @staticmethod
+    def start(vc) -> None:
+        _locked(vc.reset)                       # 문장마다 처음부터 (앞 문장 꼬리가 섞이지 않게)
+
+    @staticmethod
+    def push(vc, x: np.ndarray, sr: int) -> np.ndarray:
+        return _locked(vc.push, x, sr)
+
+    @staticmethod
+    def tail(vc) -> np.ndarray:
+        return _locked(vc.flush)
+
+    def whole(self, vc, y: np.ndarray, sr: int) -> np.ndarray:
+        """문장 하나 통째로 (품질 우선 모드): 0.1초씩 넣고 꼬리까지."""
+        self.start(vc)
+        step = sr // 10
+        return np.concatenate([self.push(vc, y[k:k + step], sr) for k in range(0, len(y), step)] + [self.tail(vc)])
+
+
 def _pcm16(y: np.ndarray) -> bytes:
     return (np.clip(y, -1, 1) * 32767).astype("<i2").tobytes()
 
