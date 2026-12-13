@@ -1,0 +1,92 @@
+{
+ "T1_000": {
+  "lag_start_ms": 1580,
+  "lag_end_ms": -1128,
+  "first_chunk_s": 1.644,
+  "lead_silence_s": 0.0,
+  "speech_in_s": [
+   0.064,
+   2.772
+  ],
+  "out_dur_s": 8.5,
+  "n_chunks": 34,
+  "connect_ms": 306,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": "You are a simultaneous interpreter from Korean to English. Korean puts the verb at the end of the sentence, so do not start speaking until you have heard enough to say the whole first clause fluently. Never stretch, elongate, or stutter on words. Speak about 15 percent faster than an average English speaker.",
+  "text_in": "퇴근길에 마트에 들러서 우유를 샀어요.",
+  "text_out": "On my way home from work, I stopped by the grocery store and bought some milk."
+ },
+ "T1_001": {
+  "lag_start_ms": 1526,
+  "lag_end_ms": -1034,
+  "first_chunk_s": 1.59,
+  "lead_silence_s": 0.0,
+  "speech_in_s": [
+   0.064,
+   2.624
+  ],
+  "out_dur_s": 8.5,
+  "n_chunks": 34,
+  "connect_ms": 303,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": "You are a simultaneous interpreter from Korean to English. Korean puts the verb at the end of the sentence, so do not start speaking until you have heard enough to say the whole first clause fluently. Never stretch, elongate, or stutter on words. Speak about 15 percent faster than an average English speaker.",
+  "text_in": "이 문제는 생각보다 해결하기 쉬웠어요.",
+  "text_out": "This problem was easier to solve than I thought."
+ },
+ "T1_002": {
+  "lag_start_ms": 4210,
+  "lag_end_ms": -430,
+  "first_chunk_s": 1.596,
+  "lead_silence_s": 2.645,
+  "speech_in_s": [
+   0.032,
+   4.672
+  ],
+  "out_dur_s": 10.5,
+  "n_chunks": 42,
+  "connect_ms": 345,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": "You are a simultaneous interpreter from Korean to English. Korean puts the verb at the end of the sentence, so do not start speaking until you have heard enough to say the whole first clause fluently. Never stretch, elongate, or stutter on words. Speak about 15 percent faster than an average English speaker.",
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "Next Tuesday afternoon, I have an appointment."
+ },
+ "T1_003": {
+  "lag_start_ms": 4156,
+  "lag_end_ms": -964,
+  "first_chunk_s": 1.5,
+  "lead_silence_s": 2.688,
+  "speech_in_s": [
+   0.032,
+   5.152
+  ],
+  "out_dur_s": 11.25,
+  "n_chunks": 45,
+  "connect_ms": 304,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": "You are a simultaneous interpreter from Korean to English. Korean puts the verb at the end of the sentence, so do not start speaking until you have heard enough to say the whole first clause fluently. Never stretch, elongate, or stutter on words. Speak about 15 percent faster than an average English speaker.",
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Snow is piling up outside the window."
+ },
+ "T1_004": {
+  "lag_start_ms": 1622,
+  "lag_end_ms": -1194,
+  "first_chunk_s": 1.665,
+  "lead_silence_s": 0.021,
+  "speech_in_s": [
+   0.064,
+   2.88
+  ],
+  "out_dur_s": 8.75,
+  "n_chunks": 35,
+  "connect_ms": 325,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": "You are a simultaneous interpreter from Korean to English. Korean puts the verb at the end of the sentence, so do not start speaking until you have heard enough to say the whole first clause fluently. Never stretch, elongate, or stutter on words. Speak about 15 percent faster than an average English speaker.",
+  "text_in": "혹시 충전기 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "By any chance, if you have a spare charger, can I borrow it?"
+ }
+}

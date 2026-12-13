@@ -1,0 +1,20 @@
+{
+ "T1_000": {
+  "lag_start_ms": 2890,
+  "lag_end_ms": -12182,
+  "first_chunk_s": 1.642,
+  "lead_silence_s": 1.664,
+  "speech_in_s": [
+   0.416,
+   15.488
+  ],
+  "out_dur_s": 21.5,
+  "n_chunks": 86,
+  "connect_ms": 325,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": "You are a simultaneous interpreter from Korean to English. Korean puts the verb at the end of the sentence, so do not start speaking until you have heard enough to say the whole first clause fluently. Never stretch, elongate, or stutter on words. Speak at a natural, even pace.",
+  "text_in": "안녕하세요. 지금부터 제 목소리를 사전 등록하도록 하겠습니다. 이렇게 대본을 읽으며 등록을 마치면 제 목소리와 감정이 담겨서 다른 언어로 나온다고 합니다. 오늘 회의는 오후 3시에 시작하고 자료는 미리 메일로 보내 드리겠습니다.",
+  "text_out": "Hello. From now on, I will pre-register my voice. I will finish the registration by reading the script like this, and then my voice and emotions will be captured and come out in other languages. Today's meeting will start at 3 PM, and I will send the materials by email in advance."
+ }
+}

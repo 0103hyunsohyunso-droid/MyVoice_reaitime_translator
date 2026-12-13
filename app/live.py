@@ -227,12 +227,14 @@ def _get_models(ck: str, cfg: str):
 def _vc_params():
     from pipeline.vc_stream import VCParams
     cap = os.getenv("MYVOICE_VC_ONSET_CAP", "0")
+    start = os.getenv("MYVOICE_VC_START_RMS", "2e-3")      # 말 시작 문턱 (12-11 '스읍' 숨소리 없애기) · off 로 끔
     return VCParams(block_time=float(os.getenv("MYVOICE_VC_BLOCK", "0.24")),
                     diffusion_steps=int(os.getenv("MYVOICE_VC_STEPS", "15")),
                     max_prompt_length=float(os.getenv("MYVOICE_VC_PROMPT", str(REF_MAX_S))),
                     extra_time=float(os.getenv("MYVOICE_VC_CTX", "2.0")),
                     out_gain=float(os.getenv("MYVOICE_VC_GAIN", "0.7")),
-                    env_cap_db=None if cap == "off" else float(cap))
+                    env_cap_db=None if cap == "off" else float(cap),
+                    start_rms=None if start == "off" else float(start))
 
 
 def quick_tune(name: str, tries: int = 1) -> None:

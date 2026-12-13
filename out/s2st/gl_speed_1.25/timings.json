@@ -1,0 +1,92 @@
+{
+ "T1_000": {
+  "lag_start_ms": 1624,
+  "lag_end_ms": -561,
+  "first_chunk_s": 1.656,
+  "lead_silence_s": 0.0,
+  "speech_in_s": [
+   0.032,
+   2.218
+  ],
+  "out_dur_s": 8.0,
+  "n_chunks": 32,
+  "connect_ms": 348,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": "You are a simultaneous interpreter from Korean to English. Korean puts the verb at the end of the sentence, so do not start speaking until you have heard enough to say the whole first clause fluently. Never stretch, elongate, or stutter on words. Speak at a natural, even pace.",
+  "text_in": "최근에 마트에 들러서 우유를 샀어요.",
+  "text_out": "Recently, I stopped by the grocery store and bought some milk."
+ },
+ "T1_001": {
+  "lag_start_ms": 1615,
+  "lag_end_ms": -460,
+  "first_chunk_s": 1.647,
+  "lead_silence_s": 0.0,
+  "speech_in_s": [
+   0.032,
+   2.106
+  ],
+  "out_dur_s": 8.0,
+  "n_chunks": 32,
+  "connect_ms": 307,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": "You are a simultaneous interpreter from Korean to English. Korean puts the verb at the end of the sentence, so do not start speaking until you have heard enough to say the whole first clause fluently. Never stretch, elongate, or stutter on words. Speak at a natural, even pace.",
+  "text_in": "이제 생각보다 해결하기 쉬웠어요.",
+  "text_out": "Now, it was easier to solve than I thought."
+ },
+ "T1_002": {
+  "lag_start_ms": 4230,
+  "lag_end_ms": 646,
+  "first_chunk_s": 1.595,
+  "lead_silence_s": 2.667,
+  "speech_in_s": [
+   0.032,
+   3.616
+  ],
+  "out_dur_s": 9.75,
+  "n_chunks": 39,
+  "connect_ms": 317,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": "You are a simultaneous interpreter from Korean to English. Korean puts the verb at the end of the sentence, so do not start speaking until you have heard enough to say the whole first clause fluently. Never stretch, elongate, or stutter on words. Speak at a natural, even pace.",
+  "text_in": "다음 주 화요일 오후에 약속이 하나 있어요.",
+  "text_out": "I have an appointment next Tuesday afternoon."
+ },
+ "T1_003": {
+  "lag_start_ms": 3250,
+  "lag_end_ms": -814,
+  "first_chunk_s": 1.597,
+  "lead_silence_s": 1.685,
+  "speech_in_s": [
+   0.032,
+   4.096
+  ],
+  "out_dur_s": 10.0,
+  "n_chunks": 40,
+  "connect_ms": 313,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": "You are a simultaneous interpreter from Korean to English. Korean puts the verb at the end of the sentence, so do not start speaking until you have heard enough to say the whole first clause fluently. Never stretch, elongate, or stutter on words. Speak at a natural, even pace.",
+  "text_in": "창 밖으로 눈이 소복소복 쌓이고 있어요.",
+  "text_out": "Outside the window, snow is piling up softly."
+ },
+ "T1_004": {
+  "lag_start_ms": 1609,
+  "lag_end_ms": -695,
+  "first_chunk_s": 1.641,
+  "lead_silence_s": 0.0,
+  "speech_in_s": [
+   0.032,
+   2.336
+  ],
+  "out_dur_s": 8.25,
+  "n_chunks": 33,
+  "connect_ms": 325,
+  "model": "gemini-4-live-translate",
+  "voice": "replicate",
+  "system": "You are a simultaneous interpreter from Korean to English. Korean puts the verb at the end of the sentence, so do not start speaking until you have heard enough to say the whole first clause fluently. Never stretch, elongate, or stutter on words. Speak at a natural, even pace.",
+  "text_in": "그 신중히 남는 거 있으면 빌려 줄 수 있어?",
+  "text_out": "That carefully if there's any left over, can you lend it to me?"
+ }
+}

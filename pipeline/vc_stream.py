@@ -38,6 +38,10 @@ class VCParams:
     max_prompt_length: float = 3.0    # 내 목소리 참조 음성 길이 (초)
     fp16: bool = True
     silence_rms: float = 1e-3         # 이보다 조용하면 변환하지 않고 무음 (GPU 아끼기 + 잡음 방지)
+    # 말 시작 문턱 (12-11): 무음 뒤에는 이보다 커야 변환을 시작한다 (말 도중·말 끝은 silence_rms 그대로 → 끝소리 안 잘림).
+    # 원본 말 앞의 아주 작은 숨(−57 dB)을 모델이 '스읍' 숨소리(−40 dB, 0.35초)로 키워 냄 (사용자가 들음).
+    # 2e-3 이면 0.13초 · −54 dB, 낱말은 그대로 (12-11 동시통역 6문장). None 이면 silence_rms 만.
+    start_rms: float | None = None
     out_gain: float = 1.0             # 출력 소리 크기 배율. 1이 아니면 보코더의 0.99 자르기(클리핑)를 풀고 이 배율로 줄임
     # 말 시작 터짐 막기 (12-06): 말이 끊겼다 다시 시작할 때 첫 낱말(0.2~0.5초)이 원본보다 8~20 dB 크게 나와 '팍' 터진다.
     # 특히 조용히 시작하는 's'·'sh' 같은 소리를 모음만큼 크게 냄 (엄마 목소리 시험 5문장 모두. 발음 인식기 크기 맞춤·
@@ -237,6 +241,7 @@ class StreamVC:
         self.sr_in = None
         self.proc_ms: list[float] = []             # 조각마다 걸린 계산 시간
         self.n_silent = 0
+        self.idle = True                           # 직전 조각이 무음이었나 (말 시작 문턱용)
         self.env_body: list[float] = []            # 말 시작 터짐 막기: 말 시작이 아닌 칸의 출력/원본 크기 비 (최근 10초)
         self.env_g = 1.0                           # 직전 칸의 줄임 배율
         self.env_age = 0                           # 무음(또는 연결 시작) 뒤 지난 칸 수 (20 ms 단위)
@@ -276,7 +281,11 @@ class StreamVC:
 
         # 이번 출력이 다루는 입력 구간(+미리 보기)이 조용하면 변환 생략
         span = 320 * (self.ret_len + self.skip_tail)
-        if float(self.in16[-span:].square().mean().sqrt()) < self.p.silence_rms:
+        thr = self.p.silence_rms
+        if self.idle and self.p.start_rms is not None:
+            thr = max(thr, self.p.start_rms)
+        if float(self.in16[-span:].square().mean().sqrt()) < thr:
+            self.idle = True
             # 12-09 말 끝 '퍽': 직전 조각이 소리가 남은 채 끝나고 바로 0 이 오면 뚝 끊겨 튄다 (더빙 186줄 중 12줄).
             # 직전 조각이 이어서 낼 소리(SOLA 꼬리)를 서서히 줄여 내보내고 나서 무음.
             out = np.zeros(self.block, np.float32)
@@ -291,6 +300,7 @@ class StreamVC:
             self.proc_ms.append((time.perf_counter() - t0) * 1000)
             return out
 
+        self.idle = False
         with torch.no_grad():
             wav = self._infer()
             # SOLA: 직전 조각 꼬리와 가장 잘 맞는 위치를 찾아 겹쳐 잇기

@@ -2,7 +2,7 @@
 # (Mac) 시연 날 한 번에: Pod 켜기 → 앱 서버 켜기(Gemini 키는 키체인에서 바로 넘김) → 점검 → 휴대폰 주소.
 #
 #   bash runpod/demo_day.sh start <pod-id>     멈춰 둔 Pod 켜기 (3번 시도). 안 켜지면 'new' 를 쓰라고 알려 줌
-#   bash runpod/demo_day.sh new                새 Pod 만들기 (RTX 4090 · 시간당 $0.89, 같은 저장 공간 17imfkwt85)
+#   bash runpod/demo_day.sh new                새 Pod 만들기 (RTX 4090 · 시간당 $0.89, 같은 저장 공간 17imfkwt85 · 다른 GPU 는 MYVOICE_GPU)
 #                                              ※ 돈이 드는 일이라 직접 실행할 때만 쓰세요
 #   bash runpod/demo_day.sh check <pod-id>     켜져 있는 서버 점검만 (6개 언어 동시통역 연결까지)
 #   bash runpod/demo_day.sh stop <pod-id>      시연 끝나면 끄기 (/root 는 지워지고 /workspace 는 남음)
@@ -16,6 +16,9 @@ CMD="${1:-}"; POD="${2:-}"
 KEY="$HOME/.runpod/ssh/runpodctl-ssh-key"
 VOLUME=17imfkwt85
 PROFILE="${MYVOICE_DEMO_PROFILE:-이현서}"     # 점검할 때 쓸 목소리 (맞추기 끝난 목소리여야 함)
+# 12-11: EU-RO-1 에 4090 이 다 나가서 못 만듦 → 다른 GPU 로: MYVOICE_GPU="NVIDIA RTX PRO 4000 Blackwell" (24 GB · 시간당 $0.57)
+#        그 데이터 센터에 지금 있는 GPU 보기: runpodctl datacenter list
+GPU="${MYVOICE_GPU:-NVIDIA GeForce RTX 4090}"
 
 say() { printf '\033[1m[시연]\033[0m %s\n' "$*"; }
 die() { printf '\033[31m[시연] %s\033[0m\n' "$*"; exit 1; }
@@ -103,9 +106,9 @@ case "$CMD" in
     fi
     ssh_ready; server_up; check ;;
   new)
-    say "새 Pod 만들기: RTX 4090 · EU-RO-1 · 저장 공간 $VOLUME · 시간당 \$0.89"
+    say "새 Pod 만들기: $GPU · EU-RO-1 · 저장 공간 $VOLUME"
     read -r -p "[시연] 정말 만들까요? (y/N) " yn; [ "$yn" = y ] || die "취소했어요"
-    out=$(runpodctl pod create --name "myvoice-demo-$(date +%m%d)" --gpu-id "NVIDIA GeForce RTX 4090" \
+    out=$(runpodctl pod create --name "myvoice-demo-$(date +%m%d)" --gpu-id "$GPU" \
       --image runpod/pytorch:1.0.3-cu1281-torch291-ubuntu2404 --container-disk-in-gb 50 \
       --ports "8888/http,8000/http,22/tcp" --env '{"COQUI_TOS_AGREED":"1"}' \
       --data-center-ids EU-RO-1 --network-volume-id "$VOLUME" --wait 2>&1) || { echo "$out" | tail -5; die "만들기 실패"; }
