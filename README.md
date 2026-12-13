@@ -6,6 +6,7 @@
 
 - 지금 버전은 **v2**(동시통역 + 1분 녹음 목소리)이고, 브랜치는 `v2/s2st-compare`예요.
 - 처음 버전 **v1**(차례 통역 + XTTS)의 설명은 아래 [v1](#v1-처음-버전-차례-통역--xtts) 부분에 그대로 남겨 두었어요.
+- 최종 발표 자료: [docs/MyVoice_final_presentation.pdf](docs/MyVoice_final_presentation.pdf) (공개본: 소리·영상, 드라마 장면, 학번, 회의·서버 주소는 뺐어요)
 
 ## v2 한눈에 보기
 
